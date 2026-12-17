@@ -1,7 +1,7 @@
 import { changeFixtures } from '@pos/testing';
 import { describe, expect, it } from 'vitest';
 
-import { InsufficientPaymentError, calculateChange, roundMoney } from './money';
+import { InsufficientPaymentError, InvalidAmountError, calculateChange, roundMoney } from './money';
 
 describe('calculateChange', () => {
   it.each(changeFixtures)('$name', ({ totalDue, tendered, expected }) => {
@@ -24,5 +24,16 @@ describe('roundMoney', () => {
     expect(roundMoney('1.00005')).toBe('1.0001');
     expect(roundMoney('1.00004')).toBe('1.0000');
     expect(roundMoney('-1.00005')).toBe('-1.0001');
+  });
+});
+
+describe('invalid amounts', () => {
+  it.each([
+    ['NaN', '100'],
+    ['100', 'Infinity'],
+    ['0x10', '100'],
+    ['1e3', '2000'],
+  ])('rejects %s / %s', (totalDue, tendered) => {
+    expect(() => calculateChange(totalDue, tendered)).toThrow(InvalidAmountError);
   });
 });

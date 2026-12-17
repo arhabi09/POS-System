@@ -1,1 +1,1 @@
-export { InsufficientPaymentError, calculateChange, roundMoney } from './money';
+export { InsufficientPaymentError, InvalidAmountError, calculateChange, roundMoney } from './money';

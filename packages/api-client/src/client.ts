@@ -10,11 +10,19 @@ export interface ApiClientOptions {
   clientVersion: string;
   getLocale: () => Locale;
   getAccessToken?: () => string | null;
+  /** ID perangkat kasir, dikirim sebagai `X-Device-Id` sesuai TDD 05. */
+  getDeviceId?: () => string | null;
   fetch?: typeof fetch;
-  /** Jumlah percobaan ulang untuk kegagalan jaringan dan 502/503/504. Default 2. */
+  /** Batas waktu per percobaan. Default 30 detik sesuai TDD 05. */
+  timeoutMs?: number;
+  /**
+   * Jumlah percobaan ulang untuk kegagalan jaringan, timeout dan 502/503/504. Default 2.
+   * Hanya GET dan POST yang diulang. POST aman karena memakai `Idempotency-Key` yang sama.
+   */
   retries?: number;
   /** Jeda dasar antar percobaan, dikalikan nomor percobaan. Default 300 ms. */
   retryDelayMs?: number;
+  /** Wajib di lingkungan tanpa `crypto`, misalnya Hermes. Mobile memakai expo-crypto. */
   generateId?: () => string;
 }
 
@@ -58,7 +66,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
   const retries = options.retries ?? 2;
   const retryDelayMs = options.retryDelayMs ?? 300;
-  const generateId = options.generateId ?? (() => crypto.randomUUID());
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const generateId = options.generateId ?? defaultIdGenerator();
 
   async function send(
     method: Method,
@@ -74,37 +83,76 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     });
     const token = options.getAccessToken?.();
     if (token) headers.set(HEADERS.authorization, `Bearer ${token}`);
+    const deviceId = options.getDeviceId?.();
+    if (deviceId) headers.set(HEADERS.deviceId, deviceId);
     if (method === 'POST')
       headers.set(HEADERS.idempotencyKey, requestOptions.idempotencyKey ?? generateId());
     if (body !== undefined) headers.set('Content-Type', 'application/json');
-
-    const init: RequestInit = { method, headers };
-    if (body !== undefined) init.body = JSON.stringify(body);
-    if (requestOptions.signal) init.signal = requestOptions.signal;
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const callerSignal = requestOptions.signal;
+    const maxRetries = method === 'PATCH' ? 0 : retries;
 
     for (let attempt = 0; ; attempt++) {
-      const canRetry = attempt < retries;
-      let response: Response;
-      try {
-        response = await fetchImpl(`${options.baseUrl}${path}`, init);
-      } catch (error) {
-        if (requestOptions.signal?.aborted) throw error;
-        if (canRetry) {
-          await delay(retryDelayMs * (attempt + 1));
+      const canRetry = attempt < maxRetries;
+      const attemptResult = await attemptFetch(
+        `${options.baseUrl}${path}`,
+        method,
+        headers,
+        payload,
+        callerSignal,
+      );
+
+      if (attemptResult.kind === 'response') {
+        const { response } = attemptResult;
+        if (RETRYABLE_STATUS.has(response.status) && canRetry) {
+          await delay(retryDelayMs * (attempt + 1), callerSignal);
           continue;
         }
-        throw new ApiError(
-          0,
-          CLIENT_ERROR_CODES.networkUnavailable,
-          'Server tidak dapat dihubungi.',
-        );
+        return readBody(response);
       }
 
-      if (RETRYABLE_STATUS.has(response.status) && canRetry) {
-        await delay(retryDelayMs * (attempt + 1));
+      if (canRetry) {
+        await delay(retryDelayMs * (attempt + 1), callerSignal);
         continue;
       }
-      return readBody(response);
+      throw attemptResult.kind === 'timeout'
+        ? new ApiError(0, CLIENT_ERROR_CODES.networkTimeout, 'Server tidak merespons tepat waktu.')
+        : new ApiError(0, CLIENT_ERROR_CODES.networkUnavailable, 'Server tidak dapat dihubungi.');
+    }
+  }
+
+  type AttemptResult =
+    { kind: 'response'; response: Response } | { kind: 'timeout' } | { kind: 'network' };
+
+  async function attemptFetch(
+    url: string,
+    method: Method,
+    headers: Headers,
+    payload: string | undefined,
+    callerSignal: AbortSignal | undefined,
+  ): Promise<AttemptResult> {
+    callerSignal?.throwIfAborted();
+    const controller = new AbortController();
+    const state = { timedOut: false };
+    const timer = setTimeout(() => {
+      state.timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const onCallerAbort = (): void => {
+      controller.abort(callerSignal?.reason);
+    };
+    callerSignal?.addEventListener('abort', onCallerAbort, { once: true });
+
+    const init: RequestInit = { method, headers, signal: controller.signal };
+    if (payload !== undefined) init.body = payload;
+    try {
+      return { kind: 'response', response: await fetchImpl(url, init) };
+    } catch (error) {
+      if (callerSignal?.aborted) throw error;
+      return { kind: state.timedOut ? 'timeout' : 'network' };
+    } finally {
+      clearTimeout(timer);
+      callerSignal?.removeEventListener('abort', onCallerAbort);
     }
   }
 
@@ -157,6 +205,43 @@ function invalidResponse(status: number): ApiError {
   return new ApiError(status, CLIENT_ERROR_CODES.invalidResponse, 'Respons server tidak dikenali.');
 }
 
-function delay(ms: number): Promise<void> {
-  return ms > 0 ? new Promise((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
+function delay(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  signal?.throwIfAborted();
+  if (ms <= 0) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(signal?.reason instanceof Error ? signal.reason : new Error('Request dibatalkan.'));
+    };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+interface RandomSource {
+  randomUUID?: () => string;
+  getRandomValues?: (array: Uint8Array) => Uint8Array;
+}
+
+/** UUID v4 dari `crypto.randomUUID` atau `crypto.getRandomValues`. */
+function defaultIdGenerator(): () => string {
+  const source = (globalThis as { crypto?: RandomSource }).crypto;
+  const randomUUID = source?.randomUUID?.bind(source);
+  if (randomUUID) return randomUUID;
+  const getRandomValues = source?.getRandomValues?.bind(source);
+  if (getRandomValues) {
+    return () => {
+      const bytes = getRandomValues(new Uint8Array(16));
+      bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+      bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    };
+  }
+  throw new Error(
+    'Lingkungan ini tidak menyediakan crypto. Isi opsi generateId di createApiClient.',
+  );
 }

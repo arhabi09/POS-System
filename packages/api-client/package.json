@@ -26,7 +26,8 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "tsup --watch"
   },
   "devDependencies": {
     "@pos/eslint-config": "workspace:*",

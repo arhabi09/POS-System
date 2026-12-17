@@ -26,3 +26,11 @@ export const DECIMAL_SCALE = {
   quantity: 6,
   percent: 6,
 } as const;
+
+/** Jumlah digit total sesuai tipe NUMERIC di konvensi database. */
+export const DECIMAL_PRECISION = {
+  money: 19,
+  unitCost: 19,
+  quantity: 19,
+  percent: 9,
+} as const;
