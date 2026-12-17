@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.10 · 17 Desember 2026
+Draft v0.11 · 17 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -8,9 +8,10 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 
 | Komponen | Pilihan | Tanggung jawab |
 |---|---|---|
-| Pengelola paket | pnpm | Mengelola dependensi semua workspace dengan satu `pnpm-lock.yaml` di root monorepo |
+| Runtime | Node.js 24 LTS | Dikunci melalui `.nvmrc` dan `engines` |
+| Pengelola paket | pnpm 12 | Mengelola dependensi semua workspace dengan satu `pnpm-lock.yaml` di root monorepo |
 | Orkestrasi build | Turborepo | Mengatur urutan tugas build dan pengujian dalam [monorepo](technical/01-monorepo.md) |
-| Bahasa | TypeScript strict | Web, mobile dan backend |
+| Bahasa | TypeScript 6.0 strict | Web, mobile dan backend. Versi 7 belum didukung typescript-eslint dan Nest CLI. |
 | Dashboard | React + Vite | Administrasi, inventori dan laporan |
 | Kasir | React Native + Expo | Transaksi Android dan integrasi perangkat kasir |
 | Kontrak | Zod | Validasi runtime dan tipe lintas aplikasi |
@@ -20,7 +21,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Commit | Commitlint + Conventional Commits | Validasi pesan commit |
 | Versi paket | Changesets | Riwayat perubahan paket bersama |
 | Unit test | Vitest | Pengujian unit |
-| Infrastruktur lokal | Docker Compose | Layanan pengembangan |
+| Infrastruktur lokal | Docker Compose | PostgreSQL, Redis, SeaweedFS dan Mailpit sesuai [TDD 19](technical/19-infrastructure.md#tahap-development) |
 | CI/CD | GitHub Actions | Pemeriksaan dan rilis |
 | Backend | NestJS | API, validasi, sinkronisasi dan pembukuan |
 | ORM backend | TypeORM | Akses PostgreSQL dan migrasi skema melalui [lapisan infrastructure](architecture.md#akses-data-backend) |
@@ -41,7 +42,7 @@ Lihat [sinkronisasi offline](sinkronisasi-offline.md) untuk alur transaksi antar
 
 ## Pilihan yang masih terbuka
 
-- Versi pnpm, runtime dan dependensi.
+- Versi dependensi aplikasi, dicatat saat setiap aplikasi dibuat.
 - Pustaka integrasi printer dan laci kas, dievaluasi pada perangkat pilot sesuai [TDD 12](technical/12-mobile.md#perangkat-kasir).
 - Layanan observabilitas terkelola, ditunda bersama penyedia cloud.
 - Penyedia cloud dan lingkungan deployment. Ditunda sampai tahap development selesai. Selama development, semua layanan berjalan lokal sesuai [TDD 19](technical/19-infrastructure.md#tahap-development).
@@ -63,3 +64,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.8 | 17 Desember 2026 | Tetapkan SSE untuk pembaruan realtime dashboard. |
 | 0.9 | 17 Desember 2026 | Tetapkan development lokal tanpa layanan berbayar dan tunda payment gateway. |
 | 0.10 | 17 Desember 2026 | Catat pustaka web, mobile, job, UI, pengujian serta bahasa dan tema dari TDD yang disetujui. |
+| 0.11 | 17 Desember 2026 | Kunci Node.js 24, pnpm 12 dan TypeScript 6.0, serta catat SeaweedFS untuk object storage lokal. |

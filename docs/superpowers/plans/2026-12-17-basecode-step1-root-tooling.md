@@ -1,6 +1,6 @@
 # Basecode langkah 1 — root workspace, tooling dan infrastruktur lokal
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 17 Desember 2026
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -20,7 +20,7 @@ Draft v0.1 · 17 Desember 2026
 - tsconfig dasar: `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` aktif.
 - Prettier: `printWidth: 100`, `singleQuote: true`, `trailingComma: 'all'`.
 - ESLint: typescript-eslint strict + type-checked. `any` dilarang.
-- Layanan lokal: `postgres:18`, Redis, MinIO, Mailpit. `grafana/otel-lgtm` hanya di profil `observability`.
+- Layanan lokal: `postgres:18`, Redis, SeaweedFS (pengganti MinIO yang tidak lagi tersedia), Mailpit. `grafana/otel-lgtm` hanya di profil `observability`.
 - Tidak ada rahasia sungguhan di repo. `.env.example` hanya berisi nilai lokal.
 
 ## Review Focus
@@ -107,3 +107,4 @@ Draft v0.1 · 17 Desember 2026
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan rencana langkah 1 basecode. |
+| 0.2 | 17 Desember 2026 | Catat penggantian MinIO dengan SeaweedFS dan pembungkus Compose dari hasil pelaksanaan. |

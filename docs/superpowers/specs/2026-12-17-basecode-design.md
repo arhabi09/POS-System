@@ -1,6 +1,6 @@
 # Rancangan basecode monorepo
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 17 Desember 2026
 
 Rancangan tahap pertama implementasi: fondasi kode untuk API, worker, web, mobile dan paket bersama sesuai [TDD 01](../../technical/01-monorepo.md). Keputusan teknis tetap mengacu ke [indeks TDD](../../technical/README.md). Dokumen ini hanya menetapkan cakupan dan urutan kerja tahap ini.
 
@@ -15,7 +15,7 @@ Pengembang dapat meng-clone repo, menjalankan `pnpm install`, `pnpm infra:up`, `
    - `apps/worker`: NestJS standalone yang terhubung ke pg-boss.
    - `apps/web`: React + Vite dengan TanStack Router, shell kosong, tombol tema terang/gelap/sistem dan bahasa Indonesia/Inggris.
    - `apps/mobile`: Expo Router yang berjalan di emulator Android, dengan tema dan bahasa yang sama.
-2. **Infrastruktur lokal.** Docker Compose menjalankan `postgres:18`, Redis, MinIO dan Mailpit. Migrasi pertama membuat role database sesuai [TDD 03](../../technical/03-database.md) dan satu schema per modul.
+2. **Infrastruktur lokal.** Docker Compose menjalankan `postgres:18`, Redis, SeaweedFS dan Mailpit. Migrasi pertama membuat role database sesuai [TDD 03](../../technical/03-database.md) dan satu schema per modul.
 3. **Kerangka 22 modul backend.** Setiap modul di `packages/backend/` memiliki `package.json`, struktur lapisan, NestJS module kosong, `index.ts` sebagai ekspor publik dan `AGENTS.md`. Tanpa logika bisnis. `shared-kernel` berisi primitive dasar: `AppError`, port `Clock` dan tipe request context.
 4. **Paket bersama.** `contracts`, `validators`, `constants`, `api-client`, `business-logic`, `design-tokens`, `ui-web`, `ui-mobile` dan `testing` ada dengan satu contoh ekspor dan uji. `design-tokens` memuat 43 token dari desain `POS.pen` untuk tema terang dan gelap.
 5. **Kualitas.** `pnpm lint`, `pnpm typecheck`, `pnpm test` dan `pnpm build` lulus. dependency-cruiser menolak impor lintas batas. Husky, lint-staged dan commitlint aktif. Workflow GitHub Actions untuk PR berjalan hijau.
@@ -63,3 +63,4 @@ Penamaan berkas konfigurasi, isi seed awal dan bentuk halaman contoh diputuskan 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan cakupan, pendekatan dan urutan kerja basecode. |
+| 0.2 | 17 Desember 2026 | Ganti MinIO dengan SeaweedFS sesuai TDD 19. |
