@@ -1,0 +1,7 @@
+{
+  "extends": "@pos/typescript-config/node.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["fixtures/**/*.ts"]
+}

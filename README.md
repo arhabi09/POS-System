@@ -1,8 +1,34 @@
 # POS-System
 
-Aktif v0.27 · 17 Desember 2026
+Aktif v0.28 · 17 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
+
+## Menjalankan secara lokal
+
+Prasyarat:
+
+- Node.js 24. Jalankan `nvm use` untuk memakai versi dari `.nvmrc`.
+- pnpm 12 melalui corepack: `corepack enable`.
+- Docker Desktop atau runtime Docker lain dengan Docker Compose.
+
+```bash
+pnpm install
+cp .env.example .env    # opsional, untuk mengubah port atau kredensial lokal
+pnpm infra:up           # PostgreSQL 18, Redis, SeaweedFS (S3) dan Mailpit
+pnpm lint && pnpm typecheck && pnpm test && pnpm build
+```
+
+| Layanan | Alamat lokal |
+|---|---|
+| PostgreSQL | `localhost:5432`, database `pos` |
+| Redis | `localhost:6379` |
+| SeaweedFS S3 | `http://localhost:8333`, bucket `pos-local` |
+| Mailpit | SMTP `localhost:1025`, UI `http://localhost:8025` |
+
+`pnpm infra:down` menghentikan layanan dan mempertahankan data. `pnpm infra:reset` menghapus data lokal. Aplikasi dan migrasi ditambahkan bertahap sesuai [rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md).
+
+## Dokumen
 
 - [PRD MVP](docs/prd.md) memuat kebutuhan, kriteria penerimaan dan keputusan terbuka.
 - [Konsep produk](docs/konsep-produk.md) menjelaskan latar belakang, contoh HPP dan arah pengembangan.
@@ -31,6 +57,8 @@ Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 - [TDD 20 — CI/CD](docs/technical/20-ci-cd.md) menetapkan pipeline PR, rilis production dan rilis mobile.
 - [TDD 21 — Standar kode](docs/technical/21-coding-standards.md) menetapkan penamaan, aturan TypeScript dan review.
 - [TDD 22 — Alur pengembangan](docs/technical/22-development-workflow.md) menetapkan branch, PR, Definition of Done dan aturan AI agent.
+- [Rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md) menetapkan cakupan dan urutan kerja fondasi kode.
+- [Rencana basecode langkah 1](docs/superpowers/plans/2026-12-17-basecode-step1-root-tooling.md) merinci root workspace, tooling dan infrastruktur lokal.
 - [Prompt desain UI](docs/design-prompts.md) memuat prompt alat desain untuk dashboard, aplikasi kasir, tema gelap dan dua bahasa.
 - [Desain database](docs/database/README.md) memuat hierarki usaha dan roadmap 12 domain.
 - [Konvensi database](docs/database/conventions.md) menetapkan standar tabel, presisi dan koreksi transaksi.
@@ -82,3 +110,4 @@ Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) s
 | 0.25 | 17 Desember 2026 | Tautkan TDD 09 sampai 22. |
 | 0.26 | 17 Desember 2026 | Perbarui ringkasan TDD 19 untuk tahap development lokal. |
 | 0.27 | 17 Desember 2026 | Tandai seluruh TDD disepakati dan tautkan prompt desain UI. |
+| 0.28 | 17 Desember 2026 | Tambahkan cara menjalankan secara lokal serta tautan rancangan dan rencana basecode. |

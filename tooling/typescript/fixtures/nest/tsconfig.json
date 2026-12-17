@@ -1,0 +1,5 @@
+{
+  "extends": "../../nest.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["*.ts"]
+}

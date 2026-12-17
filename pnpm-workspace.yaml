@@ -1,0 +1,6 @@
+packages:
+  - apps/*
+  - packages/*
+  - packages/backend/*
+  - tooling/*
+engineStrict: true

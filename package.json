@@ -1,0 +1,50 @@
+{
+  "name": "pos-umkm",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@pos/api",
+    "dev:worker": "turbo run dev --filter=@pos/worker",
+    "dev:web": "turbo run dev --filter=@pos/web",
+    "dev:mobile": "turbo run dev --filter=@pos/mobile",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "sh infrastructure/scripts/compose.sh up -d --wait && sh infrastructure/scripts/compose.sh run --rm seaweedfs-init",
+    "infra:down": "sh infrastructure/scripts/compose.sh down",
+    "infra:reset": "sh infrastructure/scripts/compose.sh down -v",
+    "infra:logs": "sh infrastructure/scripts/compose.sh logs -f",
+    "db:migrate": "echo 'db:migrate belum tersedia (langkah 3)'",
+    "db:rollback": "echo 'db:rollback belum tersedia (langkah 3)'",
+    "db:seed": "echo 'db:seed belum tersedia (langkah 3)'",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@pos/eslint-config": "workspace:*",
+    "@pos/prettier-config": "workspace:*",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.16"
+  },
+  "type": "module",
+  "lint-staged": {
+    "*.{ts,tsx,js,jsx,mjs,cjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,yaml,yml,css}": [
+      "prettier --write"
+    ]
+  }
+}

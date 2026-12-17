@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+**/dist
+**/build
+**/coverage
+**/.turbo
+**/node_modules
+.superpowers
+# Dokumen berversi diformat manual sesuai AGENTS.md
+docs
+*.md

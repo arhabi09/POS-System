@@ -1,6 +1,6 @@
 # TDD 19 — Infrastruktur dan deployment
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 17 Desember 2026
 
 Tahap development sudah disepakati. Rencana deployment setelah development ditunda dan dibahas ulang sebelum pilot. Penyedia cloud masih menjadi pilihan terbuka di [stack teknologi](../tech-stack.md#pilihan-yang-masih-terbuka). Lingkungan local, test, staging dan production mengacu ke [TDD 01](01-monorepo.md#konfigurasi-dan-verifikasi).
 
@@ -12,7 +12,7 @@ Keputusan: selama tahap development, seluruh sistem berjalan di mesin pengembang
 |---|---|
 | PostgreSQL 18 | Container `postgres:18` |
 | Redis | Container `redis` |
-| Object storage | Container MinIO yang kompatibel S3 |
+| Object storage | Container SeaweedFS dengan API S3. MinIO tidak lagi menyediakan image publik. |
 | Email | Container Mailpit untuk menangkap email |
 | Observabilitas | Log pino di terminal. Container `grafana/otel-lgtm` opsional untuk melihat trace dan metrik. |
 | WhatsApp, SMS dan OTP | Adapter simulasi yang menulis pesan dan kode ke log |
@@ -59,7 +59,7 @@ Worker (≥1 task, autoscaling berdasarkan umur job) → RDS, Redis, S3, penyedi
 
 | Lingkungan | Ukuran | Data |
 |---|---|---|
-| Local | Docker Compose: PostgreSQL 18, Redis, MinIO dan Mailpit | Seed demo |
+| Local | Docker Compose: PostgreSQL 18, Redis, SeaweedFS dan Mailpit | Seed demo |
 | Test | Testcontainers di CI | Fixture |
 | Staging | Versi kecil dari production, satu AZ | Seed demo dan data sintetis |
 | Production | Multi-AZ | Data pelanggan |
@@ -90,3 +90,4 @@ Lingkungan staging dimatikan di luar jam kerja jika memungkinkan. Anggaran dan p
 | 0.1 | 17 Desember 2026 | Usulkan AWS Jakarta, topologi, lingkungan, Infrastructure as Code dan alur deployment. |
 | 0.2 | 17 Desember 2026 | Tetapkan tahap development lokal tanpa layanan berbayar dan tunda pilihan cloud. |
 | 1.0 | 17 Desember 2026 | Setujui tahap development dan tunda rencana deployment. |
+| 1.1 | 17 Desember 2026 | Ganti MinIO dengan SeaweedFS untuk object storage lokal. |
