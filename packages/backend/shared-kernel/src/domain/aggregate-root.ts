@@ -1,5 +1,5 @@
-import type { DomainEvent } from './domain-event';
-import { Entity } from './entity';
+import type { DomainEvent } from './domain-event.js';
+import { Entity } from './entity.js';
 
 export abstract class AggregateRoot<TId extends string> extends Entity<TId> {
   private events: DomainEvent[] = [];

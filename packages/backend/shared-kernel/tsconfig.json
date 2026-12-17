@@ -4,5 +4,5 @@
     "rootDir": ".",
     "noEmit": true
   },
-  "include": ["src", "*.config.mts"]
+  "include": ["src", "*.config.ts", "*.config.js"]
 }

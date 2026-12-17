@@ -1,6 +1,6 @@
-export { AggregateRoot } from './domain/aggregate-root';
-export type { DomainEvent } from './domain/domain-event';
-export { Entity } from './domain/entity';
+export { AggregateRoot } from './domain/aggregate-root.js';
+export type { DomainEvent } from './domain/domain-event.js';
+export { Entity } from './domain/entity.js';
 export {
   AppError,
   AuthorizationError,
@@ -12,11 +12,11 @@ export {
   ValidationError,
   type ErrorDetails,
   type ErrorKind,
-} from './domain/errors';
-export { ValueObject } from './domain/value-object';
-export { FixedClock, SystemClock, type Clock } from './application/clock';
-export type { EventBus } from './application/event-bus';
-export { UuidV7Generator, type IdGenerator } from './application/id-generator';
-export type { UnitOfWork } from './application/unit-of-work';
-export { RequestContextStore, type RequestContext } from './infrastructure/request-context';
-export { TransactionContext } from './infrastructure/transaction-context';
+} from './domain/errors.js';
+export { ValueObject } from './domain/value-object.js';
+export { FixedClock, SystemClock, type Clock } from './application/clock.js';
+export type { EventBus } from './application/event-bus.js';
+export { UuidV7Generator, type IdGenerator } from './application/id-generator.js';
+export type { UnitOfWork } from './application/unit-of-work.js';
+export { RequestContextStore, type RequestContext } from './infrastructure/request-context.js';
+export { TransactionContext } from './infrastructure/transaction-context.js';

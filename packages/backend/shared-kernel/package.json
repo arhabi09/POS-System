@@ -2,6 +2,7 @@
   "name": "@pos/backend-shared-kernel",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "description": "Abstraksi teknis dan primitive bersama backend tanpa aturan bisnis",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

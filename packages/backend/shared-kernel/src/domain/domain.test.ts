@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { AggregateRoot } from './aggregate-root';
-import { Entity } from './entity';
-import { AppError, ConflictError, NotFoundError, ValidationError } from './errors';
-import { ValueObject } from './value-object';
-import type { DomainEvent } from './domain-event';
+import { AggregateRoot } from './aggregate-root.js';
+import { Entity } from './entity.js';
+import { AppError, ConflictError, NotFoundError, ValidationError } from './errors.js';
+import { ValueObject } from './value-object.js';
+import type { DomainEvent } from './domain-event.js';
 
 class Product extends Entity<string> {}
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { InfrastructureError } from '../domain/errors';
-import { RequestContextStore, type RequestContext } from './request-context';
-import { TransactionContext } from './transaction-context';
+import { InfrastructureError } from '../domain/errors.js';
+import { RequestContextStore, type RequestContext } from './request-context.js';
+import { TransactionContext } from './transaction-context.js';
 
 const ctx: RequestContext = {
   requestId: 'r1',

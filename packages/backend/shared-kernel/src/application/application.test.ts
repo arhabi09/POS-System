@@ -1,8 +1,8 @@
 import { uuidV7Schema } from '@pos/validators';
 import { describe, expect, it } from 'vitest';
 
-import { FixedClock, SystemClock } from './clock';
-import { UuidV7Generator } from './id-generator';
+import { FixedClock, SystemClock } from './clock.js';
+import { UuidV7Generator } from './id-generator.js';
 
 describe('clock', () => {
   it('fixed clock advances deterministically', () => {

@@ -1,5 +1,5 @@
-// Fixture: memastikan preset NestJS (CommonJS + decorator) dapat dikompilasi.
-import type { Clock } from './clock';
+// Fixture: memastikan preset NestJS (ESM + decorator + metadata DI) dapat dikompilasi.
+import { SystemClock } from './clock.js';
 
 function Injectable(): ClassDecorator {
   return () => undefined;
@@ -7,7 +7,7 @@ function Injectable(): ClassDecorator {
 
 @Injectable()
 export class GreetingService {
-  constructor(private readonly clock: Clock) {}
+  constructor(private readonly clock: SystemClock) {}
 
   greet(): string {
     return `halo ${this.clock.now().toISOString()}`;
