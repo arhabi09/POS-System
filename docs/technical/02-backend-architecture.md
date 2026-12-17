@@ -1,6 +1,6 @@
 # TDD 02 — Arsitektur backend
 
-Draft v0.2 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Struktur dan contoh kode di bawah adalah target implementasi. Prinsip lapisan dan contoh alur penjualan ada di [arsitektur backend](../architecture.md). Lokasi paket ada di [TDD 01](01-monorepo.md). Aturan bisnis tiap domain ada di [desain database](../database/README.md).
 
@@ -248,6 +248,33 @@ Setiap error memiliki kode stabil. Web dan mobile menentukan tindakan berdasarka
 
 Contohnya, transaksi pukul 23.58 yang baru tersinkron keesokan harinya tetap masuk laporan pada `business_date` asalnya.
 
+## Adapter layanan eksternal
+
+Setiap layanan eksternal diakses melalui port di application modul pemiliknya. Infrastructure menyediakan adapter simulasi untuk development dan uji, serta adapter penyedia nyata saat dibutuhkan. Pemilihan adapter dilakukan lewat konfigurasi saat startup.
+
+| Port | Modul | Adapter development |
+|---|---|---|
+| `PaymentGatewayPort` | `payment` | `FakePaymentGateway` |
+| `MessagingPort` untuk WhatsApp dan SMS | `notification` | Menulis pesan ke log |
+| `EmailPort` | `notification` | SMTP ke Mailpit |
+| `PushPort` | `notification` | Menulis notifikasi ke log |
+| `ObjectStoragePort` | `file-storage` | MinIO |
+
+```typescript
+export interface PaymentGatewayPort {
+  createCharge(input: CreateChargeInput): Promise<ChargeResult>;
+  getStatus(providerRef: string): Promise<ChargeStatus>;
+  refund(input: GatewayRefundInput): Promise<RefundResult>;
+  verifyWebhook(headers: Record<string, string>, rawBody: string): boolean;
+  parseWebhook(rawBody: string): GatewayEvent;
+}
+```
+
+- `FakePaymentGateway` membuat QR simulasi dan menyediakan endpoint khusus development untuk menandai pembayaran berhasil, gagal atau kedaluwarsa. Webhook simulasi dikirim melalui job agar alur pending, paid dan jurnal dapat diuji penuh.
+- Webhook penyedia diterima di `POST /v1/payment/webhooks/{provider}`. Server memverifikasi tanda tangan dan memakai ID event penyedia sebagai kunci idempotensi.
+- Tunai, QRIS statis dan transfer dengan verifikasi manual sesuai [domain 09](../database/09-payments.md) tidak memerlukan payment gateway.
+- Adapter penyedia nyata ditambahkan kemudian tanpa mengubah use case. Endpoint khusus development tidak terdaftar di lingkungan selain local dan test.
+
 ## Aturan dependensi
 
 | Arah | Status |
@@ -289,3 +316,5 @@ Dokumen ini merangkum dan menautkan sumber. Aturan yang sama tidak disalin dari 
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan 22 modul backend, struktur lapisan, komunikasi antarmodul, Unit of Work, request context, error, tanggal bisnis dan AGENTS.md per modul. |
 | 0.2 | 17 Desember 2026 | Hapus field success dari contoh error sesuai TDD 05. |
+| 0.3 | 17 Desember 2026 | Tambahkan port layanan eksternal dan adapter simulasi untuk development, termasuk payment gateway. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

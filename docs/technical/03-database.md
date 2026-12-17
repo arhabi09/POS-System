@@ -1,6 +1,6 @@
 # TDD 03 — Database fisik
 
-Draft v0.2 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menjelaskan penerapan fisik [konvensi database](../database/conventions.md) di PostgreSQL. Penamaan, UUID v7, kolom standar, presisi dan aturan koreksi tetap mengacu ke konvensi tersebut. Batas modul mengikuti [TDD 02](02-backend-architecture.md). RLS dibahas di TDD 04.
 
@@ -93,3 +93,4 @@ Seed sistem bersifat idempotent sehingga aman dijalankan ulang.
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan PostgreSQL 18+, schema per modul, migrasi, role, index, partisi, penomoran, constraint dan seed. |
 | 0.2 | 17 Desember 2026 | Rujuk role pemeliharaan di TDD 04. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

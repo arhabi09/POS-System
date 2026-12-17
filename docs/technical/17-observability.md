@@ -1,8 +1,8 @@
 # TDD 17 — Observabilitas
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Request context dan ID korelasi mengacu ke [TDD 02](02-backend-architecture.md#request-context). Pemantauan perangkat untuk Owner mengacu ke [domain 11](../database/11-audit-sync.md#riwayat-aktivitas-dan-pemantauan). Dokumen ini membahas observabilitas teknis untuk tim pengembang.
+Keputusan di dokumen ini sudah disepakati. Request context dan ID korelasi mengacu ke [TDD 02](02-backend-architecture.md#request-context). Pemantauan perangkat untuk Owner mengacu ke [domain 11](../database/11-audit-sync.md#riwayat-aktivitas-dan-pemantauan). Dokumen ini membahas observabilitas teknis untuk tim pengembang.
 
 ## Komponen
 
@@ -10,10 +10,10 @@ Dokumen ini berisi usulan yang menunggu persetujuan. Request context dan ID kore
 |---|---|
 | Instrumentasi | OpenTelemetry SDK untuk trace dan metrik di API dan worker |
 | Log | Log JSON terstruktur dengan pino melalui nestjs-pino |
-| Penyimpanan dan dashboard | Grafana Cloud untuk log, metrik dan trace |
-| Error tracking | Sentry untuk API, worker, web dan mobile |
+| Penyimpanan dan dashboard | Grafana Cloud untuk log, metrik dan trace setelah tahap development |
+| Error tracking | Sentry untuk API, worker, web dan mobile setelah tahap development |
 
-Instrumentasi memakai standar OpenTelemetry agar penyedia penyimpanan dapat diganti tanpa mengubah kode aplikasi.
+Selama tahap development, log dan trace dilihat secara lokal sesuai [TDD 19](19-infrastructure.md#tahap-development). Instrumentasi memakai standar OpenTelemetry agar penyedia penyimpanan dapat diganti tanpa mengubah kode aplikasi.
 
 ## Log
 
@@ -70,3 +70,4 @@ Peringatan kritis dikirim ke kanal on-call. Peringatan lain dikirim ke kanal tim
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan OpenTelemetry, log terstruktur, trace, SLO, peringatan dan telemetri klien. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen dan tunda layanan observabilitas terkelola sampai setelah tahap development. |

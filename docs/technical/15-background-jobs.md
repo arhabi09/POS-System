@@ -1,8 +1,8 @@
 # TDD 15 — Pekerjaan latar belakang
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Worker sebagai proses NestJS terpisah dan PostgreSQL sebagai penyimpanan job mengacu ke [TDD 01](01-monorepo.md#batas-aplikasi). Pengiriman event ke consumer mengacu ke [TDD 09](09-events.md#relay).
+Keputusan di dokumen ini sudah disepakati. Worker sebagai proses NestJS terpisah dan PostgreSQL sebagai penyimpanan job mengacu ke [TDD 01](01-monorepo.md#batas-aplikasi). Pengiriman event ke consumer mengacu ke [TDD 09](09-events.md#relay).
 
 ## Pustaka
 
@@ -66,3 +66,4 @@ Jadwal per tenant disimpan di tabel modul pemiliknya. Scheduler membaca tabel te
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan pg-boss, daftar antrean, aturan job, jadwal, retry dan operasi worker. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

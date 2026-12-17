@@ -1,12 +1,31 @@
 # TDD 19 — Infrastruktur dan deployment
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Penyedia cloud masih menjadi pilihan terbuka di [stack teknologi](../tech-stack.md#pilihan-yang-masih-terbuka). Lingkungan local, test, staging dan production mengacu ke [TDD 01](01-monorepo.md#konfigurasi-dan-verifikasi).
+Tahap development sudah disepakati. Rencana deployment setelah development ditunda dan dibahas ulang sebelum pilot. Penyedia cloud masih menjadi pilihan terbuka di [stack teknologi](../tech-stack.md#pilihan-yang-masih-terbuka). Lingkungan local, test, staging dan production mengacu ke [TDD 01](01-monorepo.md#konfigurasi-dan-verifikasi).
+
+## Tahap development
+
+Keputusan: selama tahap development, seluruh sistem berjalan di mesin pengembang tanpa layanan berbayar. Layanan eksternal diganti adapter simulasi sesuai [TDD 02](02-backend-architecture.md#adapter-layanan-eksternal).
+
+| Kebutuhan | Pengganti lokal |
+|---|---|
+| PostgreSQL 18 | Container `postgres:18` |
+| Redis | Container `redis` |
+| Object storage | Container MinIO yang kompatibel S3 |
+| Email | Container Mailpit untuk menangkap email |
+| Observabilitas | Log pino di terminal. Container `grafana/otel-lgtm` opsional untuk melihat trace dan metrik. |
+| WhatsApp, SMS dan OTP | Adapter simulasi yang menulis pesan dan kode ke log |
+| Push notification | Adapter simulasi yang menulis notifikasi ke log |
+| Payment gateway | `FakePaymentGateway` |
+| Build Android | `npx expo run:android` atau `eas build --local` |
+| Uji di HP | HP dan laptop di jaringan yang sama |
+
+`pnpm infra:up` menjalankan semua container di atas melalui Docker Compose. Bagian setelah ini adalah rencana deployment setelah tahap development dan belum dibahas.
 
 ## Penyedia cloud
 
-Usulan: AWS region Jakarta (`ap-southeast-3`). Region Jakarta menjaga latensi rendah bagi kasir di Indonesia dan menyimpan data di dalam negeri. Ketersediaan PostgreSQL 18 di layanan terkelola perlu diverifikasi saat penyiapan.
+Usulan setelah tahap development: AWS region Jakarta (`ap-southeast-3`). Region Jakarta menjaga latensi rendah bagi kasir di Indonesia dan menyimpan data di dalam negeri. Ketersediaan PostgreSQL 18 di layanan terkelola perlu diverifikasi saat penyiapan.
 
 | Komponen | Layanan |
 |---|---|
@@ -69,3 +88,5 @@ Lingkungan staging dimatikan di luar jam kerja jika memungkinkan. Anggaran dan p
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan AWS Jakarta, topologi, lingkungan, Infrastructure as Code dan alur deployment. |
+| 0.2 | 17 Desember 2026 | Tetapkan tahap development lokal tanpa layanan berbayar dan tunda pilihan cloud. |
+| 1.0 | 17 Desember 2026 | Setujui tahap development dan tunda rencana deployment. |

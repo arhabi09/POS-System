@@ -1,6 +1,6 @@
 # TDD 06 — Autentikasi
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
 
@@ -118,3 +118,4 @@ Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan jenis sesi, JWT, rotasi refresh, login, registrasi perangkat, PIN offline, approval token dan autentikasi superadmin. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

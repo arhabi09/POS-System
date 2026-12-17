@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.8 · 17 Desember 2026
+Draft v0.10 · 17 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -29,14 +29,23 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Database lokal | SQLite | Katalog lokal, keranjang dan transaksi yang menunggu sinkronisasi |
 | Cache | Redis | Menyimpan sementara data yang dapat dibangun ulang dari database pusat |
 | Realtime dashboard | Server-Sent Events + Redis pub/sub | Petunjuk pembaruan dashboard sesuai [TDD 09](technical/09-events.md#realtime-dashboard-dengan-sse) |
+| Pekerjaan latar belakang | pg-boss | Antrean job di PostgreSQL sesuai [TDD 15](technical/15-background-jobs.md) |
+| Pustaka web | TanStack Router, TanStack Query, TanStack Table, Zustand, React Hook Form, ECharts, i18next | Rincian di [TDD 11](technical/11-web.md#pustaka) |
+| UI web | Tailwind CSS + Radix UI | Komponen `@pos/ui-web` sesuai [TDD 13](technical/13-design-system.md) |
+| Pustaka mobile | Expo Router, expo-sqlite dengan SQLCipher, Drizzle ORM, TanStack Query, Zustand, expo-secure-store, FlashList | Rincian di [TDD 12](technical/12-mobile.md#pustaka) |
+| Bahasa dan tema | Indonesia (default) dan Inggris, tema terang dan gelap | Sesuai NFR-06 dan [TDD 13](technical/13-design-system.md#tema) |
+| Observabilitas | OpenTelemetry + pino | Lokal selama development sesuai [TDD 17](technical/17-observability.md) |
+| Pengujian | Vitest, Testcontainers, Playwright, Maestro, k6 | Rincian di [TDD 18](technical/18-testing.md) |
 
 Lihat [sinkronisasi offline](sinkronisasi-offline.md) untuk alur transaksi antara perangkat dan server.
 
 ## Pilihan yang masih terbuka
 
 - Versi pnpm, runtime dan dependensi.
-- Driver SQLite untuk aplikasi kasir, pustaka antarmuka, pengelolaan state dan integrasi perangkat kasir.
-- Penyedia cloud dan lingkungan deployment.
+- Pustaka integrasi printer dan laci kas, dievaluasi pada perangkat pilot sesuai [TDD 12](technical/12-mobile.md#perangkat-kasir).
+- Layanan observabilitas terkelola, ditunda bersama penyedia cloud.
+- Penyedia cloud dan lingkungan deployment. Ditunda sampai tahap development selesai. Selama development, semua layanan berjalan lokal sesuai [TDD 19](technical/19-infrastructure.md#tahap-development).
+- Penyedia payment gateway. Ditunda. Port dan adapter simulasi ada di [TDD 02](technical/02-backend-architecture.md#adapter-layanan-eksternal).
 
 Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-persyaratan-lintas-modul).
 
@@ -52,3 +61,5 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.6 | 17 Desember 2026 | Tetapkan tooling monorepo, worker dan penyimpanan pekerjaan. |
 | 0.7 | 17 Desember 2026 | Tetapkan PostgreSQL 18 atau lebih baru. |
 | 0.8 | 17 Desember 2026 | Tetapkan SSE untuk pembaruan realtime dashboard. |
+| 0.9 | 17 Desember 2026 | Tetapkan development lokal tanpa layanan berbayar dan tunda payment gateway. |
+| 0.10 | 17 Desember 2026 | Catat pustaka web, mobile, job, UI, pengujian serta bahasa dan tema dari TDD yang disetujui. |

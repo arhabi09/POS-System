@@ -1,8 +1,8 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
+Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
 ## Platform
 
@@ -10,7 +10,7 @@ Dokumen ini berisi usulan yang menunggu persetujuan. Aplikasi kasir memakai Reac
 - Development build Expo dengan modul native. Expo Go tidak dipakai.
 - Orientasi lanskap dan potret didukung. Tata letak tablet dan HP dibedakan.
 
-## Pustaka yang diusulkan
+## Pustaka
 
 | Kebutuhan | Pilihan | Alasan |
 |---|---|---|
@@ -86,3 +86,4 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan platform, pustaka mobile, data lokal terenkripsi, integrasi perangkat kasir, target performa dan pembaruan aplikasi. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

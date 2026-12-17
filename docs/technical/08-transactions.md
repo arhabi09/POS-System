@@ -1,6 +1,6 @@
 # TDD 08 — Transaksi dan konkurensi
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Unit of Work mengacu ke [TDD 02](02-backend-architecture.md#transaksi-lintas-modul). Optimistic locking data master mengacu ke [konvensi database](../database/conventions.md). Idempotency key mengacu ke [TDD 05](05-rest-api.md#idempotensi-dan-konkurensi). Moving Average dan kebijakan stok minus mengacu ke [domain 05](../database/05-inventory.md#valuasi-dan-konflik).
 
@@ -92,3 +92,4 @@ Uji berikut berjalan dengan PostgreSQL asli.
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan isolation level, strategi lock, pencegahan deadlock, idempotensi, sinkronisasi batch, hitung ulang HPP, penutupan periode dan uji konkurensi. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

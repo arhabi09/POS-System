@@ -1,6 +1,6 @@
 # TDD 07 — Otorisasi
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aturan peran, izin individual, prioritas izin dan persetujuan mengacu ke [domain 02](../database/02-auth.md#izin-per-membership). Cakupan outlet dijaga aplikasi sesuai [TDD 04](04-multi-tenancy.md#pembagian-penjagaan). Cache izin dan approval token mengacu ke [TDD 06](06-authentication.md).
 
@@ -93,3 +93,4 @@ Tes arsitektur membuat CI gagal jika ada use case tanpa deklarasi izin. Use case
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan kode izin, urutan evaluasi, kebijakan objek, titik penegakan, field sensitif, persetujuan, cache izin dan pemeriksaan offline. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

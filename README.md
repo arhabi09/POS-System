@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.25 · 17 Desember 2026
+Aktif v0.27 · 17 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -18,19 +18,20 @@ Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 - [TDD 07 — Otorisasi](docs/technical/07-authorization.md) menetapkan evaluasi izin, titik penegakan, field sensitif dan persetujuan.
 - [TDD 08 — Transaksi](docs/technical/08-transactions.md) menetapkan strategi lock, pencegahan deadlock, idempotensi dan uji konkurensi.
 - [TDD 09 — Event dan realtime](docs/technical/09-events.md) menetapkan outbox, consumer idempotent dan SSE dashboard.
-- [TDD 10 — Sinkronisasi offline](docs/technical/10-offline-sync.md) mengusulkan protokol push, pull dan bootstrap.
-- [TDD 11 — Web](docs/technical/11-web.md) mengusulkan pustaka, struktur dan pengelolaan data dashboard.
-- [TDD 12 — Mobile](docs/technical/12-mobile.md) mengusulkan data lokal terenkripsi, perangkat kasir dan pembaruan aplikasi.
-- [TDD 13 — Sistem desain](docs/technical/13-design-system.md) mengusulkan token, komponen dan prinsip antarmuka kasir.
-- [TDD 14 — Penyimpanan berkas](docs/technical/14-file-storage.md) mengusulkan alur unggah, unduh dan retensi berkas.
-- [TDD 15 — Pekerjaan latar belakang](docs/technical/15-background-jobs.md) mengusulkan pg-boss, antrean dan jadwal.
-- [TDD 16 — Keamanan](docs/technical/16-security.md) mengusulkan enkripsi, rahasia, perlindungan data dan cadangan.
-- [TDD 17 — Observabilitas](docs/technical/17-observability.md) mengusulkan log, trace, SLO dan peringatan.
-- [TDD 18 — Pengujian](docs/technical/18-testing.md) mengusulkan lapisan uji, fixture dan target cakupan.
-- [TDD 19 — Infrastruktur](docs/technical/19-infrastructure.md) mengusulkan AWS Jakarta, topologi dan deployment.
-- [TDD 20 — CI/CD](docs/technical/20-ci-cd.md) mengusulkan pipeline PR, rilis production dan rilis mobile.
-- [TDD 21 — Standar kode](docs/technical/21-coding-standards.md) mengusulkan penamaan, aturan TypeScript dan review.
-- [TDD 22 — Alur pengembangan](docs/technical/22-development-workflow.md) mengusulkan branch, PR, Definition of Done dan aturan AI agent.
+- [TDD 10 — Sinkronisasi offline](docs/technical/10-offline-sync.md) menetapkan protokol push, pull dan bootstrap.
+- [TDD 11 — Web](docs/technical/11-web.md) menetapkan pustaka, struktur dan pengelolaan data dashboard.
+- [TDD 12 — Mobile](docs/technical/12-mobile.md) menetapkan data lokal terenkripsi, perangkat kasir dan pembaruan aplikasi.
+- [TDD 13 — Sistem desain](docs/technical/13-design-system.md) menetapkan token, komponen dan prinsip antarmuka kasir.
+- [TDD 14 — Penyimpanan berkas](docs/technical/14-file-storage.md) menetapkan alur unggah, unduh dan retensi berkas.
+- [TDD 15 — Pekerjaan latar belakang](docs/technical/15-background-jobs.md) menetapkan pg-boss, antrean dan jadwal.
+- [TDD 16 — Keamanan](docs/technical/16-security.md) menetapkan enkripsi, rahasia, perlindungan data dan cadangan.
+- [TDD 17 — Observabilitas](docs/technical/17-observability.md) menetapkan log, trace, SLO dan peringatan.
+- [TDD 18 — Pengujian](docs/technical/18-testing.md) menetapkan lapisan uji, fixture dan target cakupan.
+- [TDD 19 — Infrastruktur](docs/technical/19-infrastructure.md) menetapkan development lokal tanpa biaya dan mengusulkan rencana deployment.
+- [TDD 20 — CI/CD](docs/technical/20-ci-cd.md) menetapkan pipeline PR, rilis production dan rilis mobile.
+- [TDD 21 — Standar kode](docs/technical/21-coding-standards.md) menetapkan penamaan, aturan TypeScript dan review.
+- [TDD 22 — Alur pengembangan](docs/technical/22-development-workflow.md) menetapkan branch, PR, Definition of Done dan aturan AI agent.
+- [Prompt desain UI](docs/design-prompts.md) memuat prompt alat desain untuk dashboard, aplikasi kasir, tema gelap dan dua bahasa.
 - [Desain database](docs/database/README.md) memuat hierarki usaha dan roadmap 12 domain.
 - [Konvensi database](docs/database/conventions.md) menetapkan standar tabel, presisi dan koreksi transaksi.
 - [Core, tenant dan pengguna](docs/database/01-core.md) menjelaskan kepemilikan, staf lokal dan akses outlet.
@@ -79,3 +80,5 @@ Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) s
 | 0.23 | 17 Desember 2026 | Tautkan TDD 07 otorisasi. |
 | 0.24 | 17 Desember 2026 | Tautkan TDD 08 transaksi dan konkurensi. |
 | 0.25 | 17 Desember 2026 | Tautkan TDD 09 sampai 22. |
+| 0.26 | 17 Desember 2026 | Perbarui ringkasan TDD 19 untuk tahap development lokal. |
+| 0.27 | 17 Desember 2026 | Tandai seluruh TDD disepakati dan tautkan prompt desain UI. |
