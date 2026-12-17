@@ -1,6 +1,6 @@
 # Rancangan basecode monorepo
 
-Draft v0.3 · 17 Desember 2026
+Draft v0.4 · 17 Desember 2026
 
 Rancangan tahap pertama implementasi: fondasi kode untuk API, worker, web, mobile dan paket bersama sesuai [TDD 01](../../technical/01-monorepo.md). Keputusan teknis tetap mengacu ke [indeks TDD](../../technical/README.md). Dokumen ini hanya menetapkan cakupan dan urutan kerja tahap ini.
 
@@ -47,7 +47,7 @@ Pilihan: **B**. `create-expo-app`, `create-vite` dan Nest CLI dipakai untuk apli
 
 1. Root workspace, tooling, Docker Compose.
 2. Paket bersama dan `shared-kernel`.
-3. API dan worker, lalu migrasi awal.
+3. Dibagi dua. 3a: API, worker dan schema `jobs` ([rencana](../plans/2026-12-17-basecode-step3a-api-worker.md)). 3b: migrasi TypeORM, schema per modul, grant, RLS dan uji integrasi isolasi.
 4. Kerangka 22 modul.
 5. Web dan `ui-web`, lalu mobile dan `ui-mobile`.
 6. CI dan verifikasi dari clone bersih.
@@ -65,3 +65,4 @@ Penamaan berkas konfigurasi, isi seed awal dan bentuk halaman contoh diputuskan 
 | 0.1 | 17 Desember 2026 | Usulkan cakupan, pendekatan dan urutan kerja basecode. |
 | 0.2 | 17 Desember 2026 | Ganti MinIO dengan SeaweedFS sesuai TDD 19. |
 | 0.3 | 17 Desember 2026 | Pindahkan `ui-web` dan `ui-mobile` ke langkah 5 agar versi React dan React Native mengikuti aplikasi. |
+| 0.4 | 17 Desember 2026 | Pecah langkah 3 menjadi 3a (API, worker, schema jobs) dan 3b (migrasi, grant, RLS, uji isolasi). |

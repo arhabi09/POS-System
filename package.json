@@ -21,7 +21,7 @@
     "infra:down": "sh infrastructure/scripts/compose.sh down",
     "infra:reset": "sh infrastructure/scripts/compose.sh down -v",
     "infra:logs": "sh infrastructure/scripts/compose.sh logs -f",
-    "db:migrate": "echo 'db:migrate belum tersedia (langkah 3)'",
+    "db:migrate": "pnpm --filter @pos/worker db:install-jobs",
     "db:rollback": "echo 'db:rollback belum tersedia (langkah 3)'",
     "db:seed": "echo 'db:seed belum tersedia (langkah 3)'",
     "prepare": "husky"

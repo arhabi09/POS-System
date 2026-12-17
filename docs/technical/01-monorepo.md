@@ -1,8 +1,10 @@
 # TDD 01 — Struktur monorepo
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 17 Desember 2026
 
 Keputusan struktur sudah disepakati. Pohon direktori dan perintah di bawah adalah target implementasi. Repositori saat ini masih dalam tahap dokumentasi. Lihat [indeks TDD](README.md), [stack teknologi](../tech-stack.md) dan [TDD 02](02-backend-architecture.md) untuk daftar modul backend.
+
+Backend (`apps/api`, `apps/worker` dan `packages/backend/*`) memakai ESM (`"type": "module"`, `NodeNext`, impor berakhiran `.js`) dengan preset `@pos/typescript-config/nest.json`, karena NestJS 12 dan pg-boss 12 hanya tersedia sebagai ESM. Versi library ada di [stack teknologi](../tech-stack.md).
 
 ## Struktur target
 
@@ -104,3 +106,4 @@ Saat implementasi, uji instalasi bersih dari lockfile, startup masing-masing apl
 | 0.1 | 17 Desember 2026 | Tetapkan empat aplikasi, modul backend bersama, kontrak paket, lingkungan dan alur kerja monorepo. |
 | 0.2 | 17 Desember 2026 | Tautkan rincian modul backend di TDD 02. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 17 Desember 2026 | Catat backend ESM. |

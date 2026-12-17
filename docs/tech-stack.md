@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.12 · 17 Desember 2026
+Draft v0.14 · 17 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -16,7 +16,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Kasir | React Native + Expo | Transaksi Android dan integrasi perangkat kasir |
 | Build paket bersama | tsup | Menghasilkan ESM, CommonJS dan deklarasi tipe agar paket dapat dipakai NestJS, Vite dan Metro |
 | Kontrak | Zod 4 | Validasi runtime dan tipe lintas aplikasi |
-| Worker | NestJS standalone + PostgreSQL | Proses terpisah dengan pekerjaan persisten |
+| Worker | NestJS 12 standalone + pg-boss 12 | Proses terpisah dengan pekerjaan persisten di schema `jobs` |
 | Kualitas kode | ESLint + Prettier | Pemeriksaan dan pemformatan konsisten |
 | Git hooks | Husky + lint-staged | Pemeriksaan berkas yang akan di-commit |
 | Commit | Commitlint + Conventional Commits | Validasi pesan commit |
@@ -25,20 +25,21 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Unit test | Vitest 5 | Pengujian unit |
 | Infrastruktur lokal | Docker Compose | PostgreSQL, Redis, SeaweedFS dan Mailpit sesuai [TDD 19](technical/19-infrastructure.md#tahap-development) |
 | CI/CD | GitHub Actions | Pemeriksaan dan rilis |
-| Backend | NestJS | API, validasi, sinkronisasi dan pembukuan |
-| ORM backend | TypeORM | Akses PostgreSQL dan migrasi skema melalui [lapisan infrastructure](architecture.md#akses-data-backend) |
+| Backend | NestJS 12 | API, validasi, sinkronisasi dan pembukuan. Aplikasi dan paket backend memakai ESM; alasannya ada di [TDD 01](technical/01-monorepo.md). |
+| HTTP adapter | Fastify (`@nestjs/platform-fastify`) | Server HTTP `apps/api` |
+| ORM backend | TypeORM 1 + pg 8 | Akses PostgreSQL dan migrasi skema melalui [lapisan infrastructure](architecture.md#akses-data-backend) |
 | Perhitungan desimal | decimal.js | Menghitung nominal, harga modal dan kuantitas sesuai [konvensi database](database/conventions.md) |
 | Database pusat | PostgreSQL 18+ | Catatan resmi transaksi tersinkron, mutasi stok dan jurnal |
 | Database lokal | SQLite | Katalog lokal, keranjang dan transaksi yang menunggu sinkronisasi |
-| Cache | Redis | Menyimpan sementara data yang dapat dibangun ulang dari database pusat |
+| Cache | Redis (klien ioredis 6) | Menyimpan sementara data yang dapat dibangun ulang dari database pusat |
 | Realtime dashboard | Server-Sent Events + Redis pub/sub | Petunjuk pembaruan dashboard sesuai [TDD 09](technical/09-events.md#realtime-dashboard-dengan-sse) |
-| Pekerjaan latar belakang | pg-boss | Antrean job di PostgreSQL sesuai [TDD 15](technical/15-background-jobs.md) |
+| Pekerjaan latar belakang | pg-boss 12 | Antrean job di PostgreSQL sesuai [TDD 15](technical/15-background-jobs.md) |
 | Pustaka web | TanStack Router, TanStack Query, TanStack Table, Zustand, React Hook Form, ECharts, i18next | Rincian di [TDD 11](technical/11-web.md#pustaka) |
 | UI web | Tailwind CSS + Radix UI | Komponen `@pos/ui-web` sesuai [TDD 13](technical/13-design-system.md) |
 | Pustaka mobile | Expo Router, expo-sqlite dengan SQLCipher, Drizzle ORM, TanStack Query, Zustand, expo-secure-store, FlashList | Rincian di [TDD 12](technical/12-mobile.md#pustaka) |
 | Bahasa dan tema | Indonesia (default) dan Inggris, tema terang dan gelap | Sesuai NFR-06 dan [TDD 13](technical/13-design-system.md#tema) |
-| Observabilitas | OpenTelemetry + pino | Lokal selama development sesuai [TDD 17](technical/17-observability.md) |
-| Pengujian | Vitest, Testcontainers, Playwright, Maestro, k6 | Rincian di [TDD 18](technical/18-testing.md) |
+| Observabilitas | OpenTelemetry + pino 10 (nestjs-pino 5) | Lokal selama development sesuai [TDD 17](technical/17-observability.md) |
+| Pengujian | Vitest, Testcontainers 12, Playwright, Maestro, k6 | `unplugin-swc` menghasilkan metadata decorator NestJS di Vitest. Rincian di [TDD 18](technical/18-testing.md) |
 
 Lihat [sinkronisasi offline](sinkronisasi-offline.md) untuk alur transaksi antara perangkat dan server.
 
@@ -68,3 +69,5 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.10 | 17 Desember 2026 | Catat pustaka web, mobile, job, UI, pengujian serta bahasa dan tema dari TDD yang disetujui. |
 | 0.11 | 17 Desember 2026 | Kunci Node.js 24, pnpm 12 dan TypeScript 6.0, serta catat SeaweedFS untuk object storage lokal. |
 | 0.12 | 17 Desember 2026 | Catat tsup, Zod 4, uuid dan versi Vitest untuk paket bersama. |
+| 0.13 | 17 Desember 2026 | Catat NestJS 12, Fastify, nestjs-pino, pg-boss 12, TypeORM 1, ioredis, Testcontainers dan unplugin-swc untuk API dan worker. |
+| 0.14 | 17 Desember 2026 | Tautkan alasan backend ESM ke TDD 01 agar tidak duplikat. |

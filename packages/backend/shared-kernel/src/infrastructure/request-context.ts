@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { InfrastructureError } from '../domain/errors';
+import { InfrastructureError } from '../domain/errors.js';
 
 /** Konteks request sesuai TDD 02. Identitas diambil dari sesi terverifikasi, bukan body request. */
 export interface RequestContext {

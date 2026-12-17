@@ -6,3 +6,7 @@ packages:
 engineStrict: true
 allowBuilds:
   esbuild: true
+  '@swc/core': false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
