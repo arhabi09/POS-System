@@ -1,8 +1,10 @@
 # TDD 02 — Arsitektur backend
 
-Aktif v1.1 · 17 Desember 2026
+Aktif v1.2 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Struktur dan contoh kode di bawah adalah target implementasi. Prinsip lapisan dan contoh alur penjualan ada di [arsitektur backend](../architecture.md). Lokasi paket ada di [TDD 01](01-monorepo.md). Aturan bisnis tiap domain ada di [desain database](../database/README.md).
+
+`apps/api` memakai Fastify sebagai HTTP adapter NestJS. Backend berformat ESM sesuai [TDD 01](01-monorepo.md).
 
 ## Alur eksekusi
 
@@ -319,3 +321,4 @@ Dokumen ini merangkum dan menautkan sumber. Aturan yang sama tidak disalin dari 
 | 0.3 | 17 Desember 2026 | Tambahkan port layanan eksternal dan adapter simulasi untuk development, termasuk payment gateway. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 17 Desember 2026 | Ganti adapter object storage development dari MinIO ke SeaweedFS karena MinIO tidak lagi menyediakan image publik. |
+| 1.2 | 17 Desember 2026 | Catat Fastify sebagai HTTP adapter dan backend ESM. |

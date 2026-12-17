@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.29 · 17 Desember 2026
+Aktif v0.30 · 17 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -25,6 +25,20 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 | Redis | `localhost:6379` |
 | SeaweedFS S3 | `http://localhost:8333`, bucket `pos-local` |
 | Mailpit | SMTP `localhost:1025`, UI `http://localhost:8025` |
+
+### Menjalankan API dan worker
+
+```bash
+cp apps/api/.env.example apps/api/.env
+cp apps/worker/.env.example apps/worker/.env
+pnpm infra:up
+pnpm db:migrate         # memasang schema pg-boss `jobs` sebagai pos_migrator
+pnpm dev:api            # terminal 1
+pnpm dev:worker         # terminal 2
+curl localhost:3000/v1/health
+```
+
+`pnpm turbo run test:integration` menjalankan uji integrasi dengan Testcontainers dan membutuhkan Docker.
 
 `pnpm infra:down` menghentikan layanan dan mempertahankan data. `pnpm infra:reset` menghapus data lokal. Aplikasi dan migrasi ditambahkan bertahap sesuai [rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md).
 
@@ -60,6 +74,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 - [Rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md) menetapkan cakupan dan urutan kerja fondasi kode.
 - [Rencana basecode langkah 1](docs/superpowers/plans/2026-12-17-basecode-step1-root-tooling.md) merinci root workspace, tooling dan infrastruktur lokal.
 - [Rencana basecode langkah 2](docs/superpowers/plans/2026-12-17-basecode-step2-shared-packages.md) merinci paket bersama dan shared-kernel.
+- [Rencana basecode langkah 3a](docs/superpowers/plans/2026-12-17-basecode-step3a-api-worker.md) merinci API NestJS, worker pg-boss dan schema `jobs`.
 - [Prompt desain UI](docs/design-prompts.md) memuat prompt alat desain untuk dashboard, aplikasi kasir, tema gelap dan dua bahasa.
 - [Desain database](docs/database/README.md) memuat hierarki usaha dan roadmap 12 domain.
 - [Konvensi database](docs/database/conventions.md) menetapkan standar tabel, presisi dan koreksi transaksi.
@@ -113,3 +128,4 @@ Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) s
 | 0.27 | 17 Desember 2026 | Tandai seluruh TDD disepakati dan tautkan prompt desain UI. |
 | 0.28 | 17 Desember 2026 | Tambahkan cara menjalankan secara lokal serta tautan rancangan dan rencana basecode. |
 | 0.29 | 17 Desember 2026 | Tautkan rencana basecode langkah 2. |
+| 0.30 | 17 Desember 2026 | Tambahkan cara menjalankan API dan worker serta tautkan rencana basecode langkah 3a. |
