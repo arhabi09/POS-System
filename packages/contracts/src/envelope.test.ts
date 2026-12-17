@@ -45,3 +45,13 @@ describe('envelopes', () => {
     expect(errorEnvelopeSchema.safeParse({ ...body, success: false }).success).toBe(false);
   });
 });
+
+describe('forward compatibility', () => {
+  it('accepts additive top-level fields from newer servers', () => {
+    const health = { status: 'ok', checks: {}, version: '1' };
+    expect(
+      dataEnvelope(healthResponseSchema).safeParse({ data: health, requestId: 'r', meta: {} })
+        .success,
+    ).toBe(true);
+  });
+});
