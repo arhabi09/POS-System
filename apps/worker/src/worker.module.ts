@@ -1,0 +1,18 @@
+import { Module, type DynamicModule } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+
+import type { WorkerEnv } from './config/env.js';
+import { HeartbeatHandler } from './jobs/heartbeat.handler.js';
+import { JobRunner, WORKER_ENV } from './jobs/job-runner.js';
+import { buildLoggerParams } from './logger.js';
+
+@Module({})
+export class WorkerModule {
+  static register(env: WorkerEnv): DynamicModule {
+    return {
+      module: WorkerModule,
+      imports: [LoggerModule.forRoot(buildLoggerParams(env))],
+      providers: [{ provide: WORKER_ENV, useValue: env }, JobRunner, HeartbeatHandler],
+    };
+  }
+}
