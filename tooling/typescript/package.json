@@ -4,5 +4,12 @@
   "private": true,
   "files": [
     "*.json"
-  ]
+  ],
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "typecheck": "tsc -p fixtures/nest"
+  }
 }

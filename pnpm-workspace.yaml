@@ -3,3 +3,4 @@ packages:
   - packages/*
   - packages/backend/*
   - tooling/*
+engineStrict: true

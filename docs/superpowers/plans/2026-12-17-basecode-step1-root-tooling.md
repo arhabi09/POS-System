@@ -1,6 +1,6 @@
 # Basecode langkah 1 — root workspace, tooling dan infrastruktur lokal
 
-Draft v0.2 · 17 Desember 2026
+Draft v0.3 · 17 Desember 2026
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -77,6 +77,8 @@ Draft v0.2 · 17 Desember 2026
 
 ### Task 4: Docker Compose lokal
 
+> Catatan pelaksanaan: MinIO diganti SeaweedFS (S3 di port 8333), role dibuat oleh `00-roles.sh`, `wait-healthy.sh` tidak dibuat karena `up --wait` sudah menunggu, dan semua port hanya dibuka di `127.0.0.1`. Isi task di bawah adalah rencana awal.
+
 **Files:**
 - Create: `infrastructure/docker/compose.yaml`, `infrastructure/docker/postgres/init/00-roles.sql`, `infrastructure/scripts/wait-healthy.sh`
 - Modify: `.env.example` (port dan kredensial lokal)
@@ -108,3 +110,4 @@ Draft v0.2 · 17 Desember 2026
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan rencana langkah 1 basecode. |
 | 0.2 | 17 Desember 2026 | Catat penggantian MinIO dengan SeaweedFS dan pembungkus Compose dari hasil pelaksanaan. |
+| 0.3 | 17 Desember 2026 | Tandai isi Task 4 sebagai rencana awal dan catat hasil pelaksanaan. |
