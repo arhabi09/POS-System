@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.3 · 17 Desember 2026
+Aktif v0.25 · 17 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -8,6 +8,44 @@ Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 - [Konsep produk](docs/konsep-produk.md) menjelaskan latar belakang, contoh HPP dan arah pengembangan.
 - [Stack teknologi](docs/tech-stack.md) mencatat pilihan teknologi dan tanggung jawab tiap komponen.
 - [Arsitektur backend](docs/architecture.md) menjelaskan batas dependensi Clean Architecture dan contoh alur penjualan.
+- [Indeks TDD](docs/technical/README.md) memuat urutan 22 topik desain teknis.
+- [TDD 01 — Monorepo](docs/technical/01-monorepo.md) menetapkan struktur target dan aturan dependensi.
+- [TDD 02 — Arsitektur backend](docs/technical/02-backend-architecture.md) menetapkan 22 modul, lapisan, komunikasi antarmodul dan Unit of Work.
+- [TDD 03 — Database](docs/technical/03-database.md) menetapkan schema per modul, migrasi, role, index dan partisi.
+- [TDD 04 — Multi-tenancy](docs/technical/04-multi-tenancy.md) menetapkan penerapan RLS, operasi lintas tenant dan uji isolasi.
+- [TDD 05 — REST API](docs/technical/05-rest-api.md) menetapkan URL, format respons, status HTTP, pagination dan idempotensi.
+- [TDD 06 — Autentikasi](docs/technical/06-authentication.md) menetapkan JWT, sesi, registrasi perangkat, PIN offline dan superadmin.
+- [TDD 07 — Otorisasi](docs/technical/07-authorization.md) menetapkan evaluasi izin, titik penegakan, field sensitif dan persetujuan.
+- [TDD 08 — Transaksi](docs/technical/08-transactions.md) menetapkan strategi lock, pencegahan deadlock, idempotensi dan uji konkurensi.
+- [TDD 09 — Event dan realtime](docs/technical/09-events.md) menetapkan outbox, consumer idempotent dan SSE dashboard.
+- [TDD 10 — Sinkronisasi offline](docs/technical/10-offline-sync.md) mengusulkan protokol push, pull dan bootstrap.
+- [TDD 11 — Web](docs/technical/11-web.md) mengusulkan pustaka, struktur dan pengelolaan data dashboard.
+- [TDD 12 — Mobile](docs/technical/12-mobile.md) mengusulkan data lokal terenkripsi, perangkat kasir dan pembaruan aplikasi.
+- [TDD 13 — Sistem desain](docs/technical/13-design-system.md) mengusulkan token, komponen dan prinsip antarmuka kasir.
+- [TDD 14 — Penyimpanan berkas](docs/technical/14-file-storage.md) mengusulkan alur unggah, unduh dan retensi berkas.
+- [TDD 15 — Pekerjaan latar belakang](docs/technical/15-background-jobs.md) mengusulkan pg-boss, antrean dan jadwal.
+- [TDD 16 — Keamanan](docs/technical/16-security.md) mengusulkan enkripsi, rahasia, perlindungan data dan cadangan.
+- [TDD 17 — Observabilitas](docs/technical/17-observability.md) mengusulkan log, trace, SLO dan peringatan.
+- [TDD 18 — Pengujian](docs/technical/18-testing.md) mengusulkan lapisan uji, fixture dan target cakupan.
+- [TDD 19 — Infrastruktur](docs/technical/19-infrastructure.md) mengusulkan AWS Jakarta, topologi dan deployment.
+- [TDD 20 — CI/CD](docs/technical/20-ci-cd.md) mengusulkan pipeline PR, rilis production dan rilis mobile.
+- [TDD 21 — Standar kode](docs/technical/21-coding-standards.md) mengusulkan penamaan, aturan TypeScript dan review.
+- [TDD 22 — Alur pengembangan](docs/technical/22-development-workflow.md) mengusulkan branch, PR, Definition of Done dan aturan AI agent.
+- [Desain database](docs/database/README.md) memuat hierarki usaha dan roadmap 12 domain.
+- [Konvensi database](docs/database/conventions.md) menetapkan standar tabel, presisi dan koreksi transaksi.
+- [Core, tenant dan pengguna](docs/database/01-core.md) menjelaskan kepemilikan, staf lokal dan akses outlet.
+- [Autentikasi dan otorisasi](docs/database/02-auth.md) merangkum sesi, perangkat kasir, izin dan audit keamanan.
+- [Langganan dan penagihan](docs/database/03-subscription.md) mencakup paket, kuota, siklus dan pembayaran platform.
+- [Produk dan katalog](docs/database/04-catalog.md) menjelaskan varian, satuan, barcode, harga dan paket.
+- [Inventori dan gudang](docs/database/05-inventory.md) menjelaskan saldo Toko dan Gudang, perpindahan, opname dan HPP.
+- [Pembelian dan supplier](docs/database/06-purchasing.md) membahas penerimaan, faktur, biaya, utang dan retur.
+- [Penjualan dan POS](docs/database/07-sales.md) membahas keranjang, pembayaran, insentif, retur dan shift.
+- [F&B, resep dan produksi](docs/database/08-fnb.md) membahas menu, hasil produksi, dapur dan meja.
+- [Pembayaran dan kas](docs/database/09-payments.md) menjelaskan verifikasi, pencairan, rekonsiliasi dan saldo akun.
+- [Akuntansi dan buku besar](docs/database/10-accounting.md) mencakup daftar akun, jurnal, rekonsiliasi dan penutupan periode.
+- [Audit dan pemantauan sinkronisasi](docs/database/11-audit-sync.md) menjelaskan log, peringatan dan resolusi konflik.
+- [Pelaporan dan analitik](docs/database/12-reporting.md) menjelaskan KPI, akses dan kelengkapan data.
+- [Katalog 106 laporan](docs/database/report-catalog.md) memuat definisi dan usulan fase per ID.
 - [Sinkronisasi offline](docs/sinkronisasi-offline.md) menjelaskan penyimpanan lokal, pengiriman ulang dan pemulihan transaksi.
 
 Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) sebelum membuat atau memperbarui dokumen.
@@ -19,3 +57,25 @@ Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) s
 | 0.1 | 17 Desember 2026 | Mulai mencatat versi README dan tautkan pedoman dokumentasi. |
 | 0.2 | 17 Desember 2026 | Tambahkan tautan ke dokumen stack dan sinkronisasi offline. |
 | 0.3 | 17 Desember 2026 | Tambahkan dokumen arsitektur backend ke indeks. |
+| 0.4 | 17 Desember 2026 | Tambahkan indeks dan konvensi database. |
+| 0.5 | 17 Desember 2026 | Tambahkan rancangan core, tenant dan pengguna. |
+| 0.6 | 17 Desember 2026 | Tautkan desain autentikasi dan otorisasi. |
+| 0.7 | 17 Desember 2026 | Tambahkan tautan langganan dan penagihan. |
+| 0.8 | 17 Desember 2026 | Tautkan produk dan katalog. |
+| 0.9 | 17 Desember 2026 | Tautkan inventori dan gudang. |
+| 0.10 | 17 Desember 2026 | Tautkan pembelian dan supplier. |
+| 0.11 | 17 Desember 2026 | Tautkan penjualan dan POS. |
+| 0.12 | 17 Desember 2026 | Tautkan F&B, resep dan produksi. |
+| 0.13 | 17 Desember 2026 | Tautkan pembayaran dan kas. |
+| 0.14 | 17 Desember 2026 | Tautkan akuntansi dan buku besar. |
+| 0.15 | 17 Desember 2026 | Tautkan audit dan pemantauan sinkronisasi. |
+| 0.16 | 17 Desember 2026 | Tautkan domain 12 dan katalog laporan. |
+| 0.17 | 17 Desember 2026 | Tambahkan indeks TDD dan struktur monorepo. |
+| 0.18 | 17 Desember 2026 | Tautkan TDD 02 arsitektur backend. |
+| 0.19 | 17 Desember 2026 | Tautkan TDD 03 database fisik. |
+| 0.20 | 17 Desember 2026 | Tautkan TDD 04 multi-tenancy. |
+| 0.21 | 17 Desember 2026 | Tautkan TDD 05 REST API. |
+| 0.22 | 17 Desember 2026 | Tautkan TDD 06 autentikasi. |
+| 0.23 | 17 Desember 2026 | Tautkan TDD 07 otorisasi. |
+| 0.24 | 17 Desember 2026 | Tautkan TDD 08 transaksi dan konkurensi. |
+| 0.25 | 17 Desember 2026 | Tautkan TDD 09 sampai 22. |

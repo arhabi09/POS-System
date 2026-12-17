@@ -1,0 +1,120 @@
+# TDD 06 — Autentikasi
+
+Draft v0.1 · 17 Desember 2026
+
+Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
+
+## Jenis sesi
+
+| Sesi | Pemakai | Token | Penyimpanan klien |
+|---|---|---|---|
+| Akun | Pengguna dashboard dan akun global di POS | Access JWT dan refresh token opaque | Web: refresh di cookie `HttpOnly; Secure; SameSite=Strict`, access di memori. Mobile: `expo-secure-store`. |
+| Perangkat | Perangkat POS terdaftar | Key pair perangkat | Keychain atau Keystore |
+| Kasir | Kasir yang membuka shift | Access JWT dari kredensial perangkat dan membership kasir | Memori dan catatan validasi online terakhir |
+
+Superadmin memakai issuer, audience, domain `admin.<domain>` dan tabel `platform_sessions` sendiri. API tenant menolak token superadmin, dan API admin menolak token tenant.
+
+## JWT
+
+```json
+{
+  "iss": "pos-api",
+  "aud": "pos-tenant",
+  "sub": "<userId atau membershipId>",
+  "sid": "<sessionId>",
+  "tid": "<tenantId>",
+  "mid": "<membershipId>",
+  "did": "<deviceId, khusus POS>",
+  "oid": "<outletId, khusus POS>",
+  "typ": "account | cashier",
+  "iat": 0,
+  "exp": 0
+}
+```
+
+- Token ditandatangani dengan EdDSA (Ed25519). HS256 tidak dipakai.
+- Rotasi kunci memakai `kid` dan JWKS internal. Kunci lama tetap diterima sampai token terakhir yang ditandatanganinya kedaluwarsa.
+- Izin tidak dimasukkan ke JWT. Guard membaca izin dari cache Redis per membership. Perubahan peran atau izin menghapus cache tersebut.
+- Satu token hanya berlaku untuk satu tenant.
+
+## Refresh dan pencabutan
+
+- Refresh token disimpan sebagai hash bersama `family_id`.
+- Refresh token lama yang dipakai ulang mencabut seluruh family dan mewajibkan login ulang.
+- Token lama masih diterima selama 10 detik setelah rotasi dan menghasilkan pasangan token yang sama. Toleransi ini menangani dua refresh bersamaan. `@pos/api-client` hanya menjalankan satu refresh pada satu waktu.
+- Pencabutan sesi atau logout semua perangkat memasukkan `sid` ke denylist Redis selama sisa masa berlaku access token. Guard memeriksa denylist pada setiap request.
+
+## Login dashboard
+
+| Metode | Implementasi |
+|---|---|
+| Email atau HP dengan kata sandi | Argon2id dengan baseline OWASP `m=19MiB, t=2, p=1`, diukur ulang di server production |
+| Google Sign-In | Server memverifikasi issuer, audience dan nonce ID token. Penautan ke `user_identities` memerlukan email yang sudah diverifikasi Google. |
+| OTP verifikasi | 6 digit, berlaku 10 menit, maksimal 5 percobaan, dikirim melalui email atau WhatsApp |
+| MFA pengguna | TOTP RFC 6238 dan 10 recovery code sekali pakai. Rahasia TOTP dienkripsi dengan kunci dari secret manager. |
+
+- Pesan kegagalan login sama untuk akun tidak ditemukan dan kata sandi salah.
+- Rate limit berlaku per IP dan per akun. Setelah 5 kegagalan, jeda bertambah bertahap. Akun tidak dikunci permanen.
+- Request web yang membawa cookie refresh wajib menyertakan `X-CSRF-Token` dengan pola double-submit.
+
+## Registrasi perangkat POS
+
+```text
+1. Owner atau Admin berizin login di perangkat, lalu memilih outlet dan terminal.
+2. Perangkat membuat key pair Ed25519 di secure storage.
+3. POST /v1/identity/devices { publicKey, outletId, registerId, deviceInfo }
+4. Server menyimpan public key dan mengembalikan deviceId.
+5. Perangkat meminta token dengan menandatangani challenge:
+   POST /v1/identity/devices/{id}/token { challenge, signature }
+```
+
+Private key tidak pernah meninggalkan perangkat. Perangkat yang dicabut tidak dapat meminta token baru, tetapi antrean lama tetap dapat dikirim untuk rekonsiliasi sesuai domain 02. Server mencocokkan `X-Device-Id` dengan klaim `did`.
+
+## PIN kasir
+
+Saat online, server memverifikasi hash Argon2id di `employee_pins`. Lima kegagalan mengunci PIN selama 15 menit. Status penguncian disimpan di database.
+
+Saat offline, perangkat memakai paket verifikasi offline.
+
+- Server mengirim paket untuk kasir di outlet tersebut setiap validasi online berhasil. Isinya `membershipId`, hash PIN dengan salt per perangkat, izin dan `validUntil` 24 jam sejak validasi.
+- Hash PIN di paket memakai Argon2id dengan parameter yang sesuai untuk perangkat kasir.
+- Server menandatangani paket. Perangkat menolak paket yang tanda tangannya tidak valid.
+- Paket disimpan di SQLite terenkripsi dengan kunci dari Keystore, dirinci di TDD 12.
+- Perangkat menghitung kegagalan PIN. Lima kegagalan mengunci kasir di perangkat sampai validasi online berikutnya.
+- Setelah `validUntil`, transaksi baru ditolak. PIN lokal tidak memperpanjang batas tersebut.
+- Saat koneksi pulih, server memeriksa setiap transaksi offline terhadap status membership pada waktu transaksi.
+
+Risiko yang diterima: PIN enam digit dapat ditebak jika database perangkat berhasil diekstrak dan didekripsi. Enkripsi lokal, salt per perangkat dan masa berlaku 24 jam membatasi risiko tersebut.
+
+## Persetujuan supervisor
+
+- `POST /v1/identity/approvals` menerima PIN penyetuju dan konteks aksi.
+- Server mengembalikan approval token yang berlaku 2 menit untuk satu aksi dan satu objek. Aksi bisnis seperti refund, void dan perubahan harga wajib menyertakan token tersebut.
+- Saat offline, perangkat memverifikasi penyetuju dengan paket offline penyetuju. Server memvalidasi ulang persetujuan saat sinkronisasi.
+
+## Superadmin
+
+- Login memakai email, kata sandi dan MFA wajib. Passkey WebAuthn menjadi metode utama, sedangkan TOTP menjadi cadangan.
+- Sesi berakhir setelah 30 menit tidak aktif dan paling lama 8 jam.
+- Akses dapat dibatasi ke allowlist IP atau VPN.
+- Setiap aksi superadmin dicatat di `security_logs`.
+
+## Data yang tidak boleh dicatat
+
+Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key tidak boleh masuk log. Logger menerapkan redaction, dirinci di TDD 17.
+
+## Verifikasi saat implementasi
+
+- Refresh token yang dipakai ulang setelah toleransi mencabut seluruh family.
+- Sesi yang dicabut ditolak pada request berikutnya, tanpa menunggu token kedaluwarsa.
+- Token tenant ditolak di API admin, dan token superadmin ditolak di API tenant.
+- Perangkat yang dicabut tidak mendapat token baru.
+- Paket offline yang diubah ditolak, dan paket kedaluwarsa menghentikan transaksi baru.
+- Penguncian PIN bertahan setelah aplikasi dimulai ulang, baik online maupun offline.
+- Approval token tidak dapat dipakai untuk aksi atau objek lain, maupun dipakai dua kali.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 17 Desember 2026 | Tetapkan jenis sesi, JWT, rotasi refresh, login, registrasi perangkat, PIN offline, approval token dan autentikasi superadmin. |

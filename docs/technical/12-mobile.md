@@ -1,0 +1,88 @@
+# TDD 12 — Arsitektur mobile kasir
+
+Draft v0.1 · 17 Desember 2026
+
+Dokumen ini berisi usulan yang menunggu persetujuan. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
+
+## Platform
+
+- Android saja di MVP, minimal Android 8 (API 26) sesuai NFR-03.
+- Development build Expo dengan modul native. Expo Go tidak dipakai.
+- Orientasi lanskap dan potret didukung. Tata letak tablet dan HP dibedakan.
+
+## Pustaka yang diusulkan
+
+| Kebutuhan | Pilihan | Alasan |
+|---|---|---|
+| Navigasi | Expo Router | Routing berbasis berkas dan deep link |
+| Database lokal | expo-sqlite dengan SQLCipher | Driver resmi Expo dan enkripsi database |
+| Akses data lokal | Drizzle ORM untuk SQLite | Query bertipe dan migrasi lokal berversi |
+| Server state online | TanStack Query | Endpoint yang wajib online, seperti refund dan laporan shift |
+| Client state | Zustand | Keranjang aktif, status printer dan status sinkronisasi |
+| Penyimpanan rahasia | expo-secure-store | Refresh token, private key perangkat dan kunci database |
+| Kamera barcode | expo-camera | Pemindaian barcode dengan kamera |
+| Daftar panjang | FlashList | Katalog 10.000 SKU |
+
+## Struktur aplikasi
+
+```text
+apps/mobile/src/
+  app/              # Route Expo Router
+  features/         # cart, checkout, shift, catalog, sync, settings, ...
+  db/               # Skema Drizzle, migrasi lokal, repository lokal
+  sync/             # Mesin push, pull, bootstrap dan status
+  devices/          # Printer, laci kas, scanner
+  shared/
+```
+
+Perhitungan keranjang, diskon, pajak, pembulatan dan kembalian memakai `@pos/business-logic` agar hasilnya sama dengan server.
+
+## Data lokal
+
+- Satu berkas database per tenant sesuai [TDD 04](04-multi-tenancy.md#cache-berkas-dan-data-lokal).
+- Kunci SQLCipher dibuat acak saat registrasi perangkat dan disimpan di Keystore melalui secure storage.
+- Penjualan, item, pembayaran, struk, mutasi lokal, audit dan `local_outbox` disimpan dalam satu transaksi SQLite.
+- Migrasi lokal berjalan saat aplikasi dibuka, sebelum kasir dapat bertransaksi. Migrasi yang gagal menghentikan aplikasi tanpa menghapus data.
+- Cadangan lokal terenkripsi dibuat setiap tutup shift dan dapat dipulihkan sesuai NFR-10.
+
+## Perangkat kasir
+
+| Perangkat | Pendekatan |
+|---|---|
+| Printer thermal Bluetooth Classic dan USB | Modul native Expo yang mengirim perintah ESC/POS. Pustaka dievaluasi pada perangkat pilot. |
+| Laci kas | Perintah buka laci melalui printer |
+| Scanner HID | Input keyboard yang ditangkap oleh field pemindaian khusus |
+| Kamera | expo-camera untuk HP tanpa scanner |
+
+Struk dibuat dari salinan data struk yang tersimpan, sehingga cetak ulang memakai nomor yang sama tanpa membuat transaksi baru sesuai NFR-06. Printer yang terputus tidak menggagalkan penjualan. Struk masuk antrean cetak.
+
+## Performa
+
+| Target NFR-03 | Pendekatan |
+|---|---|
+| Tambah item di bawah 200 ms pada persentil ke-95 | Index SQLite untuk barcode dan SKU, pencarian di thread database, keranjang di memori |
+| Simpan pembayaran lokal di bawah 2 detik | Satu transaksi SQLite, cetak dan sinkronisasi berjalan setelah commit |
+| Katalog 10.000 SKU di RAM 2 GB | Daftar virtual dengan FlashList dan gambar kecil yang di-cache |
+
+Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
+
+## Pembaruan aplikasi
+
+- Build native memakai EAS Build dan didistribusikan melalui Google Play.
+- Perubahan JavaScript yang kompatibel dikirim melalui EAS Update dengan kebijakan runtime version per versi native.
+- Pembaruan tidak dipasang saat shift terbuka atau ada transaksi yang sedang diproses. Pembaruan dipasang saat aplikasi dibuka ulang di luar transaksi.
+- Server menolak versi di bawah minimum dengan 426 sesuai [TDD 05](05-rest-api.md#status-http), tetapi antrean lama tetap dapat dikirim.
+
+## Verifikasi saat implementasi
+
+- Aplikasi ditutup paksa saat menyimpan pembayaran. Setelah dibuka, transaksi lengkap atau tidak ada sama sekali.
+- Database lokal tidak dapat dibaca tanpa kunci dari Keystore.
+- Uji NFR-03, NFR-06, NFR-09 dan NFR-10 di perangkat pilot.
+- Hasil perhitungan keranjang di perangkat sama dengan server untuk fixture PRD.
+- Uji E2E alur kasir memakai Maestro sesuai [TDD 18](18-testing.md).
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 17 Desember 2026 | Usulkan platform, pustaka mobile, data lokal terenkripsi, integrasi perangkat kasir, target performa dan pembaruan aplikasi. |

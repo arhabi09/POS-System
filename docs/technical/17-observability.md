@@ -1,0 +1,72 @@
+# TDD 17 — Observabilitas
+
+Draft v0.1 · 17 Desember 2026
+
+Dokumen ini berisi usulan yang menunggu persetujuan. Request context dan ID korelasi mengacu ke [TDD 02](02-backend-architecture.md#request-context). Pemantauan perangkat untuk Owner mengacu ke [domain 11](../database/11-audit-sync.md#riwayat-aktivitas-dan-pemantauan). Dokumen ini membahas observabilitas teknis untuk tim pengembang.
+
+## Komponen
+
+| Kebutuhan | Pilihan |
+|---|---|
+| Instrumentasi | OpenTelemetry SDK untuk trace dan metrik di API dan worker |
+| Log | Log JSON terstruktur dengan pino melalui nestjs-pino |
+| Penyimpanan dan dashboard | Grafana Cloud untuk log, metrik dan trace |
+| Error tracking | Sentry untuk API, worker, web dan mobile |
+
+Instrumentasi memakai standar OpenTelemetry agar penyedia penyimpanan dapat diganti tanpa mengubah kode aplikasi.
+
+## Log
+
+- Setiap baris log memuat `requestId`, `correlationId`, `tenantId`, `membershipId`, `deviceId` jika ada, modul dan level.
+- Logger menghapus otomatis field kata sandi, PIN, token, OTP, kode MFA, private key dan nomor rekening sesuai [TDD 06](06-authentication.md#data-yang-tidak-boleh-dicatat).
+- Body request dan respons tidak dicatat secara default.
+- Level `debug` tidak aktif di production.
+
+## Trace
+
+- Trace mencakup request HTTP, query database, panggilan Redis, job dan pemanggilan layanan eksternal.
+- `correlationId` diteruskan dari klien ke API, outbox, job dan consumer agar satu penjualan dapat ditelusuri dari kasir sampai notifikasi.
+- Sampling 10% untuk request biasa dan 100% untuk request yang error atau lambat.
+
+## Metrik dan SLO
+
+| Indikator | Target awal |
+|---|---|
+| Ketersediaan API | 99,5% per bulan |
+| Latensi p95 endpoint transaksi dan sinkronisasi | Di bawah 500 ms |
+| Latensi p95 endpoint laporan | Di bawah 3 detik |
+| Lag relay outbox | Di bawah 1 menit pada kondisi normal |
+| Petunjuk SSE setelah commit | Di bawah 5 detik |
+| Tingkat error 5xx | Di bawah 0,5% |
+
+Metrik bisnis teknis meliputi jumlah event sinkronisasi per status, konflik baru, job `dead`, koneksi SSE aktif dan perangkat yang belum sinkron lebih dari 24 jam.
+
+## Peringatan
+
+| Kondisi | Tingkat |
+|---|---|
+| API tidak tersedia atau 5xx di atas 5% selama 5 menit | Kritis |
+| Lag outbox di atas 5 menit | Tinggi |
+| Job `dead` baru | Sedang |
+| Kegagalan cadangan harian | Tinggi |
+| Lonjakan login gagal untuk satu tenant | Sedang |
+
+Peringatan kritis dikirim ke kanal on-call. Peringatan lain dikirim ke kanal tim. Setiap peringatan memiliki runbook.
+
+## Telemetri klien
+
+- Web dan mobile mengirim error dan crash ke Sentry dengan source map.
+- Aplikasi kasir mengirim status perangkat melalui `POST /v1/sync/status` sesuai [TDD 10](10-offline-sync.md#endpoint).
+- Data pribadi pelanggan tidak dikirim ke layanan telemetri.
+
+## Verifikasi saat implementasi
+
+- Satu penjualan dapat ditelusuri dari kasir sampai notifikasi dengan satu `correlationId`.
+- Uji log memastikan PIN dan token tidak muncul di output.
+- Peringatan uji untuk setiap aturan kritis sampai ke kanal on-call.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 17 Desember 2026 | Usulkan OpenTelemetry, log terstruktur, trace, SLO, peringatan dan telemetri klien. |
