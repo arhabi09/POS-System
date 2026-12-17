@@ -50,6 +50,8 @@ export interface ApiClient {
     schema: S,
     options?: RequestOptions,
   ): Promise<z.infer<S>>;
+  /** Menghapus sumber daya. Respons 204 tanpa body diterima. */
+  delete(path: string, options?: RequestOptions): Promise<void>;
   patch<S extends z.ZodType>(
     path: string,
     body: unknown,
@@ -60,7 +62,12 @@ export interface ApiClient {
 
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
 
-type Method = 'GET' | 'POST' | 'PATCH';
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+interface RawResponse {
+  status: number;
+  body: unknown;
+}
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const fetchImpl = options.fetch ?? globalThis.fetch.bind(globalThis);
@@ -74,7 +81,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     path: string,
     body: unknown,
     requestOptions: RequestOptions,
-  ): Promise<unknown> {
+  ): Promise<RawResponse> {
     const headers = new Headers({
       [HEADERS.acceptLanguage]: options.getLocale(),
       [HEADERS.clientVersion]: options.clientVersion,
@@ -90,7 +97,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (body !== undefined) headers.set('Content-Type', 'application/json');
     const payload = body === undefined ? undefined : JSON.stringify(body);
     const callerSignal = requestOptions.signal;
-    const maxRetries = method === 'PATCH' ? 0 : retries;
+    // PATCH dan DELETE tidak diulang otomatis: percobaan pertama mungkin sudah diterapkan.
+    const maxRetries = method === 'GET' || method === 'POST' ? retries : 0;
 
     for (let attempt = 0; ; attempt++) {
       const canRetry = attempt < maxRetries;
@@ -156,15 +164,16 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
   }
 
-  async function readBody(response: Response): Promise<unknown> {
+  async function readBody(response: Response): Promise<RawResponse> {
     const text = await response.text();
+    if (response.ok && text === '') return { status: response.status, body: undefined };
     let parsed: unknown;
     try {
       parsed = JSON.parse(text);
     } catch {
       throw invalidResponse(response.status);
     }
-    if (response.ok) return parsed;
+    if (response.ok) return { status: response.status, body: parsed };
 
     const error = errorEnvelopeSchema.safeParse(parsed);
     if (!error.success) throw invalidResponse(response.status);
@@ -180,8 +189,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     requestOptions: RequestOptions = {},
   ): Promise<z.infer<S>> {
     const raw = await send(method, path, body, requestOptions);
-    const parsed = dataEnvelope(schema).safeParse(raw);
-    if (!parsed.success) throw invalidResponse(200);
+    const parsed = dataEnvelope(schema).safeParse(raw.body);
+    if (!parsed.success) throw invalidResponse(raw.status);
     const envelope = parsed.data as { data: z.infer<S> };
     return envelope.data;
   }
@@ -194,9 +203,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       single('PATCH', path, body, schema, requestOptions),
     async getPage(path, item, requestOptions = {}) {
       const raw = await send('GET', path, undefined, requestOptions);
-      const parsed = pageEnvelope(item).safeParse(raw);
-      if (!parsed.success) throw invalidResponse(200);
+      const parsed = pageEnvelope(item).safeParse(raw.body);
+      if (!parsed.success) throw invalidResponse(raw.status);
       return { data: parsed.data.data, page: parsed.data.page };
+    },
+    async delete(path, requestOptions = {}) {
+      await send('DELETE', path, undefined, requestOptions);
     },
   };
 }

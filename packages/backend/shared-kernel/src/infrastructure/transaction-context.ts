@@ -1,14 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+/** Satu storage per proses agar repository dan Unit of Work memakai transaksi yang sama. */
+const storage = new AsyncLocalStorage<unknown>();
+
 /** Menyimpan transaksi database aktif agar repository memakai transaksi yang sama. */
 export class TransactionContext<TManager> {
-  private readonly storage = new AsyncLocalStorage<TManager>();
-
   run<T>(manager: TManager, fn: () => T): T {
-    return this.storage.run(manager, fn);
+    return storage.run(manager, fn);
   }
 
   current(): TManager | undefined {
-    return this.storage.getStore();
+    return storage.getStore() as TManager | undefined;
   }
 }

@@ -23,3 +23,12 @@ describe('identifiers', () => {
     expect(skuSchema.safeParse('x'.repeat(65)).success).toBe(false);
   });
 });
+
+describe('business date range', () => {
+  it('handles leap years without Date and rejects implausible years', () => {
+    expect(businessDateSchema.safeParse('2000-02-29').success).toBe(true);
+    expect(businessDateSchema.safeParse('2100-02-29').success).toBe(false);
+    expect(businessDateSchema.safeParse('0012-01-01').success).toBe(false);
+    expect(businessDateSchema.safeParse('1899-12-31').success).toBe(false);
+  });
+});

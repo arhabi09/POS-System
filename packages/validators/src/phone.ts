@@ -8,6 +8,7 @@ export function normalizeIndonesianPhone(input: string): string | null {
   if (!/^\+?[\d\s()-]+$/.test(trimmed)) return null;
 
   const digits = trimmed.replace(/\D/g, '');
+  if (trimmed.startsWith('+') && !digits.startsWith('62')) return null;
   let national: string;
   if (digits.startsWith('62')) {
     national = digits.slice(2);

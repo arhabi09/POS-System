@@ -15,3 +15,9 @@ describe('normalizeIndonesianPhone', () => {
     expect(normalizeIndonesianPhone(input)).toBeNull();
   });
 });
+
+describe('plus prefix', () => {
+  it('rejects a plus sign not followed by 62', () => {
+    expect(normalizeIndonesianPhone('+0812-3456-7890')).toBeNull();
+  });
+});

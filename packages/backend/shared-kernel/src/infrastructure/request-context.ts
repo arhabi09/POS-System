@@ -17,8 +17,11 @@ export interface RequestContext {
   businessDate: string;
 }
 
+/** Satu storage per proses agar semua instance membaca konteks yang sama. */
+const storage = new AsyncLocalStorage<RequestContext>();
+
 export class RequestContextStore {
-  private readonly storage = new AsyncLocalStorage<RequestContext>();
+  private readonly storage = storage;
 
   run<T>(context: RequestContext, fn: () => T): T {
     return this.storage.run(context, fn);

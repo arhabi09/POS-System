@@ -60,3 +60,21 @@ describe('TransactionContext', () => {
     expect(tx.current()).toBeUndefined();
   });
 });
+
+describe('shared storage', () => {
+  it('shares request context across store instances', () => {
+    const writer = new RequestContextStore();
+    const reader = new RequestContextStore();
+    writer.run(ctx, () => {
+      expect(reader.require().requestId).toBe('r1');
+    });
+  });
+
+  it('shares the active transaction across instances', () => {
+    const writer = new TransactionContext<{ id: string }>();
+    const reader = new TransactionContext<{ id: string }>();
+    writer.run({ id: 'm2' }, () => {
+      expect(reader.current()).toEqual({ id: 'm2' });
+    });
+  });
+});
