@@ -4,3 +4,5 @@ packages:
   - packages/backend/*
   - tooling/*
 engineStrict: true
+allowBuilds:
+  esbuild: true

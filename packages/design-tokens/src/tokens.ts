@@ -1,0 +1,47 @@
+// Dibuat dari berkas desain POS.pen oleh scripts/extract-pen.ts. Jangan diubah manual.
+
+export const colorTokens = {
+  accent: { light: '#8F5500', dark: '#F2B544' },
+  'accent.soft': { light: '#FFF3D9', dark: '#3A2F16' },
+  'action.danger': { light: '#C42B2B', dark: '#F08A84' },
+  'action.primary': { light: '#3A3DB0', dark: '#9599F7' },
+  'action.primary.hover': { light: '#2E3092', dark: '#ADB0FA' },
+  'action.secondary': { light: '#ECEDFB', dark: '#272C4C' },
+  'bg.canvas': { light: '#F5F6FA', dark: '#0E1120' },
+  'bg.elevated': { light: '#FFFFFF', dark: '#1E2336' },
+  'bg.subtle': { light: '#EEF0F6', dark: '#232842' },
+  'bg.surface': { light: '#FFFFFF', dark: '#161A2B' },
+  'border.default': { light: '#DCE0EA', dark: '#2E3552' },
+  'border.strong': { light: '#B9C0D3', dark: '#454D6E' },
+  'chart.1': { light: '#3A3DB0', dark: '#9599F7' },
+  'chart.2': { light: '#E39A0F', dark: '#F2B544' },
+  'chart.3': { light: '#1F9D61', dark: '#71CF9A' },
+  'chart.4': { light: '#D9485F', dark: '#F08A9A' },
+  'chart.5': { light: '#1C8AB8', dark: '#6CC4E8' },
+  'chart.6': { light: '#8A4FD8', dark: '#C0A2F7' },
+  'chart.7': { light: '#6E7B26', dark: '#BFCB6A' },
+  'chart.8': { light: '#8C6A55', dark: '#C9A792' },
+  'focus.ring': { light: '#6B6EE8', dark: '#B9BBFF' },
+  'status.conflict': { light: '#7A35D6', dark: '#C0A2F7' },
+  'status.conflict.soft': { light: '#F1E8FD', dark: '#2F2448' },
+  'status.danger': { light: '#C42B2B', dark: '#F08A84' },
+  'status.danger.soft': { light: '#FDE7E6', dark: '#41201F' },
+  'status.info': { light: '#1C5FC4', dark: '#82B3F2' },
+  'status.info.soft': { light: '#E4EEFD', dark: '#1A2B48' },
+  'status.offline': { light: '#566079', dark: '#A2AAC0' },
+  'status.offline.soft': { light: '#ECEEF3', dark: '#262B3D' },
+  'status.pending': { light: '#9A5B00', dark: '#EBC271' },
+  'status.pending.soft': { light: '#FFF1D6', dark: '#382E17' },
+  'status.success': { light: '#1C7A48', dark: '#71CF9A' },
+  'status.success.soft': { light: '#E3F5EA', dark: '#17362A' },
+  'status.warning': { light: '#B4500A', dark: '#F3A766' },
+  'status.warning.soft': { light: '#FFEEDD', dark: '#3D2A18' },
+  'text.muted': { light: '#646D87', dark: '#8D94AF' },
+  'text.onPrimary': { light: '#FFFFFF', dark: '#11142A' },
+  'text.primary': { light: '#141A2E', dark: '#ECEEF6' },
+  'text.secondary': { light: '#465069', dark: '#B6BCD2' },
+} as const;
+
+export const radius = { sm: 6, md: 10, lg: 16 } as const;
+
+export const fontFamily = 'Inter';

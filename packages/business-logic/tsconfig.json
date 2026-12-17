@@ -1,0 +1,4 @@
+{
+  "extends": "@pos/typescript-config/library.json",
+  "include": ["src", "*.config.ts"]
+}

@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.11 · 17 Desember 2026
+Draft v0.12 · 17 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -14,13 +14,15 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Bahasa | TypeScript 6.0 strict | Web, mobile dan backend. Versi 7 belum didukung typescript-eslint dan Nest CLI. |
 | Dashboard | React + Vite | Administrasi, inventori dan laporan |
 | Kasir | React Native + Expo | Transaksi Android dan integrasi perangkat kasir |
-| Kontrak | Zod | Validasi runtime dan tipe lintas aplikasi |
+| Build paket bersama | tsup | Menghasilkan ESM, CommonJS dan deklarasi tipe agar paket dapat dipakai NestJS, Vite dan Metro |
+| Kontrak | Zod 4 | Validasi runtime dan tipe lintas aplikasi |
 | Worker | NestJS standalone + PostgreSQL | Proses terpisah dengan pekerjaan persisten |
 | Kualitas kode | ESLint + Prettier | Pemeriksaan dan pemformatan konsisten |
 | Git hooks | Husky + lint-staged | Pemeriksaan berkas yang akan di-commit |
 | Commit | Commitlint + Conventional Commits | Validasi pesan commit |
 | Versi paket | Changesets | Riwayat perubahan paket bersama |
-| Unit test | Vitest | Pengujian unit |
+| ID | uuid | UUID v7 terurut waktu di backend |
+| Unit test | Vitest 5 | Pengujian unit |
 | Infrastruktur lokal | Docker Compose | PostgreSQL, Redis, SeaweedFS dan Mailpit sesuai [TDD 19](technical/19-infrastructure.md#tahap-development) |
 | CI/CD | GitHub Actions | Pemeriksaan dan rilis |
 | Backend | NestJS | API, validasi, sinkronisasi dan pembukuan |
@@ -65,3 +67,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.9 | 17 Desember 2026 | Tetapkan development lokal tanpa layanan berbayar dan tunda payment gateway. |
 | 0.10 | 17 Desember 2026 | Catat pustaka web, mobile, job, UI, pengujian serta bahasa dan tema dari TDD yang disetujui. |
 | 0.11 | 17 Desember 2026 | Kunci Node.js 24, pnpm 12 dan TypeScript 6.0, serta catat SeaweedFS untuk object storage lokal. |
+| 0.12 | 17 Desember 2026 | Catat tsup, Zod 4, uuid dan versi Vitest untuk paket bersama. |
