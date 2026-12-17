@@ -93,6 +93,55 @@ describe('worker dan schema jobs (Postgres sungguhan)', () => {
     await expect(installJobsSchema(migratorUrl)).resolves.toBeUndefined();
   });
 
+  it('installJobsSchema menolak dengan error asli saat koneksi gagal, tanpa menggantung', async () => {
+    await expect(
+      installJobsSchema('postgres://pos_migrator:salah@127.0.0.1:1/pos'),
+    ).rejects.toThrow();
+  });
+
+  it('antrean memakai retry 5x dengan backoff dan dead letter, dan dipulihkan saat dipasang ulang', async () => {
+    interface QueueRow {
+      name: string;
+      retry_limit: number;
+      retry_backoff: boolean;
+      dead_letter: string | null;
+    }
+    const readQueues = async (): Promise<QueueRow[]> => {
+      const client = new pg.Client({ connectionString: migratorUrl });
+      await client.connect();
+      try {
+        const res = await client.query<QueueRow>(
+          'SELECT name, retry_limit, retry_backoff, dead_letter FROM jobs.queue ORDER BY name',
+        );
+        return res.rows;
+      } finally {
+        await client.end();
+      }
+    };
+    const fixed = Object.values(QUEUES);
+
+    const before = await readQueues();
+    expect(before.map((q) => q.name)).toContain('dead-letter');
+    for (const name of fixed) {
+      expect(before.find((q) => q.name === name)).toMatchObject({
+        retry_limit: 5,
+        retry_backoff: true,
+        dead_letter: 'dead-letter',
+      });
+    }
+
+    const client = new pg.Client({ connectionString: migratorUrl });
+    await client.connect();
+    try {
+      await client.query("UPDATE jobs.queue SET retry_limit = 2 WHERE name = 'notifications'");
+    } finally {
+      await client.end();
+    }
+    await installJobsSchema(migratorUrl);
+    const after = await readQueues();
+    expect(after.find((q) => q.name === 'notifications')?.retry_limit).toBe(5);
+  });
+
   it('pos_app tidak punya hak CREATE di schema jobs tetapi punya USAGE', async () => {
     const client = new pg.Client({ connectionString: appUrl });
     await client.connect();
