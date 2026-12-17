@@ -1,0 +1,84 @@
+# 07 — Penjualan dan POS
+
+Draft v0.2 · 17 Desember 2026
+
+Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
+
+## Terminal dan keranjang
+
+Owner memilih mode retail, F&B atau hybrid per outlet dan terminal. Semua mode mendukung barcode, pencarian, katalog bergambar, checkout cepat, parkir transaksi, tagihan terbuka, pemisahan tagihan serta permintaan barang dari Gudang. F&B dan hybrid juga mendukung meja, modifier dan tiket dapur.
+
+- Simpan beberapa keranjang aktif dan pulihkan setelah aplikasi dimulai ulang. Cari keranjang terparkir lewat nomor antrean atau nama pelanggan. Duplikasi pesanan membuat keranjang baru dengan harga terkini tanpa menyalin pembayaran.
+- Pilih pelanggan, varian, satuan, jumlah desimal untuk barang timbang, modifier serta catatan per baris atau pesanan. Item insidental memerlukan izin khusus. Usulan implementasi memakai varian jasa khusus tanpa stok dan menyimpan uraian aktual agar setiap baris tetap memiliki referensi varian.
+- Tampilkan saldo Toko dan Gudang secara terpisah. Jika stok Toko kurang, ajukan permintaan dari keranjang sesuai [alur inventori](05-inventory.md). Parkir biasa tidak menahan stok. Pesanan terkonfirmasi dapat membuat reservasi. Tagihan terbuka F&B mereservasi bahan.
+
+## Tiga status independen
+
+| Dimensi | Nilai | Contoh |
+|---|---|---|
+| Pesanan | draft, held, confirmed, completed, voided | Pesanan terparkir dapat dilanjutkan. Void hanya sebelum pembayaran. |
+| Pembayaran | unpaid, partially_paid, paid, partially_refunded, refunded | Pesanan tempo dapat selesai dengan piutang tersisa. |
+| Pemenuhan | pending, processing, partially_fulfilled, fulfilled, cancelled | Pembayaran lunas dapat mendahului penyerahan barang. |
+
+Catat pembayaran sebelum penyerahan sebagai uang muka. Setiap penyerahan memuat baris, jumlah dan lokasi sumber. Lepas reservasi dan konsumsi stok untuk jumlah yang diserahkan sekali saja. Untuk racikan, ikuti FNB-04. Jika pesanan dibatalkan, lepaskan reservasi tersisa dan catat bahan yang sudah tidak dapat digunakan sebagai limbah. Pembayaran di muka yang dibatalkan diselesaikan melalui refund.
+
+Contoh pelanggan melunasi 10 unit saat 5 masih di Gudang. Penyerahan pertama 5 unit menyisakan 5 dalam proses. Penerimaan kiriman internal tidak menyelesaikan penjualan. Setelah penyerahan kedua, total barang keluar ke pelanggan 10 unit dan pembayaran tetap satu kali.
+
+## Harga dan tagihan
+
+Gunakan [harga katalog](04-catalog.md) sesuai satuan, daftar harga dan ambang kuantitas. Tambahkan modifier, terapkan diskon item lalu diskon transaksi, hitung biaya layanan, pajak sesuai konfigurasi dan pembulatan akhir. Simpan alokasi per baris untuk retur. Perubahan harga manual memerlukan persetujuan dan alasan.
+
+Dukung diskon nominal atau persen, beli X gratis Y, paket, harga pelanggan, promo terjadwal dan voucher. Owner menentukan promo yang dapat digabung. Simpan aturan dan hasil yang berlaku saat transaksi.
+
+- **Split bill** membagi pesanan ke beberapa tagihan. Total alokasi item dan nominal harus sama dengan pesanan asal.
+- **Split payment** menggabungkan beberapa metode pada satu tagihan. MVP mencakup tunai, QRIS statis terkonfirmasi, transfer, EDC dan dompet digital. QRIS dinamis dan integrasi gateway POS masuk fase 2.
+- **Kasbon** memerlukan pelanggan, termin dan jatuh tempo. Periksa sisa limit dan minta persetujuan bila terlampaui. Dukung cicilan, pembayaran beberapa tagihan pelanggan yang sama, riwayat, umur piutang dan pengingat. Pelunasan tidak menambah penjualan. Perubahan limit wajib online.
+
+## Insentif pelanggan langsung
+
+Fitur MVP nonaktif secara default. Setelah Owner mengaktifkannya, kasir berizin dapat memilih pemberian langsung saat transaksi. Tidak ada saldo insentif atau pencairan belakangan. Owner boleh menetapkan batas nominal, persentase dan persetujuan supervisor secara terpisah. Jika keduanya kosong, tidak ada plafon internal tersebut.
+
+1. Catat penerima, alasan, nominal, metode, transaksi asal, kasir dan bukti pengeluaran. Jika pembeli mewakili organisasi, verifikasi dan simpan bukti persetujuan organisasi sebelum pemberian. Tanpa persetujuan, tolak insentif dan izinkan penjualan biasa.
+2. Pertahankan nilai pembayaran aktual pada struk. Terbitkan bukti insentif tersendiri yang tertaut ke transaksi. Diskon yang langsung mengurangi tagihan tetap masuk perhitungan harga.
+3. Catat pemberian yang berhasil satu kali pada kas atau bank yang tepat. Simpan audit persetujuan dan tampilkan laporan per penerima, kasir, periode serta dampak pada margin. Jika dibatalkan sebelum pemberian, jangan buat kas keluar. Setelah pemberian, koreksi hanya melalui dokumen pembalik.
+4. Contoh transfer Rp1.000.000 dan insentif tunai resmi Rp50.000 menghasilkan bank masuk Rp1.000.000, laci keluar Rp50.000 dan perubahan dana bersih Rp950.000. Hindari pengurangan ganda pada laporan shift.
+
+## Retur dan penukaran
+
+Void, retur dan refund memerlukan alasan serta PIN Owner atau supervisor berizin. Tautkan ke transaksi asal dan jaga histori. Dukung sebagian atau penuh, batasi kuantitas dan nilai kumulatif, gunakan metode pembayaran asal secara default. Refund wajib online. Barang layak jual kembali dengan HPP asli, barang rusak terpisah dari stok tersedia dan makanan yang dikonsumsi tidak kembali ke stok.
+
+Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000 dan pengganti Rp125.000, pelanggan membayar selisih Rp25.000.
+
+## Shift, struk dan offline
+
+- Catat kas awal, pergerakan kas beralasan dan serah terima antarpetugas. Kasir memasukkan kas fisik per pecahan sebelum melihat saldo harapan. Selisih di atas toleransi memerlukan persetujuan supervisor. Owner atau Admin berizin dapat menutup paksa dengan alasan. Sediakan laporan PDF.
+- Simpan salinan data struk termasuk logo dan footer. Nomor struk memuat outlet, terminal, tanggal bisnis dan urutan lokal yang tidak boleh digunakan ulang. Gunakan UUID v7 untuk identitas internal. Dukung printer 58/80 mm Bluetooth atau USB, struk digital, WhatsApp dan cetak ulang.
+- Selama otorisasi offline 24 jam, dukung transaksi tunai, pemindaian, diskon tersinkron, parkir dan cetak. Antrekan permintaan gudang. Transfer manual dan QRIS statis mengikuti [verifikasi per metode](09-payments.md#metode-akun-dan-verifikasi). Batas kasbon offline, verifikasi QR struk dan struk hadiah tanpa harga masih perlu dirinci.
+
+## Rancangan tabel
+
+| Kelompok | Tabel | Relasi atau kontrol |
+|---|---|---|
+| Shift | `shifts`, `shift_cash_counts`, `shift_handovers` | Terminal, petugas, pecahan dan serah terima |
+| Pesanan | `sales_orders`, `sales_order_items` | Pelanggan opsional, shift, varian, satuan, jumlah, nilai saat transaksi |
+| Rincian | `sales_order_item_modifiers`, `sales_order_item_discounts` | Modifier dan potongan per baris |
+| Tagihan | `sales_bills`, `sales_bill_items` | Alokasi baris pesanan ke tagihan |
+| Penyerahan | `sales_fulfillments`, `sales_fulfillment_items` | Jumlah terpenuhi per baris, lokasi dan mutasi |
+| Biaya | `sales_discounts`, `sales_taxes`, `sales_service_charges` | Dasar hitung dan hasil aktual |
+| Pembayaran | `sales_payment_allocations` | Hubungan pembayaran domain 09 dan tagihan |
+| Retur | `sales_returns`, `sales_return_items` | Baris asal, jumlah dan kondisi |
+| Refund | `sales_refunds`, `sales_refund_items` | Pembayaran asal, alasan dan nominal |
+| Penukaran | `sales_exchanges` | Retur dan pesanan pengganti |
+| Promo | `promotions`, `promotion_rules`, `promotion_redemptions` | Aturan penggabungan dan pemakaian |
+| Struk | `sales_receipts`, `receipt_templates` | Nomor unik dan salinan saat terbit |
+| Persetujuan | `sales_approvals` | Tindakan, referensi, pengaju, penyetuju, waktu dan keputusan |
+| Insentif | `sales_incentives` | Transaksi, penerima, alasan, persetujuan, bukti dan referensi kas keluar unik |
+
+[Domain 09](09-payments.md) mengelola pembayaran dan pergerakan kas. Domain 10 merinci jurnal termasuk uang muka, pemenuhan sebagian dan klasifikasi insentif.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 17 Desember 2026 | Catat alur POS, penyerahan, pembayaran, insentif langsung, koreksi dan shift. |
+| 0.2 | 17 Desember 2026 | Hubungkan konfirmasi pembayaran dan alokasi ke domain 09. |

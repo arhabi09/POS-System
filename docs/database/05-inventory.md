@@ -1,0 +1,77 @@
+# 05 — Inventori dan gudang
+
+Draft v0.1 · 17 Desember 2026
+
+Keputusan MVP berlaku untuk semua paket termasuk Starter. Satu outlet memiliki satu gudang untuk perhitungan nilai persediaan dengan dua lokasi fisik otomatis, **Toko** dan **Gudang**. Gudang fisik dapat berada di kios atau lantai berbeda. Karyawan melihat nama lokasi, alamat atau petunjuk akses dan, bila diisi, rak dan bin. Saldo kedua lokasi selalu terpisah.
+
+## Alur kasir dan pengisian ulang
+
+1. Kasir melihat stok tersedia per lokasi dan total fisik tanpa melihat harga modal. Untuk pesanan 10 unit dengan 5 di Toko dan 48 di Gudang, tawarkan permintaan 5 unit dari keranjang. Stok Gudang belum boleh langsung dijual dari Toko.
+2. Petugas melihat lokasi dan rak sumber. Reservasi mengurangi ketersediaan tanpa mengubah stok fisik. Jika permintaan dibatalkan sebelum dikirim, lepaskan reservasi.
+3. Saat dikirim, lepaskan reservasi sumber, kurangi saldo lokasi asal dan tambahkan jumlah yang sama ke dalam perjalanan. Saat diterima, pindahkan hanya jumlah yang dikonfirmasi ke lokasi tujuan. Sisa kiriman tetap terlacak.
+4. Kasir melanjutkan transaksi setelah barang diterima. Catat pengaju, pengirim, penerima, waktu, jumlah, lokasi dan referensi keranjang. Dukung juga perpindahan balik dari Toko ke Gudang dengan izin lokasi tujuan.
+5. Tampilkan peringatan saat stok tersedia mencapai minimum. Contoh minimum 10, target 30 dan tersedia 5 menghasilkan saran 25 unit. Usulan rumus mengurangi kiriman dan permintaan aktif yang belum diterima satu kali lalu membatasi saran sesuai stok sumber yang tersedia.
+
+| Tahap | Toko | Gudang | Dalam perjalanan | Total milik usaha |
+|---|---:|---:|---:|---:|
+| Sebelum permintaan | 5 | 48 | 0 | 53 |
+| Kirim 5 | 5 | 43 | 5 | 53 |
+| Terima 3 | 8 | 43 | 2 | 53 |
+| Terima sisa 2 | 10 | 43 | 0 | 53 |
+| Jual 10 | 0 | 43 | 0 | 43 |
+
+Perpindahan internal tidak mengubah HPP, nilai total persediaan atau laba. Permintaan belum dikirim tidak menambah stok tujuan. Saat offline, tunjukkan waktu sinkron terakhir. Usulan awal adalah menyimpan permintaan sebagai tertunda sampai ada konfirmasi perangkat tujuan.
+
+## Saldo dan kartu stok
+
+Ikuti [konvensi database](conventions.md) dan satuan dasar [varian](04-catalog.md). Saldo fisik dihitung per tenant, gudang valuasi, lokasi dan varian. Jika rak menjadi sublokasi stok, jumlahkan hanya lokasi terbawah agar stok induk tidak terhitung ganda.
+
+- `on_hand` mencakup stok rusak yang masih disimpan. `available = on_hand - reserved - damaged` untuk lokasi jual. Stok rusak dan reservasi tidak tumpang tindih. Barang di area penerimaan atau karantina belum tersedia untuk dijual.
+- Stok dalam perjalanan disimpan terpisah dan masuk total usaha tepat sekali. Kasir memakai sumber Toko secara default. Bahan resep dapat bersumber dari dapur yang dikonfigurasi.
+- Reservasi open bill dilepas saat pembatalan atau dikonversi menjadi konsumsi saat transaksi selesai. Bahan yang sudah terpakai dan tidak bisa dikembalikan dicatat sebagai limbah.
+- Ledger mutasi bersifat immutable. Catat perubahan fisik, status rusak dan transit. Tautkan mutasi pembalik ke mutasi asal. Saldo cepat dapat dibangun ulang dari ledger dan reservasi aktif. Simpan perubahan saldo dan mutasi secara atomik. Pengiriman ulang dokumen tidak boleh menggandakan dampaknya.
+
+## Valuasi dan konflik
+
+Moving Average berlaku per varian per gudang valuasi sejak MVP. Sepuluh unit @Rp10.000 ditambah 20 unit @Rp13.000 menghasilkan Rp360.000 untuk 30 unit. Setelah menjual lima unit, HPP Rp60.000 dan nilai tersisa Rp300.000. Perubahan metode setelah transaksi memerlukan migrasi khusus dan rekonsiliasi dengan jurnal.
+
+Owner memilih `block` (default), `allow` atau `allow_with_approval` dengan persetujuan supervisor untuk stok minus. Jika dua perangkat offline menjual unit terakhir, simpan kedua struk, tandai konflik dan HPP sementara, lalu blokir tutup buku. Jangan menganggap modal nol jika harga terakhir belum tersedia. Setelah rekonsiliasi, hitung ulang otomatis sejak transaksi terdampak dalam periode terbuka. Catat selisih biaya dan jurnal koreksi tanpa mengubah mutasi lama. Tolak input mundur ke periode terkunci.
+
+## Opname dan penyesuaian
+
+Opname penuh atau parsial per lokasi, kategori, rak atau varian mendukung blind count. Sembunyikan jumlah sistem dari penghitung. Simpan saldo acuan, waktu hitung aktual tiap baris, hasil fisik, alasan dan persetujuan. Kasir tetap berjualan. Bandingkan fisik dengan saldo sistem pada waktu hitung, lalu terapkan selisih ke saldo terkini. Tinjau ulang bila mutasi terlambat memengaruhi acuan.
+
+Contoh saldo awal Toko 20, dua unit terjual sebelum hitung, fisik 17 dan satu unit terjual sesudahnya. Selisih terhadap 18 adalah −1. Setelah persetujuan, saldo terkini turun dari 17 menjadi 16. Saldo Gudang tidak berubah. Penyesuaian atas kehilangan, kerusakan, kedaluwarsa atau pemakaian internal memerlukan alasan dan referensi jurnal yang sesuai.
+
+## Rancangan data
+
+Tabel berikut menggunakan batas tenant dan izin [domain 02](02-auth.md). Gunakan kembali gudang dari [domain 01](01-core.md).
+
+| Tabel | Fungsi dan data utama |
+|---|---|
+| `warehouses`, `warehouse_settings` | Gudang valuasi dan pengaturan operasional |
+| `warehouse_locations` | Gudang, lokasi induk, kode, jenis, petunjuk fisik, rak dan bin opsional |
+| `register_stock_sources` | Terminal dan lokasi sumber yang diizinkan |
+| `inventory_balances` | Saldo fisik, reservasi, rusak dan versi per lokasi serta varian |
+| `stock_movements` | Varian, lokasi, jenis, kuantitas bertanda, biaya satuan, nilai, waktu kejadian, tanggal bisnis, aktor, dokumen dan baris sumber, referensi pembalik |
+| `stock_reservations`, `stock_reservation_items` | Pesanan atau permintaan, lokasi, jumlah ditahan, dipakai dan dilepas |
+| `stock_replenishments`, `stock_replenishment_items` | Perpindahan internal, asal, tujuan, status, jumlah diminta, dikirim dan diterima |
+| `stock_adjustments`, `stock_adjustment_items` | Alasan, persetujuan, varian, selisih dan mutasi hasil |
+| `stock_counts`, `stock_count_items` | Sesi opname dan observasi per lokasi pada waktu hitung |
+| `inventory_cost_balances`, `inventory_cost_adjustments` | Kuantitas, nilai, biaya rata-rata dan koreksi per varian per gudang |
+| `location_stock_rules`, `inventory_reorder_rules` | Minimum dan target isi ulang per lokasi serta ambang pengadaan gudang |
+| `stock_transfers`, `stock_transfer_items`, `stock_transfer_receipts`, `stock_transfer_receipt_items` | Fase 2, pengiriman antargudang dan penerimaan bertahap |
+| `inventory_cost_layers` | Fase 2, lapisan biaya FIFO |
+| `inventory_batches`, `inventory_batch_movements` | Fase 2, asal supplier, penerimaan, tanggal produksi, kedaluwarsa dan mutasi lot |
+
+## Fase 2
+
+Gudang pusat dapat berdiri sendiri dan menyuplai beberapa outlet. Transfer antargudang melalui persetujuan, pengiriman, transit, penerimaan parsial atau penuh dan penutupan. Bawa biaya asal dan masukkan nilai yang diterima ke valuasi tujuan. Barang dalam perjalanan tetap milik usaha.
+
+FIFO menentukan urutan konsumsi lapisan biaya. FEFO memprioritaskan pengambilan fisik lot terdekat kedaluwarsa. Jadwalkan peringatan H-30, H-14 dan H-7.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 17 Desember 2026 | Tetapkan pemisahan stok Toko dan Gudang, perpindahan internal, opname, valuasi serta cakupan fase 2. |

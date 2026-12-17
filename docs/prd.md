@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.5 · 17 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.15 · 17 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -38,23 +38,42 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| SaaS-01 | Daftar dan siapkan usaha | Owner memilih paket, membuat outlet dan gudang, memilih retail, F&B atau keduanya, lalu mengundang staf. Mengaktifkan segmen kedua mempertahankan data lama. |
+| SaaS-01 | Daftar dan siapkan usaha | Owner memilih paket, membuat outlet dengan lokasi Toko dan Gudang otomatis, memilih retail, F&B atau keduanya, lalu mengundang staf. Mengaktifkan segmen kedua mempertahankan data lama. |
 | SaaS-02 | Pisahkan data setiap usaha | Pengguna usaha A tidak dapat membuka struk, laporan, berkas ekspor atau data lokal B melalui pencarian, tautan langsung maupun pergantian akun. Uji dengan SKU yang sama di dua usaha. |
 | SaaS-03 | Kelola langganan | Owner melihat tagihan, jatuh tempo dan riwayat bayar. Pembayaran terkonfirmasi mengaktifkan paket sekali meski konfirmasi diterima ulang. Tagihan aplikasi tidak masuk omzet toko. |
-| SaaS-04 | Tangani keterlambatan | Setelah peringatan dan masa tenggang, blokir penjualan baru saat status diketahui perangkat. Izinkan sinkronisasi struk lama dan ekspor Owner. Setelah perpanjangan, akses kembali tanpa kehilangan data. |
+| SaaS-04 | Tangani keterlambatan | Setelah pengingat H-7, H-3 dan H-1 serta masa tenggang 7 hari, blokir penjualan baru saat status diketahui perangkat. Izinkan sinkronisasi struk lama dan ekspor Owner. Setelah perpanjangan, akses kembali tanpa kehilangan data. |
 | SaaS-05 | Impor data awal | Pratinjau impor Excel menandai barcode ganda dan satuan tidak valid per baris. Pengguna dapat memperbaiki berkas sebelum konfirmasi. Impor stok awal hanya membukukan persediaan sekali. |
+| SaaS-06 | Pilih paket | Uji tiga paket dan siklus 1, 3, 6 atau 12 bulan. Trial 14 hari tanpa pembayaran berakhir dengan akses terbatas. Owner dapat mengaktifkan perpanjangan otomatis atau membatalkannya tanpa kehilangan sisa periode berbayar. |
+| SaaS-07 | Ubah paket dan kuota | Upgrade aktif setelah pembayaran prorata. Downgrade berlaku periode berikutnya. Simpan data yang melebihi batas, cegah penambahan terkait dan pulihkan kapasitas saat add-on aktif. |
+| SaaS-08 | Kelola promo dan invoice | Terapkan voucher sesuai syarat dan tolak penggunaan melebihi batas. Owner dapat mengunduh PDF dengan rincian biaya dan diskon yang tetap sama setelah konfigurasi harga berubah. |
+
+### Produk dan katalog
+
+| ID | Kebutuhan | Kriteria penerimaan |
+|---|---|---|
+| CAT-01 | Kelola produk dan varian | Produk sederhana mendapat varian default. Dua warna dan tiga ukuran menghasilkan enam SKU unik dan memakai satu kuota produk. Tolak SKU manual duplikat dalam usaha yang sama. |
+| CAT-02 | Kelola barcode dan satuan | Buat dan cetak label internal. Pindai kode supplier dan kode internal untuk satuan yang sama. Ekspor dan impor Excel mempertahankan nol di depan barcode. |
+| CAT-03 | Pertahankan histori | Setelah transaksi pertama, tolak perubahan tipe produk dan satuan dasar varian terkait. Produk pengganti dapat dijual dan struk lama tetap dapat ditelusuri setelah produk asal dinonaktifkan. |
+| CAT-04 | Jual paket | Penjualan paket mengurangi komponen dan bahan resep tepat sekali. HPP paket sama dengan total HPP komponen. Lihat [contoh uji katalog](database/04-catalog.md#batas-domain-dan-uji-integrasi). |
 
 ### Kasir dan retail
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| POS-01 | Buka dan tutup shift | Kasir mengisi kas awal dan mencatat kas masuk atau keluar dengan alasan. Saat tutup, tampilkan kas seharusnya, jumlah fisik, selisih, void, refund dan total per metode. Pembayaran nontunai tidak menambah laci. |
+| POS-01 | Buka dan tutup shift | Kasir mengisi kas awal dan mencatat kas masuk atau keluar dengan alasan. Saat tutup, minta hitungan fisik per pecahan terlebih dahulu, lalu tampilkan kas seharusnya, jumlah fisik, selisih, void, refund dan total per metode. Pembayaran nontunai tidak menambah laci. |
 | POS-02 | Jual barang per varian dan satuan | Cari nama, kategori atau pindai barcode kamera maupun scanner. Satu dus isi 12 mengurangi 12 unit varian yang tepat. Harga grosir berlaku saat ambang tercapai dan kembali normal jika jumlah dikurangi. |
 | POS-03 | Hitung keranjang | Tampilkan subtotal, diskon item lalu diskon transaksi, biaya layanan, pajak terkonfigurasi dan total. Alokasikan diskon transaksi secara proporsional ke baris untuk retur. Tolak total negatif. |
 | POS-04 | Terima pembayaran | Dukung tunai, QRIS manual, EDC, transfer, dompet digital dan kombinasi. Tagihan Rp100.000 dengan QRIS terkonfirmasi Rp60.000 dan uang tunai Rp50.000 menghasilkan kembalian Rp10.000. Pembayaran kurang tetap terbuka kecuali dijadikan piutang. |
 | POS-05 | Serahkan struk | Setelah transaksi tersimpan, kasir dapat mencetak 58/80 mm atau membagikan struk lewat WhatsApp. Jika printer gagal, cetak ulang dengan nomor sama tanpa mengulang penjualan. |
 | POS-06 | Batalkan atau kembalikan transaksi | Void sebelum pembayaran membatalkan pesanan. Setelah pembayaran, refund merujuk struk dan jumlah yang belum diretur. Wajib persetujuan dan alasan. Barang layak jual kembali dengan HPP asli. Makanan yang sudah dikonsumsi tidak menambah stok bahan. |
 | POS-07 | Penjualan tempo | Wajib pilih pelanggan dan jatuh tempo. Pembayaran sebagian mengurangi saldo tagihan. Pelunasan memperbarui umur piutang tanpa mengakui omzet kedua kali. |
+| POS-08 | Parkir transaksi | Parkir keranjang saat menunggu Gudang, layani pelanggan lain dan pulihkan keranjang melalui nomor antrean atau nama setelah aplikasi dimulai ulang. |
+| POS-09 | Bayar sebelum penyerahan | Catat pelunasan 10 unit sebagai uang muka. Serahkan 5 lalu 5 tanpa menggandakan pembayaran atau mutasi. |
+| POS-10 | Kendalikan harga | Uji item insidental dengan dan tanpa izin, perubahan harga dengan persetujuan, promo beli dua gratis satu serta kombinasi promo yang diizinkan dan ditolak. |
+| POS-11 | Kendalikan kasbon | Minta persetujuan saat melampaui limit. Tolak perubahan limit offline. Satu pembayaran dapat melunasi beberapa tagihan pelanggan yang sama. |
+| POS-12 | Tukar barang | Tautkan retur Rp100.000 dengan penjualan pengganti Rp125.000. Tagih selisih Rp25.000. Tolak refund offline atau melebihi pembayaran tersisa. |
+| POS-13 | Beri insentif langsung | Default nonaktif. Uji pemberian saat transaksi dengan dan tanpa batas internal. Tolak pencairan belakangan atau tanpa penerima, alasan, bukti dan persetujuan yang diperlukan. Verifikasi [contoh transfer dan kas keluar](database/07-sales.md#insentif-pelanggan-langsung). |
+| POS-14 | Serah terima shift | Catat kasir asal dan pengganti, minta persetujuan untuk selisih di atas toleransi dan uji penutupan paksa berizin beserta alasan pada laporan PDF. |
 
 ### F&B
 
@@ -64,40 +83,89 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | FNB-02 | Teruskan pesanan ke dapur | Pilih makan di tempat dengan meja, bungkus atau ojol manual. Simpan tagihan terbuka. Tiket dapur memuat catatan dan modifier. Penambahan pesanan hanya mencetak item baru. |
 | FNB-03 | Pisahkan tagihan | Kasir membagi item ke beberapa tagihan. Satu item tidak bisa ditagih dua kali. Jumlah seluruh tagihan sama dengan total awal. Meja bebas setelah semua bagian selesai. |
 | FNB-04 | Bedakan racikan dan produksi | Racikan memotong bahan saat penjualan final. Produksi 50 roti mengurangi bahan saat produksi selesai dan menambah 50 roti. Penjualan satu roti hanya mengurangi stok roti. Bahan terpakai untuk pesanan batal dicatat sebagai limbah. |
+| FNB-05 | Kelola versi dan bahan setengah jadi | Jadwalkan resep baru per varian. Pesanan sebelumnya tetap memakai versi asal. Produksi sirup memotong bahan mentah sekali dan penjualan minuman hanya memakai stok sirup sesuai takaran. Tolak siklus resep. |
+| FNB-06 | Hitung kapasitas menu | Susu 3.000 ml dengan takaran 150 ml membatasi penjualan menjadi 20 porsi bila bahan lain cukup. Reservasi dua porsi menyisakan 18. Hitung ulang saat susu diganti dan tandai habis bila bahan wajib kurang. |
+| FNB-07 | Rekonsiliasi produksi | Bandingkan target dan konsumsi aktual. Uji 95 roti baik dari target 100, overhead opsional dan pemisahan kerugian abnormal. Cegah pembagian dengan nol saat seluruh hasil gagal. |
+| FNB-08 | Produksi beberapa hasil | Kurangi satu ayam sekali dan terima empat jenis potongan dengan [total nilai Rp60.000](database/08-fnb.md#satu-proses-dengan-beberapa-hasil). Ulangi konfirmasi dan pastikan saldo setiap varian tidak berubah lagi. |
+| FNB-09 | Kelola meja dan dapur | Pisahkan tiket bar dan dapur. Pindah atau gabung meja tanpa duplikasi tiket. Setelah penggabungan, uji pecah tagihan per item, nominal dan rata dengan total tetap. |
+| FNB-10 | Analisis menu | Tampilkan pemakaian aktual dan standar, yield, limbah dan profitabilitas. Untuk penjualan bersih Rp25.000 dan HPP Rp8.700, laba kotor Rp16.300 dan margin 65,2%. |
 
 ### Pembelian, gudang dan HPP
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
 | INV-01 | Terima pembelian | Catat supplier, faktur, barang diterima, bonus, ongkir serta tunai atau tempo. Faktur yang sama dari supplier yang sama tidak bisa dibukukan dua kali. Pembelian tempo membentuk utang dan jadwal pembayaran. |
-| INV-02 | Hitung biaya persediaan | Gunakan rata-rata bergerak per SKU per gudang. Bagi ongkir menurut nilai bersih baris, atau kuantitas bila seluruh nilai nol. Bonus menambah jumlah tanpa menambah harga beli. Lihat uji A. |
+| INV-02 | Hitung biaya persediaan | Gunakan rata-rata bergerak per SKU per gudang. Alokasikan biaya menurut nilai bersih secara default, dengan kuantitas bila seluruh nilai nol. Dukung juga kuantitas, berat dan alokasi manual. Bonus menambah jumlah tanpa menambah harga beli. Lihat uji A. |
 | INV-03 | Telusuri dan koreksi stok | Kartu stok menampilkan saldo awal, mutasi, dokumen dan saldo akhir. Opname 18 unit terhadap catatan 20 memerlukan alasan dan persetujuan sebelum mencatat kehilangan dua unit beserta jurnalnya. |
-| INV-04 | Retur ke supplier | Hubungkan ke penerimaan asal, batasi jumlah tersisa, gunakan harga beli asal dan kurangi utang atau catat pengembalian dana. Selisih nilai persediaan harus dapat ditelusuri. |
+| INV-04 | Retur ke supplier | Hubungkan ke penerimaan asal, batasi jumlah tersisa, gunakan harga beli asal dan catat pengembalian dana, nota kredit, penggantian atau tukar barang. Selisih nilai persediaan harus dapat ditelusuri. |
 | INV-05 | Tangani transaksi terlambat | Blokir penjualan melebihi stok lokal secara bawaan. Konflik antarperangkat setelah sinkron tetap menyimpan penjualan dan menandai HPP sementara. Hitung ulang sejak penerimaan mundur pada periode terbuka. Tahan tutup buku sampai konflik selesai. |
+| INV-06 | Tampilkan lokasi | Pada Starter sekalipun, kasir melihat 5 tersedia di Toko dan 48 di Gudang tanpa harga modal. Pesanan 10 menawarkan permintaan 5 dari keranjang dengan informasi rak dan bin bagi petugas. |
+| INV-07 | Pindahkan stok internal | Catat pengaju, pengirim dan penerima untuk kedua arah. Dari kiriman 5, terima 3 dan sisakan 2 dalam perjalanan. Total tetap 53, nilai dan HPP tetap, konfirmasi ulang tidak menggandakan penerimaan. |
+| INV-08 | Reservasi dan pengisian | Dari 100 fisik, 20 dipesan dan 5 rusak, tersedia 75. Pembatalan melepas 20. Uji peringatan saat minimum tercapai dan saran isi ulang sesuai target serta ketersediaan sumber. |
+| INV-09 | Opname per lokasi | Uji hitung buta penuh dan parsial sambil berjualan. Cocokkan mutasi pada waktu hitung sesuai [contoh opname](database/05-inventory.md#opname-dan-penyesuaian). Penyesuaian Toko tidak mengubah Gudang. |
+| PUR-01 | Pembelian langsung | Tanpa PO, pilih Toko atau Gudang, unggah faktur dan surat jalan. Terima 60 lalu 40 dari 100 unit. Uji faktur sebelum dan setelah penerimaan. Stok bertambah 100 sekali dan utang tidak ganda. |
+| PUR-02 | Bandingkan supplier | Bandingkan harga per satuan dasar setelah diskon, bonus dan biaya. Dengan ambang kenaikan lebih dari 10%, beri peringatan Owner pada 11% sebelum konfirmasi. Uji aturan persetujuan nominal secara terpisah. |
+| PUR-03 | Kelola pembayaran | Terapkan uang muka, cicilan dan alokasi lintas faktur satu supplier. Tolak penggunaan ulang deposit atau nota kredit. Cocokkan sisa tagihan dengan umur utang dan pengingat. |
+| PUR-04 | Sarankan pengadaan | Dari target 150, tersedia 30 dan pasokan masuk 40, buat draft 80 unit. Tampilkan perbandingan supplier tanpa mengirim pesanan otomatis. |
+| PUR-05 | Cocokkan dokumen | Uji satu faktur untuk beberapa penerimaan dan sebaliknya. Rekonsiliasi biaya sementara dengan harga final. Tolak alokasi di atas jumlah tersisa. |
+
+### Pembayaran dan kas
+
+| ID | Kebutuhan | Kriteria penerimaan |
+|---|---|---|
+| PAY-01 | Verifikasi per metode | Aktifkan konfirmasi kasir untuk QRIS A dan verifikasi Owner atau Admin berizin untuk QRIS B serta transfer. Pada B, unggahan bukti saja tetap pending. Tolak konfirmasi kasir dan uji pengiriman ulang tanpa menggandakan penerimaan. |
+| PAY-02 | Alokasi dan deposit | Setor Rp1 juta, gunakan Rp750.000 lalu Rp150.000. Saldo Rp100.000 tanpa penerimaan ganda. Kelebihan nontunai tidak otomatis menjadi kembalian laci. |
+| PAY-03 | Kas kecil dan brankas | Uji limit harian, bukti biaya dan persetujuan nominal. Setoran laci ke brankas menjaga total dana dan tidak memengaruhi laba. |
+| PAY-04 | Pencairan parsial | Uji [dua pencairan](database/09-payments.md#pencairan-dan-rekonsiliasi) untuk ACC-03. Tampilkan sisa dana per provider dan ingatkan keterlambatan. |
+| PAY-05 | Rekonsiliasi bank | Impor CSV dan Excel, cocokkan beberapa transaksi ke satu mutasi, tandai selisih dan pastikan impor ulang tidak menggandakan saldo. |
+| PAY-06 | Tutup hari | Rekap seluruh shift per outlet dan tandai perangkat belum sinkron. Ekspor PDF dan Excel menghasilkan total sama. Periode bulanan tetap terbuka. |
+| PAY-07 | Koreksi dan refund | Simpan bukti pencairan refund. Wajibkan persetujuan khusus jika metode berubah. Bangun ulang saldo setelah pembalikan dan cocokkan dengan buku besar. |
 
 ### Pembukuan dan laporan
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
 | ACC-01 | Siapkan daftar akun dan saldo awal | Sediakan templat akun yang dapat ditambah. Cocokkan rincian stok, kas, bank, aset, utang dan piutang dengan saldo buku besar. Tolak saldo pembukaan jika debit dan kredit berbeda. |
-| ACC-02 | Buat jurnal otomatis | Terapkan [pemetaan transaksi](konsep-produk.md#71-pemetaan-transaksi--jurnal). Setiap jurnal seimbang, memiliki referensi unik ke sumber dan tidak bisa diedit langsung. Koreksi menghasilkan pembalik yang dapat ditelusuri. |
+| ACC-02 | Buat jurnal otomatis | Terapkan [pemetaan transaksi](database/10-accounting.md#pemetaan-peristiwa). Setiap jurnal seimbang, memiliki referensi unik ke sumber dan tidak bisa diedit langsung. Koreksi menghasilkan pembalik yang dapat ditelusuri. |
 | ACC-03 | Kelola kas dan bank | Catat pengeluaran, pemasukan lain, transfer, modal dan prive. Transfer antar rekening tidak mengubah laba. Cocokkan pencairan QRIS bruto Rp100.000 dengan bank Rp99.300 dan biaya Rp700 hingga saldo perantara nol. |
 | ACC-04 | Kelola utang dan piutang | Laporan umur tagihan dapat difilter per pihak dan jatuh tempo. Total sisa setelah cicilan dan retur sama dengan akun kontrol pada tanggal laporan. |
 | ACC-05 | Jurnal umum dan aset tetap | Pengguna berizin memasukkan penyesuaian seimbang dan jurnal pembalik. Aset Rp12 juta tanpa nilai sisa selama 12 bulan menghasilkan penyusutan garis lurus Rp1 juta per bulan penuh, sekali per periode. |
 | ACC-06 | Sajikan laporan keuangan | Tampilkan buku besar, neraca saldo, laba rugi, neraca, arus kas, perubahan ekuitas dan catatan atas laporan keuangan. Filter periode, telusuri angka ke jurnal dan ekspor. Aset sama dengan liabilitas ditambah ekuitas. Kas akhir sesuai neraca. |
 | ACC-07 | Tutup dan buka kembali periode | Cek shift, perangkat belum sinkron, konflik stok, rekonsiliasi dan jurnal penyesuaian. Tampilkan penghambat. Setelah dikunci, tolak perubahan bertanggal periode itu. Hanya Owner bisa membuka dengan alasan tercatat. |
 | ACC-08 | Pantau operasi | Owner dapat memfilter penjualan, margin per produk atau menu, stok dan shift menurut tanggal. Penjualan bersih dan HPP sesuai buku besar untuk periode yang sama. Tandai hasil sementara jika ada data belum sinkron. |
+| ACC-09 | Ganti tampilan | Mode sederhana dan akuntansi menghasilkan laba, saldo kas dan piutang yang sama. Pergantian mode tidak menaikkan hak akses. |
+| ACC-10 | Atur posting | Ubah pemetaan lalu ulangi pengiriman transaksi lama. Jurnal asal dan versi pemetaan tetap sama. Transaksi baru memakai aturan baru. Tolak akun induk dan akun nonaktif. |
+| ACC-11 | Setujui dan koreksi | Posting otomatis transaksi rutin. Uji jurnal manual yang perlu persetujuan. Draft dan jurnal ditolak tidak memengaruhi buku besar. Pembalikan mempertahankan kedua jurnal. |
+| ACC-12 | Jadwalkan dan tutup periode | Ulangi jadwal bulanan tanpa jurnal ganda. Uji dua tahun fiskal. Setelah penutupan sementara hanya penyesuaian berizin diterima. Setelah penguncian, struk terlambat tetap tersimpan tanpa posting. |
+| ACC-13 | Telusuri laporan | Bandingkan dua periode per outlet. Telusuri HPP sampai mutasi dan struk. Pastikan ekspor PDF dan Excel cocok dengan tampilan, termasuk register aset dan laporan jurnal. |
+
+### Pelaporan dan analitik
+
+Gunakan [kamus KPI](database/12-reporting.md) dan [katalog laporan](database/report-catalog.md). Pembagian fase per ID masih berupa usulan.
+
+| ID | Kebutuhan | Kriteria penerimaan |
+|---|---|---|
+| REP-01 | Pantau usaha dari HP | Bandingkan periode dan telusuri margin ke struk serta mutasi. Satu pesanan dengan dua tagihan dan tiga pembayaran tetap dihitung satu kali. |
+| REP-02 | Jaga konsistensi KPI | Margin gabungan dari laba Rp1.105.000 dan penjualan Rp3.025.000 tampil 36,53%. Perubahan definisi KPI mempertahankan versi hasil sebelumnya. |
+| REP-03 | Simpan filter dan ekspor | Cocokkan periode, cakupan outlet, nilai dan status data antara layar, PDF, XLSX dan CSV. Setelah izin dicabut, filter tersimpan tidak membuka data terbatas. |
+| REP-04 | Tampilkan kelengkapan | Uji perangkat offline bersamaan dengan konflik HPP. Tampilkan kedua peringatan dan waktu data. Struk tertahan tidak mengubah nilai periode terkunci. |
+| REP-05 | Tindak lanjuti stok | Atur ambang stok mati. Telusuri nilai modal tertahan ke varian dan lokasi. Pisahkan produk baru dengan histori yang belum cukup. |
 
 ## 4. Persyaratan lintas modul
 
 | ID | Kriteria penerimaan |
 |---|---|
 | NFR-01 | Kasir Android yang sudah login dapat berjualan tunai selama 24 jam tanpa internet. Keranjang tersimpan dan antrean transaksi bertahan setelah aplikasi dimulai ulang. Tampilkan jumlah tertunda, gagal dan waktu sinkron terakhir. Pembayaran yang perlu verifikasi daring tidak otomatis dianggap lunas. |
-| NFR-02 | Gunakan ID transaksi unik lintas perangkat. Putuskan jaringan setelah server menyimpan transaksi, lalu kirim ulang tiga kali. Hanya satu penjualan, satu rangkaian mutasi dan satu rangkaian jurnal yang terbentuk. Kegagalan sebagian harus dapat dipulihkan. |
+| NFR-02 | Gunakan ID transaksi unik lintas perangkat. Putuskan jaringan setelah server menyimpan transaksi, lalu kirim ulang tiga kali. Hanya satu penjualan, satu rangkaian pembayaran, mutasi, jurnal dan audit bisnis yang terbentuk. Kegagalan sebagian harus dapat dipulihkan. |
 | NFR-03 | Pada Android 8 RAM 2 GB dengan 10.000 SKU, ukur 100 transaksi setelah katalog dimuat. Persentil ke-95 penambahan item di bawah 200 ms dan penyimpanan pembayaran lokal di bawah 2 detik, di luar printer dan layanan eksternal. |
 | NFR-04 | Enkripsi data tersimpan dan saat dikirim. Uji pencabutan akses, pembatasan PIN, ekspor dan penghapusan atau anonimisasi profil pelanggan tanpa merusak jurnal. Cadangkan setiap hari dan uji pemulihan ke lingkungan terisolasi sebelum pilot. |
 | NFR-05 | Gunakan desimal untuk nominal dan kuantitas. Pertahankan presisi biaya rata-rata sebelum pembukuan. Bulatkan nominal akhir ke rupiah terdekat, setengah ke atas. Alokasikan sisa pembulatan ke baris terakhir agar struk, stok dan jurnal cocok. |
 | NFR-06 | Antarmuka berbahasa Indonesia, kasir di Android dan dashboard di web. Pada perangkat pilot, pindai barcode, cetak struk lewat Bluetooth dan USB, buka laci kas dan kirim tiket dapur. Putuskan lalu sambungkan kembali printer. Cetak ulang harus mempertahankan nomor struk tanpa membuat transaksi baru. |
+| NFR-07 | Ubah harga dan telusuri pelaku, perangkat, waktu, alasan serta nilai lama dan baru. Simulasikan kegagalan audit wajib dan pastikan perubahan dibatalkan. Tolak edit dan hapus audit. Pastikan PIN dan token tidak terekam. |
+| NFR-08 | Atur ambang refund lebih dari lima per shift. Refund keenam memicu peringatan yang dapat ditelusuri. Pengiriman ulang tidak menambah hitungan. Uji filter Owner dan isolasi antarusaha. |
+| NFR-09 | Tampilkan status offline dan jumlah tertunda di kasir. Tutup shift offline, mulai ulang aplikasi dan pulihkan antrean. Setelah 24 jam tanpa validasi, tolak penjualan baru dan pertahankan data lama. |
+| NFR-10 | Uji sinkron otomatis dan manual, pemulihan cadangan lokal terenkripsi serta unduhan yang terputus. Ulangi ID dengan isi berbeda dan kirim struk periode terkunci. Pertahankan bukti untuk review tanpa menimpa transaksi atau memposting jurnal baru. |
+| NFR-11 | Putuskan koneksi perangkat setelah laporan terakhir lalu buat penjualan lokal. Dashboard Owner menampilkan waktu laporan terakhir, angka sementara dan status perangkat. Setelah sinkron, cocokkan laporan dengan struk tanpa penggandaan. |
 
 ## 5. Skenario penerimaan menyeluruh
 
@@ -124,7 +192,7 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 
 ## 6. Batas rilis dan kelulusan pilot
 
-- **Di luar MVP** — multi-outlet, transfer antargudang, FIFO, pelacakan kedaluwarsa per lot, layar dapur digital, PO, loyalitas, QRIS dinamis, integrasi marketplace dan ojol, pelaporan pajak otomatis, payroll, iOS dan desktop khusus.
+- **Di luar MVP** — multi-outlet, gudang pusat, transfer antargudang valuasi, FIFO, FEFO, pelacakan kedaluwarsa per lot, layar dapur digital, PO, loyalitas, API bank, QRIS dinamis, integrasi marketplace dan ojol, pelaporan pajak otomatis, payroll, iOS dan desktop khusus.
 - **Sebelum pilot** — semua kriteria bagian 3–5 lulus, pemulihan cadangan terbukti, dan akuntan meninjau pemetaan jurnal serta format laporan. Simpan bukti hasil uji per ID di issue terkait.
 - **Sebelum rilis umum** — capai target bagian 1. Tunda rilis jika ada akses lintas usaha, transaksi hilang atau ganda, jurnal tidak seimbang, atau selisih stok dan laporan yang belum dijelaskan.
 
@@ -132,11 +200,12 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 
 | ID | Usulan sementara | Perlu diputuskan |
 |---|---|---|
-| D-01 | Satu outlet dan satu gudang per usaha, mode campuran aktif | Batas paket dan kebutuhan cabang pengguna pilot |
-| D-02 | Langganan per usaha | Harga, masa uji coba, tenggang, cara bayar, retensi data dan akses offline saat paket kedaluwarsa |
-| D-03 | Moving Average per gudang, stok minus diblokir secara lokal | Kebutuhan FIFO dan pengecualian stok minus |
+| D-01 | Satu outlet dengan dua lokasi sejak MVP | Validasi mode campuran pada pilot |
+| D-02 | [Paket per usaha dan add-on](database/03-subscription.md) | Harga publik, gateway, cakupan trial dan tinjauan retensi 180 hari |
 | D-04 | QRIS manual dan konfigurasi pajak per usaha | Kebutuhan PKP, dasar pengenaan, pembulatan serta peninjauan standar laporan oleh akuntan |
 | D-05 | Uji perangkat pilot sesuai NFR-01, NFR-03 dan NFR-06 | Model perangkat, tim, pengguna pilot dan jadwal rilis |
+
+D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizinkan stok minus dengan atau tanpa persetujuan supervisor. Default tetap diblokir. FIFO masuk fase 2.
 
 ## 8. Riwayat perubahan
 
@@ -147,3 +216,13 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 | 0.3 | 17 Desember 2026 | Tetapkan stack aplikasi dan perjelas peran penyimpanan lokal, database pusat dan cache. |
 | 0.4 | 17 Desember 2026 | Selaraskan referensi dengan konsep v0.5 dan format riwayat perubahan. |
 | 0.5 | 17 Desember 2026 | Pisahkan stack dan sinkronisasi offline ke dokumen teknis. Pertahankan ID kebutuhan. |
+| 0.6 | 17 Desember 2026 | Perinci uji langganan, perubahan paket, kuota dan promo. |
+| 0.7 | 17 Desember 2026 | Tambahkan kriteria penerimaan katalog dan penguncian histori. |
+| 0.8 | 17 Desember 2026 | Tambahkan INV-06 hingga INV-09 dan catat keputusan D-01 dan D-03. |
+| 0.9 | 17 Desember 2026 | Tambahkan PUR-01 hingga PUR-05 dan perluas alokasi biaya serta retur. |
+| 0.10 | 17 Desember 2026 | Tambahkan POS-08 hingga POS-14 dan perjelas tutup shift. |
+| 0.11 | 17 Desember 2026 | Tambahkan FNB-05 hingga FNB-10 untuk resep, produksi, layanan dan pelaporan. |
+| 0.12 | 17 Desember 2026 | Tambahkan PAY-01 hingga PAY-07 dan batas integrasi bank. |
+| 0.13 | 17 Desember 2026 | Tambahkan ACC-09 hingga ACC-13 dan acuan pemetaan jurnal. |
+| 0.14 | 17 Desember 2026 | Tambah NFR-07 sampai NFR-11 untuk audit, konflik dan pemulihan. |
+| 0.15 | 17 Desember 2026 | Tambahkan REP-01 sampai REP-05 untuk pelaporan MVP. |
