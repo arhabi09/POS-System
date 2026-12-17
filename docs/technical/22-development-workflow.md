@@ -1,8 +1,8 @@
 # TDD 22 — Alur pengembangan
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Pipeline dan rilis mengacu ke [TDD 20](20-ci-cd.md). Aturan dokumen mengacu ke [pedoman proyek](../../AGENTS.md).
+Keputusan di dokumen ini sudah disepakati. Pipeline dan rilis mengacu ke [TDD 20](20-ci-cd.md). Aturan dokumen mengacu ke [pedoman proyek](../../AGENTS.md).
 
 ## Branch
 
@@ -60,3 +60,4 @@ README root memuat prasyarat versi Node.js, pnpm dan Docker. Penyiapan dari clon
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan alur branch, commit, PR, Definition of Done, penyiapan lokal, aturan AI agent dan ritme rilis. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -100,7 +100,7 @@ Data milik tenant lain dijawab 404 agar keberadaannya tidak terungkap.
 | `X-Request-Id` | Respons | ID request dari server |
 | `X-Client-Version`, `X-Client-Platform` | Request | Pemeriksaan versi minimum |
 | `X-Device-Id` | Request dari POS | Dicocokkan dengan perangkat di token |
-| `Accept-Language` | Request | `id` sebagai default, `en` disiapkan |
+| `Accept-Language` | Request | `id` sebagai default, `en` tersedia |
 
 ## Kontrak dan dokumentasi
 
@@ -134,3 +134,4 @@ Data milik tenant lain dijawab 404 agar keberadaannya tidak terungkap.
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan URL, versi, metode, format respons, status HTTP, pagination, idempotensi, header, kontrak dan batas request. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen dan sediakan bahasa Inggris sejak MVP. |

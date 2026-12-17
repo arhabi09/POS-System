@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.15 · 17 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.16 · 17 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -160,7 +160,7 @@ Gunakan [kamus KPI](database/12-reporting.md) dan [katalog laporan](database/rep
 | NFR-03 | Pada Android 8 RAM 2 GB dengan 10.000 SKU, ukur 100 transaksi setelah katalog dimuat. Persentil ke-95 penambahan item di bawah 200 ms dan penyimpanan pembayaran lokal di bawah 2 detik, di luar printer dan layanan eksternal. |
 | NFR-04 | Enkripsi data tersimpan dan saat dikirim. Uji pencabutan akses, pembatasan PIN, ekspor dan penghapusan atau anonimisasi profil pelanggan tanpa merusak jurnal. Cadangkan setiap hari dan uji pemulihan ke lingkungan terisolasi sebelum pilot. |
 | NFR-05 | Gunakan desimal untuk nominal dan kuantitas. Pertahankan presisi biaya rata-rata sebelum pembukuan. Bulatkan nominal akhir ke rupiah terdekat, setengah ke atas. Alokasikan sisa pembulatan ke baris terakhir agar struk, stok dan jurnal cocok. |
-| NFR-06 | Antarmuka berbahasa Indonesia, kasir di Android dan dashboard di web. Pada perangkat pilot, pindai barcode, cetak struk lewat Bluetooth dan USB, buka laci kas dan kirim tiket dapur. Putuskan lalu sambungkan kembali printer. Cetak ulang harus mempertahankan nomor struk tanpa membuat transaksi baru. |
+| NFR-06 | Antarmuka tersedia dalam bahasa Indonesia sebagai default dan bahasa Inggris, dengan tema terang dan gelap. Kasir di Android dan dashboard di web. Pada perangkat pilot, pindai barcode, cetak struk lewat Bluetooth dan USB, buka laci kas dan kirim tiket dapur. Putuskan lalu sambungkan kembali printer. Cetak ulang harus mempertahankan nomor struk tanpa membuat transaksi baru. |
 | NFR-07 | Ubah harga dan telusuri pelaku, perangkat, waktu, alasan serta nilai lama dan baru. Simulasikan kegagalan audit wajib dan pastikan perubahan dibatalkan. Tolak edit dan hapus audit. Pastikan PIN dan token tidak terekam. |
 | NFR-08 | Atur ambang refund lebih dari lima per shift. Refund keenam memicu peringatan yang dapat ditelusuri. Pengiriman ulang tidak menambah hitungan. Uji filter Owner dan isolasi antarusaha. |
 | NFR-09 | Tampilkan status offline dan jumlah tertunda di kasir. Tutup shift offline, mulai ulang aplikasi dan pulihkan antrean. Setelah 24 jam tanpa validasi, tolak penjualan baru dan pertahankan data lama. |
@@ -226,3 +226,4 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.13 | 17 Desember 2026 | Tambahkan ACC-09 hingga ACC-13 dan acuan pemetaan jurnal. |
 | 0.14 | 17 Desember 2026 | Tambah NFR-07 sampai NFR-11 untuk audit, konflik dan pemulihan. |
 | 0.15 | 17 Desember 2026 | Tambahkan REP-01 sampai REP-05 untuk pelaporan MVP. |
+| 0.16 | 17 Desember 2026 | Sediakan bahasa Inggris dan tema gelap di samping bahasa Indonesia. |

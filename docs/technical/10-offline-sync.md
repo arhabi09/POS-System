@@ -1,8 +1,8 @@
 # TDD 10 — Protokol sinkronisasi offline
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Perilaku produk mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Kebijakan konflik dan tabel sinkronisasi mengacu ke [domain 11](../database/11-audit-sync.md). Pemrosesan per transaksi mengacu ke [TDD 08](08-transactions.md#sinkronisasi-batch). Batas offline 24 jam dan paket verifikasi offline mengacu ke [TDD 06](06-authentication.md#pin-kasir).
+Keputusan di dokumen ini sudah disepakati. Perilaku produk mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Kebijakan konflik dan tabel sinkronisasi mengacu ke [domain 11](../database/11-audit-sync.md). Pemrosesan per transaksi mengacu ke [TDD 08](08-transactions.md#sinkronisasi-batch). Batas offline 24 jam dan paket verifikasi offline mengacu ke [TDD 06](06-authentication.md#pin-kasir).
 
 ## Endpoint
 
@@ -95,3 +95,4 @@ Sinkronisasi berjalan saat aplikasi dibuka, koneksi pulih, setelah setiap transa
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan endpoint, format push, status per event, cursor pull, bootstrap, versi skema dan jadwal sinkronisasi. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

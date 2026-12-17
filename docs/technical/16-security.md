@@ -1,8 +1,8 @@
 # TDD 16 — Keamanan dan perlindungan data
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Autentikasi mengacu ke [TDD 06](06-authentication.md), otorisasi ke [TDD 07](07-authorization.md) dan isolasi tenant ke [TDD 04](04-multi-tenancy.md). Persyaratan enkripsi, cadangan dan penghapusan data mengacu ke NFR-04 di [PRD](../prd.md).
+Keputusan di dokumen ini sudah disepakati. Autentikasi mengacu ke [TDD 06](06-authentication.md), otorisasi ke [TDD 07](07-authorization.md) dan isolasi tenant ke [TDD 04](04-multi-tenancy.md). Persyaratan enkripsi, cadangan dan penghapusan data mengacu ke NFR-04 di [PRD](../prd.md).
 
 ## Standar acuan
 
@@ -79,3 +79,4 @@ Penanganan data pribadi mengikuti UU Nomor 27 Tahun 2022 tentang Pelindungan Dat
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan standar keamanan, enkripsi, pengelolaan rahasia, keamanan aplikasi, rantai pasok, perlindungan data pribadi, retensi dan cadangan. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

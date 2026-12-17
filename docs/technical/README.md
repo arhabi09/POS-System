@@ -1,6 +1,6 @@
 # Indeks Technical Design Document — POS UMKM
 
-Draft v0.9 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Setiap TDD memiliki versi sendiri. Gunakan [PRD](../prd.md) untuk kebutuhan produk, [12 domain data](../database/README.md) untuk aturan bisnis, [arsitektur](../architecture.md) untuk batas dependensi dan [stack](../tech-stack.md) untuk pilihan teknologi. Kolom status menunjukkan apakah keputusan sudah disepakati atau masih berupa usulan.
 
@@ -15,19 +15,19 @@ Setiap TDD memiliki versi sendiri. Gunakan [PRD](../prd.md) untuk kebutuhan prod
 | 07 | [Otorisasi](07-authorization.md) | Peran, izin dan cakupan outlet | Disepakati |
 | 08 | [Transaksi](08-transactions.md) | Unit of Work, konkurensi dan idempotensi | Disepakati |
 | 09 | [Event](09-events.md) | Event domain, outbox server dan realtime dashboard | Disepakati |
-| 10 | [Sinkronisasi offline](10-offline-sync.md) | Protokol dan pemulihan konflik | Usulan |
-| 11 | [Web](11-web.md) | Routing dan state | Usulan |
-| 12 | [Mobile](12-mobile.md) | Expo, SQLite dan perangkat | Usulan |
-| 13 | [Sistem desain](13-design-system.md) | Token dan komponen | Usulan |
-| 14 | [Penyimpanan berkas](14-file-storage.md) | Lampiran dan hak akses | Usulan |
-| 15 | [Pekerjaan latar belakang](15-background-jobs.md) | Penjadwalan, retry dan pemulihan | Usulan |
-| 16 | [Keamanan](16-security.md) | Rahasia, enkripsi dan perlindungan data | Usulan |
-| 17 | [Observabilitas](17-observability.md) | Log, metrik dan pelacakan | Usulan |
-| 18 | [Pengujian](18-testing.md) | Unit, integrasi dan E2E | Usulan |
-| 19 | [Infrastruktur](19-infrastructure.md) | Docker, cloud dan deployment | Usulan |
-| 20 | [CI/CD](20-ci-cd.md) | Pipeline dan rilis | Usulan |
-| 21 | [Standar kode](21-coding-standards.md) | Penamaan, lint dan review | Usulan |
-| 22 | [Alur pengembangan](22-development-workflow.md) | Branch, commit dan kontribusi | Usulan |
+| 10 | [Sinkronisasi offline](10-offline-sync.md) | Protokol dan pemulihan konflik | Disepakati |
+| 11 | [Web](11-web.md) | Routing dan state | Disepakati |
+| 12 | [Mobile](12-mobile.md) | Expo, SQLite dan perangkat | Disepakati |
+| 13 | [Sistem desain](13-design-system.md) | Token dan komponen | Disepakati |
+| 14 | [Penyimpanan berkas](14-file-storage.md) | Lampiran dan hak akses | Disepakati |
+| 15 | [Pekerjaan latar belakang](15-background-jobs.md) | Penjadwalan, retry dan pemulihan | Disepakati |
+| 16 | [Keamanan](16-security.md) | Rahasia, enkripsi dan perlindungan data | Disepakati |
+| 17 | [Observabilitas](17-observability.md) | Log, metrik dan pelacakan | Disepakati |
+| 18 | [Pengujian](18-testing.md) | Unit, integrasi dan E2E | Disepakati |
+| 19 | [Infrastruktur](19-infrastructure.md) | Docker, cloud dan deployment | Disepakati. Deployment ditunda. |
+| 20 | [CI/CD](20-ci-cd.md) | Pipeline dan rilis | Disepakati |
+| 21 | [Standar kode](21-coding-standards.md) | Penamaan, lint dan review | Disepakati |
+| 22 | [Alur pengembangan](22-development-workflow.md) | Branch, commit dan kontribusi | Disepakati |
 
 ## Riwayat perubahan
 
@@ -42,3 +42,4 @@ Setiap TDD memiliki versi sendiri. Gunakan [PRD](../prd.md) untuk kebutuhan prod
 | 0.7 | 17 Desember 2026 | Tautkan TDD 07. |
 | 0.8 | 17 Desember 2026 | Tautkan TDD 08. |
 | 0.9 | 17 Desember 2026 | Tautkan TDD 09 sampai 22 dan tambahkan kolom status. |
+| 1.0 | 17 Desember 2026 | Setujui seluruh 22 TDD. |

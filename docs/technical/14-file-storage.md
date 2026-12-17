@@ -1,8 +1,8 @@
 # TDD 14 — Penyimpanan berkas
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Modul `file-storage` mengacu ke [TDD 02](02-backend-architecture.md#modul-backend). Prefix tenant mengacu ke [TDD 04](04-multi-tenancy.md#cache-berkas-dan-data-lokal). Penyedia penyimpanan ditentukan di [TDD 19](19-infrastructure.md).
+Keputusan di dokumen ini sudah disepakati. Modul `file-storage` mengacu ke [TDD 02](02-backend-architecture.md#modul-backend). Prefix tenant mengacu ke [TDD 04](04-multi-tenancy.md#cache-berkas-dan-data-lokal). Penyedia penyimpanan ditentukan di [TDD 19](19-infrastructure.md).
 
 ## Jenis berkas
 
@@ -63,3 +63,4 @@ Worker membuat versi WebP 128, 512 dan 1024 px untuk gambar produk serta menghap
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan jenis berkas, struktur penyimpanan, alur unggah dan unduh, pemrosesan gambar serta retensi. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

@@ -1,8 +1,8 @@
 # TDD 20 — CI/CD dan rilis
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. CI/CD memakai GitHub Actions sesuai [stack teknologi](../tech-stack.md). Jenis uji mengacu ke [TDD 18](18-testing.md). Deployment mengacu ke [TDD 19](19-infrastructure.md#deployment-aplikasi).
+Keputusan di dokumen ini sudah disepakati. CI/CD memakai GitHub Actions sesuai [stack teknologi](../tech-stack.md). Jenis uji mengacu ke [TDD 18](18-testing.md). Deployment mengacu ke [TDD 19](19-infrastructure.md#deployment-aplikasi).
 
 ## Pipeline PR
 
@@ -56,3 +56,4 @@ Hotfix dibuat dari `main` dengan branch `fix/…`, melewati pipeline yang sama, 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan pipeline PR, deploy staging, rilis production, rilis mobile, versi dan hotfix. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -158,3 +158,4 @@ Outbox → consumer realtime (worker) → Redis pub/sub channel t:{tenantId}
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan domain event, integration event, outbox, relay, consumer idempotent, katalog event dan SSE untuk dashboard. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |

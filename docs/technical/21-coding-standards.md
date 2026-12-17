@@ -1,8 +1,8 @@
 # TDD 21 — Standar kode
 
-Draft v0.1 · 17 Desember 2026
+Aktif v1.0 · 17 Desember 2026
 
-Dokumen ini berisi usulan yang menunggu persetujuan. Tooling ESLint, Prettier, Husky dan Commitlint mengacu ke [stack teknologi](../tech-stack.md). Aturan dependensi mengacu ke [TDD 01](01-monorepo.md#aturan-dependensi) dan [TDD 02](02-backend-architecture.md#aturan-dependensi).
+Keputusan di dokumen ini sudah disepakati. Tooling ESLint, Prettier, Husky dan Commitlint mengacu ke [stack teknologi](../tech-stack.md). Aturan dependensi mengacu ke [TDD 01](01-monorepo.md#aturan-dependensi) dan [TDD 02](02-backend-architecture.md#aturan-dependensi).
 
 ## Penamaan
 
@@ -63,3 +63,4 @@ Nama domain memakai istilah bahasa Inggris di kode. Teks antarmuka memakai bahas
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan penamaan, aturan TypeScript, angka dan waktu, error, lint, komentar dan review kode. |
+| 1.0 | 17 Desember 2026 | Setujui dokumen. |
