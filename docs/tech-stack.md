@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.13 · 17 Desember 2026
+Draft v0.14 · 17 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -25,7 +25,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Unit test | Vitest 5 | Pengujian unit |
 | Infrastruktur lokal | Docker Compose | PostgreSQL, Redis, SeaweedFS dan Mailpit sesuai [TDD 19](technical/19-infrastructure.md#tahap-development) |
 | CI/CD | GitHub Actions | Pemeriksaan dan rilis |
-| Backend | NestJS 12 | API, validasi, sinkronisasi dan pembukuan. Aplikasi dan paket backend memakai ESM (`NodeNext`) karena NestJS 12 dan pg-boss 12 hanya tersedia sebagai ESM. |
+| Backend | NestJS 12 | API, validasi, sinkronisasi dan pembukuan. Aplikasi dan paket backend memakai ESM; alasannya ada di [TDD 01](technical/01-monorepo.md). |
 | HTTP adapter | Fastify (`@nestjs/platform-fastify`) | Server HTTP `apps/api` |
 | ORM backend | TypeORM 1 + pg 8 | Akses PostgreSQL dan migrasi skema melalui [lapisan infrastructure](architecture.md#akses-data-backend) |
 | Perhitungan desimal | decimal.js | Menghitung nominal, harga modal dan kuantitas sesuai [konvensi database](database/conventions.md) |
@@ -70,3 +70,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.11 | 17 Desember 2026 | Kunci Node.js 24, pnpm 12 dan TypeScript 6.0, serta catat SeaweedFS untuk object storage lokal. |
 | 0.12 | 17 Desember 2026 | Catat tsup, Zod 4, uuid dan versi Vitest untuk paket bersama. |
 | 0.13 | 17 Desember 2026 | Catat NestJS 12, Fastify, nestjs-pino, pg-boss 12, TypeORM 1, ioredis, Testcontainers dan unplugin-swc untuk API dan worker. |
+| 0.14 | 17 Desember 2026 | Tautkan alasan backend ESM ke TDD 01 agar tidak duplikat. |
