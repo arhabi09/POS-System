@@ -1,8 +1,10 @@
 # PRD — POS UMKM
 
-Draft v0.1 · 17 Desember 2026 · [Konsep v0.2](konsep-produk.md)
+Draft v0.5 · 17 Desember 2026 · [Konsep produk](konsep-produk.md)
 
-**Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Rincian implementasi dan target uji di bawah merupakan usulan untuk ditinjau. Bagian 7 merangkum keputusan yang masih terbuka.
+**Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
+
+Referensi teknis tersedia di [stack teknologi](tech-stack.md) dan [sinkronisasi offline](sinkronisasi-offline.md).
 
 ## 1. Tujuan dan ukuran keberhasilan
 
@@ -95,7 +97,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | NFR-03 | Pada Android 8 RAM 2 GB dengan 10.000 SKU, ukur 100 transaksi setelah katalog dimuat. Persentil ke-95 penambahan item di bawah 200 ms dan penyimpanan pembayaran lokal di bawah 2 detik, di luar printer dan layanan eksternal. |
 | NFR-04 | Enkripsi data tersimpan dan saat dikirim. Uji pencabutan akses, pembatasan PIN, ekspor dan penghapusan atau anonimisasi profil pelanggan tanpa merusak jurnal. Cadangkan setiap hari dan uji pemulihan ke lingkungan terisolasi sebelum pilot. |
 | NFR-05 | Gunakan desimal untuk nominal dan kuantitas. Pertahankan presisi biaya rata-rata sebelum pembukuan. Bulatkan nominal akhir ke rupiah terdekat, setengah ke atas. Alokasikan sisa pembulatan ke baris terakhir agar struk, stok dan jurnal cocok. |
-| NFR-06 | Antarmuka berbahasa Indonesia, kasir di Android dan administrasi di web. Uji scanner, printer Bluetooth/USB, laci kas dan printer dapur pada perangkat pilot. |
+| NFR-06 | Antarmuka berbahasa Indonesia, kasir di Android dan dashboard di web. Pada perangkat pilot, pindai barcode, cetak struk lewat Bluetooth dan USB, buka laci kas dan kirim tiket dapur. Putuskan lalu sambungkan kembali printer. Cetak ulang harus mempertahankan nomor struk tanpa membuat transaksi baru. |
 
 ## 5. Skenario penerimaan menyeluruh
 
@@ -134,10 +136,14 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 | D-02 | Langganan per usaha | Harga, masa uji coba, tenggang, cara bayar, retensi data dan akses offline saat paket kedaluwarsa |
 | D-03 | Moving Average per gudang, stok minus diblokir secara lokal | Kebutuhan FIFO dan pengecualian stok minus |
 | D-04 | QRIS manual dan konfigurasi pajak per usaha | Kebutuhan PKP, dasar pengenaan, pembulatan serta peninjauan standar laporan oleh akuntan |
-| D-05 | Android dan web | Stack, perangkat uji, tim, pengguna pilot dan jadwal rilis |
+| D-05 | Uji perangkat pilot sesuai NFR-01, NFR-03 dan NFR-06 | Model perangkat, tim, pengguna pilot dan jadwal rilis |
 
-## 8. Riwayat
+## 8. Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Draft awal berdasarkan konsep v0.2. Mencakup SaaS, retail, F&B dan pembukuan lengkap. |
+| 0.2 | 17 Desember 2026 | Tetapkan React Native untuk kasir dan React untuk dashboard. Perjelas uji perangkat di NFR-06 dan pilihan yang masih terbuka di D-05. |
+| 0.3 | 17 Desember 2026 | Tetapkan stack aplikasi dan perjelas peran penyimpanan lokal, database pusat dan cache. |
+| 0.4 | 17 Desember 2026 | Selaraskan referensi dengan konsep v0.5 dan format riwayat perubahan. |
+| 0.5 | 17 Desember 2026 | Pisahkan stack dan sinkronisasi offline ke dokumen teknis. Pertahankan ID kebutuhan. |

@@ -1,7 +1,7 @@
 # Dokumen Konsep — Aplikasi POS untuk UMKM
 
-> **Status:** Draft v0.2 — untuk direview sebelum disusun jadi PRD
-> **Tanggal:** 17 Desember 2026
+Draft v0.6 · 17 Desember 2026 · [PRD MVP](prd.md)
+
 > **Cara baca:** Bagian bertanda **[ASUMSI]** adalah usulan dari penulis yang belum dikonfirmasi. Semua pertanyaan yang perlu diputuskan dikumpulkan di [Bagian 12](#12-pertanyaan-terbuka-untuk-direview).
 
 ---
@@ -9,6 +9,8 @@
 ## Keputusan produk
 
 Sejak rilis pertama, aplikasi dijual sebagai **SaaS berlangganan** untuk **retail dan F&B**. Keduanya mendapat **pembukuan lengkap**, dari saldo awal hingga tutup buku. Pemilik bisa menelusuri angka laporan sampai ke transaksi kasir atau gudang.
+
+Lihat [stack teknologi](tech-stack.md) dan [sinkronisasi offline](sinkronisasi-offline.md) untuk rincian teknis.
 
 Rincian paket, batas outlet, dan fitur per fase di Bagian 11 masih berupa usulan.
 
@@ -501,8 +503,8 @@ Diurutkan dari yang paling mempengaruhi desain:
 10. Apakah perlu integrasi payment gateway (QRIS dinamis) di MVP, atau cukup QRIS statis yang dikonfirmasi manual oleh kasir?
 
 **Teknis**
-11. Platform kasir: Android native, cross-platform (Flutter/React Native), atau web (PWA)? Ini sangat berpengaruh ke kemampuan offline & koneksi printer bluetooth.
-12. Ada preferensi tech stack / cloud / tim yang akan mengerjakan?
+11. Model HP, tablet, printer, scanner dan laci kas mana yang akan dipakai untuk uji kasir?
+12. Siapa tim pelaksana dan siapa pengguna pilot?
 13. Target waktu rilis MVP?
 
 ## 13. Glosarium
@@ -522,3 +524,14 @@ Diurutkan dari yang paling mempengaruhi desain:
 | **SAK EMKM** | Standar Akuntansi Keuangan untuk Entitas Mikro, Kecil, dan Menengah |
 | **Backflush** | Pemotongan stok bahan baku otomatis saat produk jadi terjual |
 | **Tutup buku** | Mengunci periode akuntansi agar data tidak bisa diubah lagi |
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 17 Desember 2026 | Draft awal konsep POS UMKM. |
+| 0.2 | 17 Desember 2026 | Tetapkan SaaS, retail dan F&B serta pembukuan lengkap sejak MVP. |
+| 0.3 | 17 Desember 2026 | Pilih React Native untuk kasir dan React untuk dashboard. |
+| 0.4 | 17 Desember 2026 | Tetapkan TypeScript, Vite, Expo, NestJS, PostgreSQL, SQLite dan Redis. |
+| 0.5 | 17 Desember 2026 | Seragamkan metadata dan lengkapi riwayat sejak draft awal. |
+| 0.6 | 17 Desember 2026 | Rujuk dokumen teknis terpisah dan pindahkan pertanyaan cloud ke stack teknologi. |
