@@ -1,0 +1,31 @@
+{
+  "name": "pos-umkm",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "dev:api": "turbo run dev --filter=@pos/api",
+    "dev:worker": "turbo run dev --filter=@pos/worker",
+    "dev:web": "turbo run dev --filter=@pos/web",
+    "dev:mobile": "turbo run dev --filter=@pos/mobile",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "infra:up": "docker compose -f infrastructure/docker/compose.yaml --env-file .env up -d --wait",
+    "infra:down": "docker compose -f infrastructure/docker/compose.yaml --env-file .env down",
+    "infra:reset": "docker compose -f infrastructure/docker/compose.yaml --env-file .env down -v",
+    "infra:logs": "docker compose -f infrastructure/docker/compose.yaml --env-file .env logs -f",
+    "db:migrate": "echo 'db:migrate belum tersedia (langkah 3)'",
+    "db:rollback": "echo 'db:rollback belum tersedia (langkah 3)'",
+    "db:seed": "echo 'db:seed belum tersedia (langkah 3)'"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.16"
+  }
+}
