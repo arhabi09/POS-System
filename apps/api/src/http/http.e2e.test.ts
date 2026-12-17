@@ -52,6 +52,16 @@ class TestController {
     throw new DomainError('SALES_ORDER_ALREADY_PAID', 'Pesanan sudah dibayar.');
   }
 
+  @Get('driver-error')
+  driverError(): never {
+    throw Object.assign(new Error('insert gagal'), {
+      parameters: ['0812-secret'],
+      detail: 'Key (phone)=(0812-secret) already exists.',
+      query: 'INSERT INTO customer(phone) VALUES ($1)',
+      code: '23505',
+    });
+  }
+
   @Get('boom')
   boom(): never {
     throw new Error('rahasia');
@@ -145,6 +155,30 @@ describe('HTTP envelope, request id dan error', () => {
     expect(String(client?.['correlationId'])).toMatch(UUID_V7);
     expect(client?.['level']).toBe(40);
     expect(client).not.toHaveProperty('err');
+  });
+
+  it('tidak mencatat properti driver pada log error 5xx tetapi tetap mencatat stack', async () => {
+    const res = await app.inject({ method: 'GET', url: '/v1/test/driver-error' });
+    expect(res.statusCode).toBe(500);
+    expect(res.body).not.toContain('0812-secret');
+    expect(logs.raw).not.toContain('0812-secret');
+    expect(logs.raw).not.toContain('INSERT INTO customer');
+    const entry = logs.lines.find(
+      (line) => (line['err'] as { message?: string } | undefined)?.message === 'insert gagal',
+    );
+    const err = entry?.['err'] as { stack?: unknown; code?: unknown; type?: unknown } | undefined;
+    expect(typeof err?.stack).toBe('string');
+    expect(err?.code).toBe('23505');
+    expect(err?.type).toBe('Error');
+  });
+
+  it('tidak mencatat X-Correlation-Id klien yang ditolak', async () => {
+    await app.inject({
+      method: 'GET',
+      url: '/v1/test/ok',
+      headers: { 'x-correlation-id': 'tidak-valid-<b>rahasia</b>' },
+    });
+    expect(logs.raw).not.toContain('tidak-valid-');
   });
 
   it('memantulkan X-Correlation-Id klien yang valid', async () => {

@@ -13,6 +13,23 @@ const SENSITIVE_FIELDS = [
   'accountNumber',
 ] as const;
 
+/**
+ * Serializer err: hanya tipe, kode (string), pesan, dan stack. Properti lain (mis. `query`,
+ * `parameters`, `detail` dari driver database) dapat memuat data pribadi dan tidak dicatat.
+ */
+export function serializeError(
+  err: Error & { type?: unknown; code?: unknown },
+): Record<string, unknown> {
+  // pino membungkus serializer kustom dengan serializer err standar, sehingga `err` yang
+  // diterima sudah berupa objek biasa dengan `type` (bukan `name`).
+  return {
+    type: typeof err.type === 'string' ? err.type : err.name,
+    ...(typeof err.code === 'string' ? { code: err.code } : {}),
+    message: err.message,
+    stack: err.stack,
+  };
+}
+
 export const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
@@ -26,6 +43,7 @@ export function buildLoggerParams(env: Pick<WorkerEnv, 'LOG_LEVEL'>): Params {
     pinoHttp: {
       level: env.LOG_LEVEL,
       redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+      serializers: { err: serializeError },
       autoLogging: false,
     },
   };
