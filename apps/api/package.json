@@ -20,7 +20,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
-    "tsx": "^4.20.0",
     "typescript": "~6.0.3",
     "unplugin-swc": "^2.0.0",
     "vitest": "^5.1.2"

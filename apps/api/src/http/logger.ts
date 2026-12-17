@@ -16,6 +16,47 @@ const SENSITIVE_FIELDS = [
   'accountNumber',
 ] as const;
 
+const LOGGED_HEADERS = [
+  'user-agent',
+  'content-type',
+  'content-length',
+  'x-correlation-id',
+  'x-client-version',
+  'x-client-platform',
+  'accept-language',
+] as const;
+
+/** Path saja; nilai setiap query parameter diganti agar token di URL tidak tercatat. */
+export function redactUrl(url: string): string {
+  const queryStart = url.indexOf('?');
+  if (queryStart === -1) return url;
+  const params = new URLSearchParams(url.slice(queryStart + 1));
+  const redacted = [...params.keys()].map((key) => `${encodeURIComponent(key)}=[Redacted]`);
+  return `${url.slice(0, queryStart)}?${[...new Set(redacted)].join('&')}`;
+}
+
+interface SerializableRequest {
+  id: string;
+  method?: string;
+  url?: string;
+  raw?: IncomingMessage;
+}
+
+/** Serializer req: hanya header allowlist dan URL tanpa nilai query. */
+export function serializeRequest(req: SerializableRequest): Record<string, unknown> {
+  const source = req.raw ?? (req as unknown as IncomingMessage);
+  const headers: Record<string, string | string[] | undefined> = {};
+  for (const name of LOGGED_HEADERS) {
+    if (source.headers[name] !== undefined) headers[name] = source.headers[name];
+  }
+  return {
+    id: req.id,
+    method: req.method ?? source.method,
+    url: redactUrl(req.url ?? source.url ?? ''),
+    headers,
+  };
+}
+
 export const REDACT_PATHS = [
   'req.headers.authorization',
   'req.headers.cookie',
@@ -32,6 +73,7 @@ export function buildLoggerParams(
   const options: Options = {
     level: env.LOG_LEVEL,
     redact: { paths: REDACT_PATHS, censor: '[REDACTED]' },
+    serializers: { req: serializeRequest },
     genReqId: (req: IncomingMessage) => req.requestId,
     customProps: (req: IncomingMessage) => ({
       requestId: req.requestId,

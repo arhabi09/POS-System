@@ -138,7 +138,11 @@ describe('HTTP envelope, request id dan error', () => {
     const server = entries.find((line) => line['code'] === 'INTERNAL_ERROR');
     const client = entries.find((line) => line['code'] === 'SALES_ORDER_ALREADY_PAID');
     expect(server?.['level']).toBe(50);
-    expect(JSON.stringify(server?.['err'])).toContain('stack');
+    expect(typeof (server?.['err'] as { stack?: unknown } | undefined)?.stack).toBe('string');
+    expect(String(server?.['requestId'])).toMatch(UUID_V7);
+    expect(String(server?.['correlationId'])).toMatch(UUID_V7);
+    expect(String(client?.['requestId'])).toMatch(UUID_V7);
+    expect(String(client?.['correlationId'])).toMatch(UUID_V7);
     expect(client?.['level']).toBe(40);
     expect(client).not.toHaveProperty('err');
   });
@@ -215,5 +219,17 @@ describe('HTTP envelope, request id dan error', () => {
     expect(logs.raw).not.toContain('sid=abc');
     const line = logs.lines.find((entry) => entry['requestId'] === requestId);
     expect(line).toMatchObject({ requestId, correlationId: CLIENT_CORRELATION_ID });
+  });
+
+  it('tidak mencatat nilai query string dan header di luar allowlist', async () => {
+    await app.inject({
+      method: 'GET',
+      url: '/v1/test/ok?ticket=secret123&page=2',
+      headers: { 'x-api-key': 'k-999', 'user-agent': 'uji-agent' },
+    });
+    expect(logs.raw).not.toContain('secret123');
+    expect(logs.raw).not.toContain('k-999');
+    expect(logs.raw).toContain('/v1/test/ok?ticket=[Redacted]&page=[Redacted]');
+    expect(logs.raw).toContain('uji-agent');
   });
 });
