@@ -26,6 +26,9 @@
     "db:seed": "echo 'db:seed belum tersedia (langkah 3)'"
   },
   "devDependencies": {
+    "@pos/prettier-config": "workspace:*",
+    "prettier": "^3.10.3",
     "turbo": "^2.11.16"
-  }
+  },
+  "type": "module"
 }
