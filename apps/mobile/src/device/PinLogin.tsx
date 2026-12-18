@@ -23,7 +23,8 @@ export function PinLogin({
   onManage,
 }: {
   remembered: Remembered | undefined;
-  lockedUntil: number | undefined;
+  /** Batas kunci PIN untuk kode kasir tertentu, dibaca dari penyimpanan perangkat. */
+  lockedUntil: (code: string) => number | undefined;
   busy: boolean;
   error: string;
   note: string;
@@ -35,7 +36,9 @@ export function PinLogin({
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
   const [now, setNow] = useState(() => Date.now());
-  const locked = lockedUntil !== undefined && lockedUntil > now;
+  const who = remembered?.code ?? code.trim().toUpperCase();
+  const until = who ? lockedUntil(who) : undefined;
+  const locked = until !== undefined && until > now;
   useEffect(() => {
     if (!locked) return;
     const timer = setInterval(() => {
@@ -45,7 +48,6 @@ export function PinLogin({
       clearInterval(timer);
     };
   }, [locked]);
-  const who = remembered?.code ?? code.trim().toUpperCase();
   const type = (next: string) => {
     setPin(next);
     if (next.length === 6 && who) {
@@ -137,7 +139,7 @@ export function PinLogin({
                 {tr('Coba lagi dalam 15 menit', 'Try again in 15 minutes')}
               </T>
               <T size={34} weight={800} color="status.danger">
-                {remaining(lockedUntil, now)}
+                {remaining(until, now)}
               </T>
             </View>
           </>

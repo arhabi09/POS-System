@@ -1,11 +1,11 @@
-import { useEffect, useReducer, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { MobileTheme } from '@pos/design-tokens';
 import { calculateCart, searchItems, type CartTotals } from '@pos/business-logic';
 import { inventorySchema, offerSchema } from '@pos/contracts';
 import { PriceLookup } from '../PriceLookup';
 import { request, Unreachable, type Binding } from '../terminal';
-import { cartReducer, emptyCart, toCartInput, type Cart } from './cart';
+import { toCartInput, type Cart } from './cart';
 import { formatReceipt, nextQueue } from './receipt';
 import { requestStock } from '../stock';
 import {
@@ -60,11 +60,10 @@ export function SalesHome({
     setParked,
     receipts,
     refreshReceipts,
-    cartRef,
   } = reg;
   const token = reg.token;
   const did = binding.did;
-  const [cart, dispatch] = useReducer(cartReducer, emptyCart);
+  const { cart, dispatch } = reg;
   const [label, setLabel] = useState('');
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [shortage, setShortage] = useState<{ variant: string; quantity: string; name: string }>();
@@ -75,9 +74,6 @@ export function SalesHome({
     change: string;
     printout: string;
   }>();
-  useEffect(() => {
-    cartRef.current = cart;
-  }, [cart, cartRef]);
   const styles = StyleSheet.create({
     wrap: { gap: 12 },
     row: { flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' },
@@ -543,11 +539,13 @@ export function SalesHome({
             {button(tr('Uang pas', 'Exact'), () => {
               setTendered(totals.total);
             })}
-            {['50000', '100000'].map((v) =>
-              button(money(v), () => {
-                setTendered(v);
-              }),
-            )}
+            {['50000', '100000'].map((v) => (
+              <Fragment key={v}>
+                {button(money(v), () => {
+                  setTendered(v);
+                })}
+              </Fragment>
+            ))}
           </View>
           <Text style={styles.label}>
             {tr('Kembalian', 'Change')} {change >= 0 ? money(change) : '—'}

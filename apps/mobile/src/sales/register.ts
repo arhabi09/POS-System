@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { pushResult, salesState, snapshotSchema, type SalesState } from '@pos/contracts';
 import { Denied, request, Unreachable, type Binding } from '../terminal';
 import type { ApprovalAsk } from './Approval';
 import { nextQueue } from './receipt';
-import type { Cart } from './cart';
+import { cartReducer, emptyCart, type Cart } from './cart';
+import { canSell } from './offline';
 import {
   adoptShift,
   currentShift,
@@ -42,11 +43,23 @@ export const jakartaDate = () =>
  * Status kasir untuk satu sesi: basis data lokal, shift, katalog, outbox dan sinkronisasi.
  * Dipakai bersama oleh layar Jual, shift dan Lainnya.
  */
-export function useRegister({ binding, token, cashierMid, tr, onDenied }: RegisterProps) {
+export function useRegister({
+  binding,
+  token,
+  cashierMid,
+  validUntil,
+  tr,
+  onDenied,
+}: RegisterProps) {
   const did = binding.did;
   const dbRef = useRef<SalesDb | undefined>(undefined);
   /** Keranjang terbuka saat ini; diparkir otomatis bila sesi terkunci. */
   const cartRef = useRef<Cart | undefined>(undefined);
+  // Keranjang tinggal di sini agar tetap utuh saat kasir berpindah layar lewat menu.
+  const [cart, dispatch] = useReducer(cartReducer, emptyCart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadSnapshot>>>();
   const [online, setOnline] = useState(!!token);
   const [db, setDb] = useState<SalesDb>();
@@ -122,7 +135,18 @@ export function useRegister({ binding, token, cashierMid, tr, onDenied }: Regist
     if (!db || busy) return;
     setBusy(true);
     setMessage('');
-    work(db)
+    const expired = !canSell(validUntil, Date.now());
+    (expired
+      ? Promise.reject(
+          new Error(
+            tr(
+              'Sesi offline sudah lewat 24 jam. Masuk online untuk melanjutkan.',
+              'Offline session expired after 24 hours. Sign in online to continue.',
+            ),
+          ),
+        )
+      : work(db)
+    )
       .catch(fail)
       .finally(() => {
         setBusy(false);
@@ -231,6 +255,8 @@ export function useRegister({ binding, token, cashierMid, tr, onDenied }: Regist
     ask,
     setAsk,
     approve,
+    cart,
+    dispatch,
     parked,
     setParked,
     receipts,

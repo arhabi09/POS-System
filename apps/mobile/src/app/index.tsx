@@ -43,9 +43,6 @@ export default function Screen() {
   const [remembered, setRemembered] = useState<Remembered | undefined>(() =>
     readRemembered(storage),
   );
-  const [lockedUntil, setLockedUntil] = useState<number | undefined>(() =>
-    readLock(storage, readRemembered(storage)?.code),
-  );
   const [online, setOnline] = useState(true);
   const [pending, setPending] = useState(0);
   const [epoch] = useState(() => {
@@ -137,6 +134,9 @@ export default function Screen() {
     const close = () => {
       if (live) onLock(true);
     };
+    // Sesi kasir terkunci otomatis setelah 15 menit (TDD autentikasi). Batas 24 jam offline
+    // ditangani CashierApp dengan layar kunci offline.
+    const timeout = setTimeout(close, 900000);
     const timer = setInterval(() => {
       const token = cashier.accessToken;
       const check = token
@@ -157,6 +157,7 @@ export default function Screen() {
     }, 30000);
     return () => {
       live = false;
+      clearTimeout(timeout);
       clearInterval(timer);
     };
   }, [cashier, binding]);
@@ -289,14 +290,13 @@ export default function Screen() {
         {status}
         <PinLogin
           remembered={remembered}
-          lockedUntil={lockedUntil}
+          lockedUntil={(code) => readLock(storage, code)}
           busy={busy}
           error={error}
           note={note}
           onForget={() => {
             storage.removeItemSync(LAST_CASHIER);
             setRemembered(undefined);
-            setLockedUntil(undefined);
             clear();
           }}
           onManage={() => {
@@ -312,13 +312,11 @@ export default function Screen() {
                 storage.setItemSync(LAST_CASHIER, JSON.stringify(who));
                 storage.removeItemSync(lockKey(code));
                 setRemembered(who);
-                setLockedUntil(undefined);
                 setCashier(result);
               } catch (err) {
                 if (err instanceof Denied && err.status === 423) {
                   const until = Date.now() + 15 * 60_000;
                   storage.setItemSync(lockKey(code), String(until));
-                  setLockedUntil(until);
                 }
                 throw err;
               }

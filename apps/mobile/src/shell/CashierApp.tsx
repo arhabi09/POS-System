@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BackHandler, ScrollView, Share, View } from 'react-native';
 import {
   History,
@@ -79,12 +79,19 @@ export function CashierApp({
       () => {
         setNow(Date.now());
       },
-      Math.max(0, Math.min(60000, validUntil - Date.now()) + 50),
+      Math.max(0, validUntil - Date.now()) + 50,
     );
     return () => {
       clearTimeout(timer);
     };
-  }, [validUntil, now]);
+  }, [validUntil]);
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
   useEffect(() => {
     if (expired && reg.db) void pendingTotal(reg.db).then(setUnsent);
   }, [expired, reg.db, reg.counts.pending]);
@@ -122,7 +129,7 @@ export function CashierApp({
           error={reg.message}
           onRetry={() => {
             void request('health').then(onLock, () => {
-              reg.setMessage(tr('Masih offline.', 'Still offline.'));
+              if (alive.current) reg.setMessage(tr('Masih offline.', 'Still offline.'));
             });
           }}
         />
