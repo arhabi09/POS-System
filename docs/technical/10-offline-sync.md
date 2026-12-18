@@ -1,6 +1,6 @@
 # TDD 10 — Protokol sinkronisasi offline
 
-Aktif v1.2 · 18 Desember 2026
+Aktif v1.3 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Perilaku produk mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Kebijakan konflik dan tabel sinkronisasi mengacu ke [domain 11](../database/11-audit-sync.md). Pemrosesan per transaksi mengacu ke [TDD 08](08-transactions.md#sinkronisasi-batch). Batas offline 24 jam dan paket verifikasi offline mengacu ke [TDD 06](06-authentication.md#pin-kasir).
 
@@ -58,7 +58,7 @@ Respons berisi status per event.
 - `POST /v1/sync/push` memakai JWT kasir dan `X-Device-Id`, `schemaVersion` 1, maksimal 100 event. Tipe yang diterima: `shift.opened`, `cash.moved`, `sales.order.completed`, `shift.closed`, `sales.cart.voided`, `shift.handover`. Persetujuan dan refund tidak lewat push karena wajib online. Persetujuan berlaku 10 menit sejak dibuat dan terikat pada kasir dan perangkat pengaju; penjualan berizin yang tersinkron setelah itu tetap diterima dengan tanda `price_review`. Kontraknya di `@pos/contracts`.
 - `payloadHash` adalah SHA-256 heksadesimal dari `canonicalJson(payload)` di `@pos/business-logic` (kunci objek terurut). Perangkat menghitungnya lewat modul native `Terminal`.
 - `sync.idempotency_keys` menyimpan event yang diterima. Hash sama menjadi `duplicate`, hash beda menjadi `conflict`. Event yang shift atau `dependsOn`-nya belum diterima menjadi `retry`. Kesalahan domain atau izin menjadi `rejected`, pelanggaran unik `conflict`, gangguan lain `retry`. Setelah satu event `retry`, sisa batch dari perangkat itu ikut `retry` agar urutan terjaga. Push bersamaan untuk event yang sama diserialkan dengan advisory lock per event.
-- Perangkat menyimpan event di `local_outbox` SQLCipher dan mengirim setelah setiap transaksi dan saat tombol kirim ditekan. Pull, bootstrap, status perangkat dan jadwal 60 detik belum dibangun.
+- Perangkat menyimpan event di `local_outbox` SQLCipher dan mengirim setelah setiap transaksi dan saat tombol kirim ditekan. Pull berbasis cursor dan bootstrap belum dibangun. Sebagai gantinya `GET /v1/identity/cashier/snapshot?version=` mengembalikan katalog aktif outlet, harga dan aturan outlet, serta stok tersedia Toko, dengan versi SHA-256 dari `canonicalJson`; versi sama dijawab `unchanged`. Harga modal tidak dikirim. Outbox dan snapshot disegarkan setiap 60 detik, saat aplikasi kembali aktif dan setelah setiap transaksi, memakai token kasir online mana pun. Penjualan dicatat atas nama `payload.cashier` setelah server memastikan kasir aktif dengan akses outlet dan `sales.create`. Status perangkat menyusul di PR 2B ([rancangan](../superpowers/specs/2026-12-18-offline-sales-design.md)).
 
 ## Pull
 
@@ -105,3 +105,4 @@ Sinkronisasi berjalan saat aplikasi dibuka, koneksi pulih, setelah setiap transa
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 18 Desember 2026 | Catat implementasi awal push untuk event shift, kas dan penjualan. |
 | 1.2 | 18 Desember 2026 | Tambahkan event void dan serah terima. |
+| 1.3 | 18 Desember 2026 | Catat snapshot berversi sebagai pengganti sementara pull dan pengiriman otomatis. |

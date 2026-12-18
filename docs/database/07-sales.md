@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.4 · 18 Desember 2026
+Draft v0.5 · 18 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -20,6 +20,7 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - **Ubah harga** per baris membawa `override.approval`; harga yang sama dengan persetujuan tidak ditandai `price_review`.
 - **Parkir** keranjang di perangkat dengan nomor antrean dan nama, bertahan setelah aplikasi dimulai ulang, tidak menahan stok.
 - **Serah terima** lewat event `shift.handover`; selisih kas di atas `tolerance` outlet memerlukan persetujuan minimal sebesar selisih. Shift berlanjut dengan kasir pengganti (`sales.shifts.cashier`). **Tutup paksa** dari dashboard oleh pemilik atau pemegang `sales.void.approve` dengan alasan; laporan shift dicetak dari browser.
+- **Penjualan offline** dicatat atas nama kasir di payload walau dikirim sesi kasir lain, setelah kasir itu terbukti aktif di outlet dengan `sales.create`.
 - **Struk** teks dibagikan lewat share sheet Android dan dapat dibagikan ulang dengan nomor sama.
 - Belum tercakup: cetak thermal Bluetooth/USB (menunggu printer uji), item insidental dan promo (modul 3), diskon transaksi di layar kasir, PIN untuk pemilik di perangkat.
 
@@ -103,3 +104,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.2 | 17 Desember 2026 | Hubungkan konfirmasi pembayaran dan alokasi ke domain 09. |
 | 0.3 | 18 Desember 2026 | Catat implementasi awal shift, penjualan tunai, nomor struk, tanda tinjau dan pengaturan kasir. |
 | 0.4 | 18 Desember 2026 | Catat persetujuan supervisor, void, refund, ubah harga, parkir, serah terima, tutup paksa dan struk bagikan. |
+| 0.5 | 18 Desember 2026 | Catat atribusi kasir penjualan offline. |
