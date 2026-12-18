@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Ban,
   ChevronRight,
@@ -47,21 +47,41 @@ export function DevicesPage() {
   const [revoking, setRevoking] = useState<{ did: string; name: string }>();
   const canReview =
     !!active && (active.is_owner || active.permissions.includes('sales.void.approve'));
+  const canSee = !!active && (active.is_owner || active.permissions.includes('products.update'));
   const canRevoke = !!active && (active.is_owner || active.permissions.includes('devices.manage'));
-  const load = () =>
-    Promise.all([
-      api(`sales/${outlet}/devices`).then((d) => devicesSchema.parse(d)),
-      canReview ? api(`sales/${outlet}/review`).then((d) => reviewQueueSchema.parse(d)) : undefined,
-    ]).then(
-      ([devices, queue]) => {
-        setState({ key: outlet, devices, ...(queue ? { queue } : {}), at: Date.now() });
-        setFailed('');
-      },
-      (err: unknown) => {
-        setFailed(err instanceof Error ? err.message : tr('Gagal memuat.', 'Failed to load.'));
-      },
-    );
+  const latest = useRef(outlet);
+  const [loading, setLoading] = useState(false);
+  // Status perangkat dan antrean tinjau dimuat terpisah: izin keduanya berbeda di API.
+  const load = () => {
+    const asked = outlet;
+    return Promise.allSettled([
+      canSee
+        ? api(`sales/${asked}/devices`).then((d) => devicesSchema.parse(d))
+        : Promise.resolve([]),
+      canReview
+        ? api(`sales/${asked}/review`).then((d) => reviewQueueSchema.parse(d))
+        : Promise.resolve(undefined),
+    ]).then(([devices, queue]) => {
+      if (latest.current !== asked) return;
+      setLoading(false);
+      setState({
+        key: asked,
+        devices: devices.status === 'fulfilled' ? devices.value : [],
+        ...(queue.status === 'fulfilled' && queue.value ? { queue: queue.value } : {}),
+        at: Date.now(),
+      });
+      const err = [devices, queue].find((r) => r.status === 'rejected');
+      setFailed(
+        err?.status === 'rejected'
+          ? err.reason instanceof Error
+            ? err.reason.message
+            : tr('Gagal memuat.', 'Failed to load.')
+          : '',
+      );
+    });
+  };
   useEffect(() => {
+    latest.current = outlet;
     if (outlet) void load();
     // Dimuat ulang per outlet; api berubah tiap render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -121,7 +141,9 @@ export function DevicesPage() {
           <Button
             tone="secondary"
             icon={RefreshCw}
+            busy={loading}
             onClick={() => {
+              setLoading(true);
               void load();
             }}
           >

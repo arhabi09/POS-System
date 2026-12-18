@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, Lock, Printer, Search, TriangleAlert, Check } from 'lucide-react';
 import { salesDaySchema, type SalesDay } from '@pos/contracts';
 import { useApp } from '../app/session';
@@ -20,24 +20,36 @@ export function SalesPage() {
   const [cashier, setCashier] = useState('');
   const [query, setQuery] = useState('');
   const [closing, setClosing] = useState<string>();
-  const [failed, setFailed] = useState('');
+  const [failedState, setFailedState] = useState({ key: '', message: '' });
   const key = `${outlet}|${day}`;
-  const load = () =>
-    api(`sales/${outlet}?date=${day}`).then(
+  // Hanya balasan untuk filter terbaru yang dipakai; balasan lama yang datang belakangan diabaikan.
+  const latest = useRef(key);
+  const load = () => {
+    const asked = key;
+    return api(`sales/${outlet}?date=${day}`).then(
       (d) => {
-        setData({ key, value: salesDaySchema.parse(d) });
-        setFailed('');
+        if (latest.current !== asked) return;
+        setData({ key: asked, value: salesDaySchema.parse(d) });
+        setFailedState({ key: asked, message: '' });
       },
       (err: unknown) => {
-        setFailed(err instanceof Error ? err.message : tr('Gagal memuat.', 'Failed to load.'));
+        if (latest.current !== asked) return;
+        setFailedState({
+          key: asked,
+          message: err instanceof Error ? err.message : tr('Gagal memuat.', 'Failed to load.'),
+        });
       },
     );
+  };
   useEffect(() => {
+    latest.current = key;
     if (outlet) void load();
     // Dimuat ulang saat outlet atau tanggal berganti; api berubah tiap render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   const current = data?.key === key ? data.value : undefined;
+  // Galat filter sebelumnya tidak ditampilkan setelah filter berganti.
+  const failed = failedState.key === key ? failedState.message : '';
   const canClose =
     !!active && (active.is_owner || active.permissions.includes('sales.void.approve'));
   const orders = current?.orders ?? [];
@@ -64,15 +76,18 @@ export function SalesPage() {
       ['No. struk', 'Waktu', 'Kasir', 'Total', 'Status'],
       ...shown.map((o) => [o.receipt, time(o.occurredAt), o.cashier, o.total, o.flags.join(' ')]),
     ];
-    const blob = new Blob(
-      [rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(',')).join('\n')],
-      { type: 'text/csv' },
-    );
+    // Sel yang diawali = + - @ dinetralkan agar tidak dijalankan sebagai rumus oleh spreadsheet.
+    const cell = (c: string) => `"${(/^[=+\-@\t\r]/.test(c) ? "'" + c : c).replace(/"/g, '""')}"`;
+    const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\n')], {
+      type: 'text/csv;charset=utf-8',
+    });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `transaksi-${day}.csv`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+    }, 0);
   };
   const tabs: { key: Tab | 'verify' | 'tempo' | 'refund'; label: string; count?: number }[] = [
     { key: 'all', label: tr('Semua', 'All'), count: counts.all },

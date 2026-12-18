@@ -32,7 +32,9 @@ export function Confirm({
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [text, setText] = useState('');
+  const openRef = useRef(open);
   useEffect(() => {
+    openRef.current = open;
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) el.showModal();
@@ -44,7 +46,8 @@ export function Confirm({
       aria-labelledby={`${id}-t`}
       onClose={() => {
         setText('');
-        onCancel();
+        // Hanya Escape atau tutup bawaan yang dibatalkan; penutupan karena open=false sudah ditangani induk.
+        if (openRef.current) onCancel();
       }}
       className="m-auto w-[min(480px,calc(100vw-32px))] rounded-[var(--pos-radius-lg)] border border-[var(--pos-border-default)] bg-[var(--pos-bg-elevated)] p-0 text-[var(--pos-text-primary)] shadow-[var(--pos-shadow-lg)] backdrop:bg-[#0E112080]"
     >

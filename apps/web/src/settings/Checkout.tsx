@@ -38,7 +38,7 @@ export function CheckoutSettings() {
     if (!s) return;
     const f = new FormData(e.currentTarget);
     run(async () => {
-      await api('sales/settings', {
+      const saved = await api('sales/settings', {
         outlet,
         serviceRate: text(f, 'service') || '0',
         taxRate: text(f, 'tax') || '0',
@@ -52,6 +52,7 @@ export function CheckoutSettings() {
           code: text(f, 'register-' + r.id).toUpperCase(),
         })),
       });
+      setDay({ key: outlet, value: salesDaySchema.parse(saved) });
       setNotice(tr('Pengaturan kasir tersimpan.', 'Checkout settings saved.'));
     });
   };
