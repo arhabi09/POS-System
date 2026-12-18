@@ -197,3 +197,11 @@ button[data-state='checked'] {
     font-size: 12px;
   }
 }
+@media (max-width: 360px) {
+  .choice svg {
+    display: none;
+  }
+  .preview {
+    width: 60px;
+  }
+}

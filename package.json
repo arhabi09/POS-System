@@ -6,7 +6,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "turbo run dev",
+    "dev": "turbo run dev --filter=./apps/*",
     "dev:api": "turbo run dev --filter=@pos/api",
     "dev:worker": "turbo run dev --filter=@pos/worker",
     "dev:web": "turbo run dev --filter=@pos/web",
