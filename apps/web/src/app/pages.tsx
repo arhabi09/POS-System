@@ -5,10 +5,10 @@ import { Construction, Plus, Store } from 'lucide-react';
 import { catalogSchema, inventorySchema, type Catalog, type Inventory } from '@pos/contracts';
 import { CatalogScreen } from '../catalog/catalog';
 import { InventoryScreen } from '../inventory/screen';
-import { Preferences } from '../preferences';
 import { Alert, Button, Card, Field } from '../ui/kit';
 import { NAV } from './nav';
 import { toSession, useApp } from './session';
+import { LangSwitch, ThemeSwitch } from './switches';
 import { Team } from './team';
 import { CheckoutSettings } from '../settings/Checkout';
 import '../account.css';
@@ -145,13 +145,7 @@ export function CatalogPage() {
 }
 
 export function TeamPage() {
-  const { tr } = useApp();
-  return (
-    <>
-      <PageTitle title={tr('Staf & Akses', 'Staff & Access')} />
-      <Team />
-    </>
-  );
+  return <Team />;
 }
 
 export function SettingsPage() {
@@ -160,17 +154,41 @@ export function SettingsPage() {
     <>
       <PageTitle
         title={tr('Pengaturan', 'Settings')}
-        sub={tr('Outlet, keamanan dan tampilan', 'Outlets, security and display')}
+        sub={tr('Outlet, kasir, tampilan dan keamanan', 'Outlets, checkout, display and security')}
       />
       <div className="grid gap-5">
         <Outlets />
         <CheckoutSettings />
+        <Display />
         <Sessions />
-        <div className="account legacy">
-          <Preferences />
-        </div>
       </div>
     </>
+  );
+}
+
+/** Frame "Pengaturan · Tampilan": bahasa dan tema, berlaku langsung dan tersimpan di peramban. */
+function Display() {
+  const { tr } = useApp();
+  return (
+    <Card className="grid gap-4 p-5">
+      <h2 className="text-lg font-bold">{tr('Tampilan', 'Display')}</h2>
+      <div className="flex flex-wrap items-center gap-6">
+        <div className="grid gap-2">
+          <span className="text-[13px] font-semibold">{tr('Bahasa', 'Language')}</span>
+          <LangSwitch />
+        </div>
+        <div className="grid gap-2">
+          <span className="text-[13px] font-semibold">{tr('Tema', 'Theme')}</span>
+          <ThemeSwitch />
+        </div>
+      </div>
+      <p className="text-[13px] text-[var(--pos-text-muted)]">
+        {tr(
+          'Pilihan tersimpan di peramban ini dan langsung diterapkan.',
+          'Saved in this browser and applied immediately.',
+        )}
+      </p>
+    </Card>
   );
 }
 

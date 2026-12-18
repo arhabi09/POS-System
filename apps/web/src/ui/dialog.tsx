@@ -168,3 +168,59 @@ export function Badge({
     </span>
   );
 }
+
+/** Dialog formulir umum (undang anggota, kasir lokal, detail anggota) memakai <dialog>. */
+export function Modal({
+  open,
+  title,
+  onClose,
+  children,
+  wide,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const openRef = useRef(open);
+  const id = useId();
+  useEffect(() => {
+    openRef.current = open;
+    const el = ref.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={`${id}-t`}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
+      className={cx(
+        'm-auto max-h-[90dvh] rounded-[var(--pos-radius-lg)] border border-[var(--pos-border-default)] bg-[var(--pos-bg-elevated)] p-0 text-[var(--pos-text-primary)] shadow-[var(--pos-shadow-lg)] backdrop:bg-[#0E112080]',
+        wide ? 'w-[min(720px,calc(100vw-32px))]' : 'w-[min(480px,calc(100vw-32px))]',
+      )}
+    >
+      <div className="grid gap-4 p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={`${id}-t`} className="text-lg font-bold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            aria-label="Tutup"
+            onClick={onClose}
+            className="text-[var(--pos-text-secondary)]"
+          >
+            ✕
+          </button>
+        </div>
+        {children}
+      </div>
+    </dialog>
+  );
+}
