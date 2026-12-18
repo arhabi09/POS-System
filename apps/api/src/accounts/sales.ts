@@ -123,6 +123,13 @@ function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
       postEventJournal(db, ctx.tid, source, businessDate, kind, lines),
     drawer: (e) => recordDrawer(db, ctx.tid, { ...e, actor: ctx.mid }),
     drawerExpected: (shift) => drawerExpected(db, shift),
+    async permissionsOf(mid) {
+      try {
+        return (await cashier(db, mid, ctx.oid)).permissions;
+      } catch {
+        return [];
+      }
+    },
     payment: (p) => recordCashPayment(db, ctx.tid, p),
   };
 }
@@ -236,8 +243,8 @@ export class SalesController {
     const v = await this.sessions.security.verifyCashier(req);
     const number = parse(z.string().regex(/^[A-Z0-9-]{8,40}$/), receipt);
     return this.sessions.transaction(async (db) => {
-      await scope(db, v);
-      return receiptLookup(db, number);
+      const ctx = await scope(db, v);
+      return receiptLookup(db, number, ctx.oid);
     });
   }
 

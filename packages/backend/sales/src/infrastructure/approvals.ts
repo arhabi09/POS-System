@@ -35,15 +35,16 @@ export async function createApproval(
 /** Tandai persetujuan terpakai. Gagal bila tidak cocok, sudah dipakai atau lebih dari 10 menit. */
 export async function useApproval(
   db: EntityManager,
+  ctx: Pick<SalesContext, 'mid' | 'did'>,
   id: string,
   action: Action,
   reference: string,
 ): Promise<{ approver: string; amount: string }> {
   // TypeORM mengembalikan [baris, jumlah] untuk UPDATE ... RETURNING.
   const [rows] = await db.query<[{ approver: string; amount: string }[], number]>(
-    `UPDATE sales.approvals SET used_at=clock_timestamp() WHERE id=$1 AND action=$2 AND reference=$3 AND used_at IS NULL
+    `UPDATE sales.approvals SET used_at=clock_timestamp() WHERE id=$1 AND action=$2 AND reference=$3 AND requested_by=$4 AND device_id=$5 AND used_at IS NULL
  AND created>clock_timestamp()-interval '10 minutes' RETURNING approved_by approver,trim_scale(amount)::text amount`,
-    [id, action, reference],
+    [id, action, reference, ctx.mid, ctx.did],
   );
   const row = rows[0];
   if (!row)

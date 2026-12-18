@@ -19,10 +19,15 @@ const fail = (code: string, message: string): never => {
 };
 const rupiah = (n: number) => Math.round(n);
 
-export async function receiptLookup(db: EntityManager, receipt: string): Promise<ReceiptLookup> {
+export async function receiptLookup(
+  db: EntityManager,
+  receipt: string,
+  oid: string,
+): Promise<ReceiptLookup> {
+  // Refund hanya di outlet asal agar stok dan laci yang dikoreksi tepat.
   const [order] = await db.query<{ id: string; total: string }[]>(
-    'SELECT id,trim_scale(total)::text total FROM sales.orders WHERE receipt=$1',
-    [receipt],
+    'SELECT id,trim_scale(total)::text total FROM sales.orders WHERE receipt=$1 AND outlet_id=$2',
+    [receipt, oid],
   );
   if (!order) return fail('SALES_RECEIPT_NOT_FOUND', 'Struk tidak ditemukan.');
   const items = await db.query<ReceiptLookup['items']>(
@@ -48,6 +53,8 @@ export async function refundSale(
 ) {
   if (!ctx.permissions.includes('sales.create'))
     throw new AuthorizationError('SALES_ACCESS_DENIED', 'Tidak memiliki akses untuk tindakan ini.');
+  if (new Set(input.lines.map((l) => l.item)).size !== input.lines.length)
+    fail('SALES_REFUND_INVALID', 'Setiap baris hanya boleh muncul sekali.');
   await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,4))', [ctx.tid + input.order]);
   const [shift] = await db.query<{ id: string; business_date: string }[]>(
     "SELECT id,business_date::text FROM sales.shifts WHERE register_id=$1 AND status='open'",
@@ -55,8 +62,8 @@ export async function refundSale(
   );
   if (!shift) return fail('SALES_SHIFT_REQUIRED', 'Buka shift sebelum refund.');
   const [order] = await db.query<{ receipt: string }[]>(
-    'SELECT receipt FROM sales.orders WHERE id=$1',
-    [input.order],
+    'SELECT receipt FROM sales.orders WHERE id=$1 AND outlet_id=$2',
+    [input.order, ctx.oid],
   );
   if (!order) return fail('SALES_RECEIPT_NOT_FOUND', 'Struk tidak ditemukan.');
   let amount = 0,
@@ -101,7 +108,7 @@ export async function refundSale(
       damaged: l.condition === 'damaged',
     });
   }
-  const approval = await useApproval(db, input.approval, 'refund', input.order);
+  const approval = await useApproval(db, ctx, input.approval, 'refund', input.order);
   if (Number(approval.amount) < amount)
     fail('SALES_APPROVAL_INVALID', 'Nominal refund melebihi persetujuan.');
   const [refund] = await db.query<{ id: string }[]>(
@@ -153,7 +160,7 @@ export async function voidCart(db: EntityManager, ctx: SalesContext, e: Voided) 
     [p.shift, ctx.register],
   );
   if (!shift) fail('SALES_SHIFT_CLOSED', 'Shift tidak terbuka.');
-  await useApproval(db, p.approval, 'void', p.id);
+  await useApproval(db, ctx, p.approval, 'void', p.id);
   await db.query(
     'INSERT INTO sales.voids(tenant_id,id,shift_id,cashier,approval,total,reason,payload) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
     [ctx.tid, p.id, p.shift, ctx.mid, p.approval, p.total, p.reason, JSON.stringify(p)],

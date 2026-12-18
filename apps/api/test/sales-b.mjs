@@ -134,6 +134,14 @@ export async function refundTests(call, session, header, owner, app, approve, he
     );
     assert.equal(d.s, perUnit * 2);
   });
+  // Baris yang sama dua kali dalam satu refund ditolak sebagai kesalahan domain.
+  await refund(
+    [
+      { item: line.id, quantity: '1', condition: 'resellable' },
+      { item: line.id, quantity: '1', condition: 'resellable' },
+    ],
+    422,
+  );
   // Persetujuan untuk pesanan lain tidak berlaku.
   const { data: wrong } = await approve({
     code: 'K02',

@@ -55,7 +55,7 @@ Respons berisi status per event.
 
 ## Implementasi awal
 
-- `POST /v1/sync/push` memakai JWT kasir dan `X-Device-Id`, `schemaVersion` 1, maksimal 100 event. Tipe yang diterima: `shift.opened`, `cash.moved`, `sales.order.completed`, `shift.closed`, `sales.cart.voided`, `shift.handover`. Persetujuan dan refund tidak lewat push karena wajib online. Kontraknya di `@pos/contracts`.
+- `POST /v1/sync/push` memakai JWT kasir dan `X-Device-Id`, `schemaVersion` 1, maksimal 100 event. Tipe yang diterima: `shift.opened`, `cash.moved`, `sales.order.completed`, `shift.closed`, `sales.cart.voided`, `shift.handover`. Persetujuan dan refund tidak lewat push karena wajib online. Persetujuan berlaku 10 menit sejak dibuat dan terikat pada kasir dan perangkat pengaju; penjualan berizin yang tersinkron setelah itu tetap diterima dengan tanda `price_review`. Kontraknya di `@pos/contracts`.
 - `payloadHash` adalah SHA-256 heksadesimal dari `canonicalJson(payload)` di `@pos/business-logic` (kunci objek terurut). Perangkat menghitungnya lewat modul native `Terminal`.
 - `sync.idempotency_keys` menyimpan event yang diterima. Hash sama menjadi `duplicate`, hash beda menjadi `conflict`. Event yang shift atau `dependsOn`-nya belum diterima menjadi `retry`. Kesalahan domain atau izin menjadi `rejected`, pelanggaran unik `conflict`, gangguan lain `retry`. Setelah satu event `retry`, sisa batch dari perangkat itu ikut `retry` agar urutan terjaga. Push bersamaan untuk event yang sama diserialkan dengan advisory lock per event.
 - Perangkat menyimpan event di `local_outbox` SQLCipher dan mengirim setelah setiap transaksi dan saat tombol kirim ditekan. Pull, bootstrap, status perangkat dan jadwal 60 detik belum dibangun.

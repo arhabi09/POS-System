@@ -33,6 +33,8 @@ export type SalesHooks = {
     businessDate: string;
   }): Promise<void>;
   drawerExpected(shift: string): Promise<string>;
+  /** Izin efektif karyawan di outlet; kosong bila tidak aktif. */
+  permissionsOf(mid: string): Promise<string[]>;
   payment(p: {
     id: string;
     order: string;
@@ -147,9 +149,9 @@ async function outletSettings(db: EntityManager, oid: string) {
   };
 }
 
-async function approvedPrice(db: EntityManager, approval: string, line: string) {
+async function approvedPrice(db: EntityManager, ctx: SalesContext, approval: string, line: string) {
   try {
-    return (await useApproval(db, approval, 'price', line)).amount;
+    return (await useApproval(db, ctx, approval, 'price', line)).amount;
   } catch (err) {
     if (err instanceof DomainError) return null;
     throw err;
@@ -206,7 +208,7 @@ export async function completeSale(
   for (const l of p.lines) {
     const official = await hooks.price(l.variant, l.unit, l.quantity, date);
     // Harga diganti dengan persetujuan supervisor untuk baris ini dan harga yang sama.
-    const approved = l.override ? await approvedPrice(db, l.override.approval, l.id) : null;
+    const approved = l.override ? await approvedPrice(db, ctx, l.override.approval, l.id) : null;
     const priceOk =
       approved !== null
         ? Number(approved) === Number(l.price)
@@ -344,6 +346,9 @@ export async function handoverShift(
   if (!target)
     return fail('SALES_HANDOVER_TARGET', 'Kasir pengganti tidak ditemukan di outlet ini.');
   if (target.mid === ctx.mid) fail('SALES_HANDOVER_TARGET', 'Pilih kasir lain.');
+  const allowed = await hooks.permissionsOf(target.mid);
+  if (!allowed.includes('sales.create') || !allowed.includes('cash.record'))
+    fail('SALES_HANDOVER_TARGET', 'Kasir pengganti tidak berwenang menjual atau mencatat kas.');
   const expected = await hooks.drawerExpected(p.shift);
   const diff = Math.abs(counted - Number(expected));
   const [setting] = await db.query<{ tolerance: string }[]>(
@@ -353,7 +358,7 @@ export async function handoverShift(
   if (diff > Number(setting?.tolerance ?? '0')) {
     if (!p.approval)
       return fail('SALES_HANDOVER_APPROVAL', 'Selisih kas melebihi toleransi. Minta persetujuan.');
-    const approval = await useApproval(db, p.approval, 'handover', p.shift);
+    const approval = await useApproval(db, ctx, p.approval, 'handover', p.shift);
     if (Number(approval.amount) < diff)
       fail('SALES_APPROVAL_INVALID', 'Persetujuan lebih kecil dari selisih.');
   }
