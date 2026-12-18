@@ -547,10 +547,12 @@ export default function Screen() {
                         : {})}
                     />
                   )}
-                  {cashier.accessToken && (
+                  {(cashier.accessToken ?? cashier.mid) && (
                     <SalesHome
                       binding={binding}
                       token={cashier.accessToken}
+                      cashierMid={cashier.mid}
+                      validUntil={cashier.accessToken ? undefined : cashier.validUntil}
                       colors={c}
                       tr={tr}
                       onDenied={() => {

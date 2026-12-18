@@ -1,13 +1,14 @@
-import { useEffect, useReducer, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { MobileTheme } from '@pos/design-tokens';
-import { calculateCart, type CartTotals } from '@pos/business-logic';
+import { calculateCart, searchItems, type CartTotals } from '@pos/business-logic';
 import {
   denominations,
   inventorySchema,
   offerSchema,
   pushResult,
   salesState,
+  snapshotSchema,
   type SalesState,
 } from '@pos/contracts';
 import { PriceLookup } from '../PriceLookup';
@@ -24,7 +25,12 @@ import {
   nextReceipt,
   openSalesDb,
   openShiftLocal,
+  loadSnapshot,
+  meta,
   parkCart,
+  pendingSales,
+  saveSnapshot,
+  setMeta,
   parkedCarts,
   shiftReceipts,
   takeParked,
@@ -38,10 +44,14 @@ import {
 } from './db';
 import { pushOutbox } from './outbox';
 import { uuidv7 } from './uuid';
+import { canSell, localAvailable } from './offline';
 
 type Props = {
   binding: Binding;
-  token: string;
+  /** Kosong bila kasir masuk offline dengan paket PIN. */
+  token?: string | undefined;
+  cashierMid?: string | undefined;
+  validUntil?: number | undefined;
   colors: MobileTheme['colors'];
   tr: (id: string, en: string) => string;
   onDenied: () => void;
@@ -52,7 +62,20 @@ const jakartaDate = () =>
 const money = (v: string | number) => 'Rp' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const digits = (v: string) => v.replace(/\D/g, '');
 
-export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionPrompt }: Props) {
+export function SalesHome({
+  binding,
+  token,
+  cashierMid,
+  validUntil,
+  colors: c,
+  tr,
+  onDenied,
+  permissionPrompt,
+}: Props) {
+  const dbRef = useRef<SalesDb | undefined>(undefined);
+  const cartRef = useRef<Cart>(emptyCart);
+  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadSnapshot>>>();
+  const [online, setOnline] = useState(!!token);
   const [db, setDb] = useState<SalesDb>();
   const [server, setServer] = useState<SalesState>();
   const [shift, setShift] = useState<LocalShift | null>(null);
@@ -131,6 +154,11 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       );
   }
   async function sync(d: SalesDb) {
+    if (!token) {
+      setCounts(await outboxCounts(d));
+      return;
+    }
+    // Push dulu agar snapshot berikutnya sudah memuat penjualan yang baru diterima server.
     await pushOutbox(outboxStore(d), async (events) =>
       pushResult.parse(
         await request(
@@ -142,6 +170,20 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       ),
     );
     setCounts(await outboxCounts(d));
+    try {
+      const last = await loadSnapshot(d);
+      await saveSnapshot(
+        d,
+        snapshotSchema.parse(
+          await request(`identity/cashier/snapshot?version=${last.version}`, undefined, token, did),
+        ),
+      );
+      setCatalog(await loadSnapshot(d));
+      setOnline(true);
+    } catch (err) {
+      if (!(err instanceof Unreachable)) throw err;
+      setOnline(false);
+    }
   }
   function run(work: (d: SalesDb) => Promise<void>) {
     if (!db || busy) return;
@@ -158,12 +200,30 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     const alive = { current: true };
     (async () => {
       const d = await openSalesDb(binding.tid);
-      const state = salesState.parse(
-        await request('identity/cashier/sales', undefined, token, did),
-      );
+      let state: SalesState;
+      try {
+        if (!token) throw new Unreachable('offline');
+        state = salesState.parse(await request('identity/cashier/sales', undefined, token, did));
+        await setMeta(d, 'state', JSON.stringify(state));
+      } catch (err) {
+        if (!(err instanceof Unreachable)) throw err;
+        const cached = await meta(d, 'state');
+        if (!cached)
+          throw new Error(
+            tr(
+              'Hubungkan internet sekali agar perangkat menyimpan data kasir.',
+              'Connect once so the device can store register data.',
+            ),
+            { cause: err },
+          );
+        state = { ...salesState.parse(JSON.parse(cached)), cashier: cashierMid ?? '' };
+        setOnline(false);
+      }
+      setCatalog(await loadSnapshot(d));
       if (state.shift && !(await currentShift(d))) await adoptShift(d, state.shift);
       const local = await currentShift(d);
       if (!alive.current) return;
+      dbRef.current = d;
       setDb(d);
       setServer(state);
       setShift(local);
@@ -175,13 +235,33 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       .finally(() => {
         if (alive.current) setBusy(false);
       });
+    const tick = setInterval(() => {
+      if (dbRef.current) void sync(dbRef.current).catch(() => undefined);
+    }, 60000);
+    const listener = AppState.addEventListener('change', (next) => {
+      if (next === 'active' && dbRef.current) void sync(dbRef.current).catch(() => undefined);
+    });
     return () => {
       alive.current = false;
+      clearInterval(tick);
+      listener.remove();
+      // Sesi terkunci (batas offline atau validasi ulang online): keranjang diparkir otomatis.
+      const d = dbRef.current;
+      const open = cartRef.current;
+      if (d && open.lines.length)
+        void parkedCarts(d)
+          .then((list) =>
+            parkCart(d, 'Otomatis', JSON.stringify(open), nextQueue(list.map((x) => x.queue))),
+          )
+          .catch(() => undefined);
     };
     // Dimuat sekali per sesi kasir; komponen dipasang ulang saat kasir berganti.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
   const settings = server?.settings;
   let totals: CartTotals | undefined;
   let invalid = '';
@@ -203,12 +283,24 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     </Pressable>
   );
 
+  const today = jakartaDate();
+  const local = (query: string, quantity: string) =>
+    catalog ? searchItems(catalog.items, query, quantity, binding.oid, today) : [];
   async function requote(id: string, quantity: string) {
     const line = cart.lines.find((l) => l.id === id);
     if (!line || !(Number(quantity) > 0)) return;
-    const offers = offerSchema
-      .array()
-      .parse(await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did));
+    let offers;
+    try {
+      if (!token) throw new Unreachable('offline');
+      offers = offerSchema
+        .array()
+        .parse(
+          await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did),
+        );
+    } catch (err) {
+      if (!(err instanceof Unreachable)) throw err;
+      offers = local(line.sku, quantity);
+    }
     const hit = offers.find((o) => o.variantId === line.variant && o.unitId === line.unit);
     if (!hit) throw new Error(tr('Harga tidak ditemukan.', 'Price not found.'));
     dispatch({ type: 'quantity', id, quantity, price: line.override ? line.price : hit.price });
@@ -220,16 +312,19 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     for (const l of cart.lines)
       need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
     for (const [variant, qty] of need) {
-      let data;
+      let item: { name: string; store: { available: string } } | undefined;
       try {
-        data = inventorySchema.parse(
+        if (!token) throw new Unreachable('offline');
+        item = inventorySchema.parse(
           await request('identity/cashier/inventory', { variant }, token, did),
-        );
+        ).items[0];
       } catch (err) {
-        if (err instanceof Unreachable) return;
-        throw err;
+        if (!(err instanceof Unreachable) || !db || !catalog) throw err;
+        // Offline: saldo snapshot dikurangi penjualan lokal yang belum terkirim.
+        const left = localAvailable(catalog.stock, await pendingSales(db))(variant);
+        const name = catalog.items.find((x) => x.variantId === variant)?.name ?? '';
+        item = left === undefined ? undefined : { name, store: { available: String(left) } };
       }
-      const item = data.items[0];
       if (item && Number(item.store.available) < qty) {
         setShortage({
           variant,
@@ -250,6 +345,13 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     run(async (d) => {
       if (!shift || !server || !settings || !totals) return;
       if (change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
+      if (!canSell(validUntil, Date.now()))
+        throw new Error(
+          tr(
+            'Sesi offline sudah lewat 24 jam. Masuk online untuk berjualan lagi.',
+            'Offline session expired after 24 hours. Sign in online to sell again.',
+          ),
+        );
       await checkStock();
       const date = shift.businessDate;
       let seq = 0;
@@ -346,6 +448,12 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
 
   const status = (
     <View style={styles.row}>
+      {!online && (
+        <Text style={styles.label}>
+          Offline · {tr('sinkron terakhir', 'last sync')}{' '}
+          {catalog?.at ? new Date(catalog.at).toLocaleString('id-ID') : '—'}
+        </Text>
+      )}
       <Text style={styles.note}>
         {tr('Tertunda', 'Pending')} {counts.pending} · {tr('Gagal', 'Failed')} {counts.failed}
       </Text>
@@ -404,6 +512,10 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     Share.share({ message: text }).catch(fail);
   };
   const approve = (a: ApprovalAsk) => {
+    if (!token) {
+      setMessage(tr('Persetujuan memerlukan koneksi.', 'Approval needs a connection.'));
+      return;
+    }
     setAsk({
       ...a,
       done: (id) => {
@@ -417,7 +529,7 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       <View style={styles.wrap}>
         <Approval
           ask={ask}
-          token={token}
+          token={token ?? ''}
           device={did}
           colors={c}
           tr={tr}
@@ -431,7 +543,12 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     return (
       <View style={styles.wrap}>
         {tabs}
-        <Refund token={token} device={did} colors={c} tr={tr} askApproval={approve} />
+        {!token && (
+          <Text style={styles.note}>
+            {tr('Refund memerlukan koneksi.', 'Refunds need a connection.')}
+          </Text>
+        )}
+        <Refund token={token ?? ''} device={did} colors={c} tr={tr} askApproval={approve} />
         {status}
       </View>
     );
@@ -645,6 +762,7 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
     <View style={styles.wrap}>
       {tabs}
       <PriceLookup
+        local={local}
         token={token}
         device={did}
         permissionPrompt={permissionPrompt}

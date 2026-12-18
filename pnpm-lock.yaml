@@ -1290,6 +1290,9 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../business-logic
       '@pos/contracts':
         specifier: workspace:*
         version: link:../../contracts

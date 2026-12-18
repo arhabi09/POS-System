@@ -51,7 +51,11 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
     });
   }
   const flag = (f: string) =>
-    f === 'stock_short' ? tr('Stok kurang', 'Stock short') : tr('Cek harga', 'Price review');
+    f === 'stock_short'
+      ? tr('Stok kurang', 'Stock short')
+      : f === 'cashier_review'
+        ? tr('Cek kasir', 'Cashier review')
+        : tr('Cek harga', 'Price review');
   return (
     <main className="catalog sales">
       <div className="cat-row">

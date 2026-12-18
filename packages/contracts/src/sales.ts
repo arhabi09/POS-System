@@ -243,3 +243,42 @@ export type SalesDay = z.infer<typeof salesDaySchema>;
 export type ApproveRequest = z.infer<typeof approveRequest>;
 export type RefundRequest = z.infer<typeof refundRequest>;
 export type ReceiptLookup = z.infer<typeof receiptLookup>;
+
+const snapshotRule = z.object({
+  min: z.string(),
+  price: z.string(),
+  outlet: z.string().nullable(),
+  group: z.string(),
+  start: z.string().nullable(),
+  end: z.string().nullable(),
+});
+/** Katalog, harga dan stok Toko outlet untuk jualan offline; tanpa harga modal. */
+export const snapshotSchema = z.object({
+  version: z.string(),
+  unchanged: z.literal(true).optional(),
+  serverTime: z.string(),
+  items: z
+    .array(
+      z.object({
+        variantId: z.uuid(),
+        name: z.string(),
+        variant: z.string(),
+        sku: z.string(),
+        category: z.string(),
+        units: z.array(
+          z.object({
+            unit: z.uuid(),
+            code: z.string(),
+            factor: z.string(),
+            internal: z.string(),
+            supplier: z.array(z.string()),
+            price: z.string(),
+            rules: z.array(snapshotRule),
+          }),
+        ),
+      }),
+    )
+    .optional(),
+  stock: z.array(z.object({ variant: z.uuid(), available: z.string() })).optional(),
+});
+export type Snapshot = z.infer<typeof snapshotSchema>;

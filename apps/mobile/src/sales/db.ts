@@ -1,6 +1,7 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { canonicalJson } from '@pos/business-logic';
-import type { SyncEvent } from '@pos/contracts';
+import type { Snapshot, SyncEvent } from '@pos/contracts';
+import type { SnapshotItem } from '@pos/business-logic';
 import { vault } from '../terminal';
 import type { OutboxRow, OutboxStatus, OutboxStore } from './outbox';
 import { uuidv7 } from './uuid';
@@ -17,6 +18,7 @@ const migrations = [
      type TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', message TEXT);`,
   `CREATE TABLE parked_carts(queue INTEGER PRIMARY KEY, name TEXT NOT NULL, cart TEXT NOT NULL, created TEXT NOT NULL);
    ALTER TABLE sales ADD COLUMN printout TEXT;`,
+  `CREATE TABLE snapshot(k TEXT PRIMARY KEY, v TEXT NOT NULL);`,
 ];
 
 export type SalesDb = SQLiteDatabase;
@@ -222,5 +224,50 @@ export async function shiftReceipts(db: SalesDb, shift: string) {
   return db.getAllAsync<{ receipt: string; total: string; printout: string | null }>(
     'SELECT receipt,total,printout FROM sales WHERE shift=? ORDER BY created DESC',
     shift,
+  );
+}
+
+/** Simpan snapshot katalog dan stok beserta waktu sinkron; versi sama tidak menimpa data. */
+export async function saveSnapshot(db: SalesDb, s: Snapshot) {
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    if (!s.unchanged) {
+      await tx.runAsync(
+        'INSERT OR REPLACE INTO snapshot(k,v) VALUES(?,?)',
+        'items',
+        JSON.stringify(s.items ?? []),
+      );
+      await tx.runAsync(
+        'INSERT OR REPLACE INTO snapshot(k,v) VALUES(?,?)',
+        'stock',
+        JSON.stringify(s.stock ?? []),
+      );
+      await setMeta(tx, 'snapshot.version', s.version);
+    }
+    await setMeta(tx, 'snapshot.at', new Date().toISOString());
+  });
+}
+export async function loadSnapshot(db: SalesDb) {
+  const read = async (k: string) =>
+    (await db.getFirstAsync<{ v: string }>('SELECT v FROM snapshot WHERE k=?', k))?.v;
+  return {
+    version: (await meta(db, 'snapshot.version')) ?? '',
+    at: (await meta(db, 'snapshot.at')) ?? '',
+    items: JSON.parse((await read('items')) ?? '[]') as SnapshotItem[],
+    stock: JSON.parse((await read('stock')) ?? '[]') as { variant: string; available: string }[],
+  };
+}
+/** Kuantitas satuan dasar dari penjualan lokal yang event-nya belum diterima server. */
+export async function pendingSales(db: SalesDb) {
+  const rows = await db.getAllAsync<{ payload: string }>(
+    `SELECT s.payload FROM sales s JOIN local_outbox o ON json_extract(o.body,'$.payload.id')=s.id
+ WHERE o.status IN ('pending','retry')`,
+  );
+  return rows.flatMap((r) =>
+    (
+      JSON.parse(r.payload) as { lines: { variant: string; factor: string; quantity: string }[] }
+    ).lines.map((l) => ({
+      variant: l.variant,
+      quantity: String(Number(l.factor) * Number(l.quantity)),
+    })),
   );
 }
