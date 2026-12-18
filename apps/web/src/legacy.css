@@ -115,3 +115,18 @@
 .legacy small {
   font-size: 13px;
 }
+.legacy .cat-row > input {
+  margin-top: 0;
+}
+.legacy .inventory > .cat-row:first-child {
+  justify-content: flex-end;
+}
+@media (max-width: 680px) {
+  .legacy .cat-card,
+  .legacy .cat-metrics > div {
+    padding: 14px;
+  }
+  .legacy .cat-metrics strong {
+    font-size: 16px;
+  }
+}
