@@ -22,10 +22,28 @@ const migrations = [
 ];
 
 export type SalesDb = SQLiteDatabase;
-export type LocalShift = { id: string; businessDate: string; openingCash: string };
+export type LocalShift = {
+  id: string;
+  businessDate: string;
+  openingCash: string;
+  openedAt?: string;
+};
 
-/** Satu berkas per tenant, dienkripsi SQLCipher dengan kunci dari Keystore. */
-export async function openSalesDb(tenant: string): Promise<SalesDb> {
+const opened = new Map<string, Promise<SalesDb>>();
+/**
+ * Satu berkas per tenant, dienkripsi SQLCipher dengan kunci dari Keystore. Koneksi dibagi
+ * antarlayar agar migrasi tidak berjalan dua kali bersamaan.
+ */
+export function openSalesDb(tenant: string): Promise<SalesDb> {
+  let db = opened.get(tenant);
+  if (!db) {
+    db = openFresh(tenant);
+    opened.set(tenant, db);
+    db.catch(() => opened.delete(tenant));
+  }
+  return db;
+}
+async function openFresh(tenant: string): Promise<SalesDb> {
   const db = await openDatabaseAsync(`sales-${tenant}.db`);
   const key = await vault.databaseKey(tenant);
   await db.execAsync(`PRAGMA key = "x'${key}'"`);
@@ -132,11 +150,21 @@ export async function outboxCounts(db: SalesDb) {
 }
 
 export async function currentShift(db: SalesDb): Promise<LocalShift | null> {
-  const row = await db.getFirstAsync<{ id: string; business_date: string; opening_cash: string }>(
-    "SELECT id,business_date,opening_cash FROM shifts WHERE status='open' ORDER BY opened_at DESC",
+  const row = await db.getFirstAsync<{
+    id: string;
+    business_date: string;
+    opening_cash: string;
+    opened_at: string;
+  }>(
+    "SELECT id,business_date,opening_cash,opened_at FROM shifts WHERE status='open' ORDER BY opened_at DESC",
   );
   return row
-    ? { id: row.id, businessDate: row.business_date, openingCash: row.opening_cash }
+    ? {
+        id: row.id,
+        businessDate: row.business_date,
+        openingCash: row.opening_cash,
+        openedAt: row.opened_at,
+      }
     : null;
 }
 
@@ -147,6 +175,15 @@ export async function shiftEvent(db: SalesDb, shift: string) {
     shift,
   );
   return row?.event_id;
+}
+
+/** Total penjualan tunai shift ini menurut catatan lokal. */
+export async function shiftSales(db: SalesDb, shift: string) {
+  const row = await db.getFirstAsync<{ s: number | null }>(
+    'SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=?',
+    shift,
+  );
+  return row?.s ?? 0;
 }
 
 /** Kas seharusnya di laci menurut catatan lokal. */
@@ -182,7 +219,7 @@ export async function openShiftLocal(db: SalesDb, businessDate: string, openingC
       );
     },
   );
-  return { id: shift, businessDate, openingCash };
+  return { id: shift, businessDate, openingCash, openedAt };
 }
 
 /** Pakai shift dari server bila perangkat belum mengenalnya, misalnya setelah instal ulang. */
@@ -257,6 +294,15 @@ export async function loadSnapshot(db: SalesDb) {
   };
 }
 /** Kuantitas satuan dasar dari penjualan lokal yang event-nya belum diterima server. */
+/** Nilai penjualan yang belum diterima server. */
+export async function pendingTotal(db: SalesDb) {
+  const row = await db.getFirstAsync<{ s: number | null }>(
+    `SELECT sum(CAST(s.total AS INTEGER)) s FROM sales s JOIN local_outbox o ON json_extract(o.body,'$.payload.id')=s.id
+ WHERE o.status IN ('pending','retry')`,
+  );
+  return row?.s ?? 0;
+}
+
 export async function pendingSales(db: SalesDb) {
   const rows = await db.getAllAsync<{ payload: string }>(
     `SELECT s.payload FROM sales s JOIN local_outbox o ON json_extract(o.body,'$.payload.id')=s.id
