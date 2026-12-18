@@ -45,6 +45,7 @@ export const permissionCodes = Array.from(
   new Set([
     ...Object.values(rolePermissions).flat(),
     ...protectedCodes,
+    'devices.manage',
     'sales.refund.approve',
     'sales.void.approve',
     'accounting.post',
@@ -67,6 +68,7 @@ export function effectivePermissions(grant: Grants, enabled = true, outlet?: str
   return permissionCodes.filter(
     (code) =>
       (grant.is_owner || !protectedCodes.includes(code)) &&
+      (code !== 'devices.manage' || grant.is_owner || grant.roles.includes('Admin')) &&
       !grant.denied.includes(code) &&
       (grant.is_owner || grant.allowed.includes(code) || inherited.has(code)),
   );

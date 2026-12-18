@@ -1,6 +1,6 @@
 // Hanya pada database terisolasi setelah migrasi dan seed.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createPublicKey, generateKeyPairSync, sign, verify, randomUUID } from 'node:crypto';
 import { createApp } from '../dist/app.factory.js';
 import { HealthModule } from '../dist/health/health.module.js';
 import { AccountsModule } from '../dist/accounts/accounts.module.js';
@@ -111,6 +111,80 @@ try {
   assert.ok(!access.permissions.includes('products.view_cost'));
   await call('team/access', { ...change, status: 'suspended' }, active);
   await call('me/permissions', undefined, joined, 401);
+  await call('team/access', change, active);
+  const oid = active.active.outlets[0],
+    tid = active.active.id;
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const registration = {
+    oid,
+    terminal: 'Utama',
+    publicKey: publicKey.export({ format: 'der', type: 'spki' }).subarray(-32).toString('base64'),
+  };
+  await call('identity/devices', registration, joined, 403);
+  await call('identity/devices', { ...registration, oid: other.active.outlets[0] }, active, 403);
+  const { data: device } = await call('identity/devices', registration, active);
+  await call('identity/devices', registration, active, 409);
+  const { did } = device;
+  const employee = { oid, code: 'K01', pin: '582031', name: 'Rani' };
+  const { data: local } = await call('identity/cashiers', employee, active);
+  await call('identity/cashiers', employee, active, 409);
+  await call('identity/cashiers', { ...employee, code: 'K02' }, active);
+  const endpoint = 'identity/devices/' + did;
+  const deviceHeader = { 'x-device-id': did };
+  async function proof() {
+    const {
+      data: { challenge },
+    } = await call(endpoint + '/challenge', { tid });
+    return {
+      challenge,
+      tid,
+      code: employee.code,
+      pin: employee.pin,
+      signature: sign(null, Buffer.from(challenge), privateKey).toString('base64'),
+    };
+  }
+  const unlock = (input, status = 201) =>
+    call(endpoint + '/token', input, null, status, deviceHeader);
+  await unlock({ ...(await proof()), signature: 'A'.repeat(88) }, 401);
+  const signed = await proof();
+  const { data: session } = await unlock(signed);
+  assert.equal(JSON.parse(session.packet.payload).mid, local.mid);
+  assert.equal(
+    JSON.parse(session.packet.payload).validUntil - JSON.parse(session.packet.payload).issued,
+    86400000,
+  );
+  assert.ok(
+    verify(
+      null,
+      Buffer.from(session.packet.payload),
+      createPublicKey({
+        key: {
+          kty: 'OKP',
+          crv: 'Ed25519',
+          x: Buffer.from(device.serverKey, 'base64').toString('base64url'),
+        },
+        format: 'jwk',
+      }),
+      Buffer.from(session.packet.signature, 'base64'),
+    ),
+  );
+  await unlock(signed, 401);
+  await call('identity/cashier', undefined, session, 401);
+  await call('identity/cashier', undefined, session, 200, deviceHeader);
+  await call('team', undefined, session, 401);
+  await call('identity/cashier', undefined, active, 401, deviceHeader);
+  for (let n = 0; n < 5; n++) await unlock({ ...(await proof()), pin: '000000' }, 401);
+  await unlock(await proof(), 423);
+  const { data: replacement } = await unlock({ ...(await proof()), code: 'K02' });
+  await call('identity/cashier', undefined, session, 401, deviceHeader);
+  await call('identity/cashier', undefined, replacement, 200, deviceHeader);
+  await call('identity/cashier/lock', {}, replacement, 201, deviceHeader);
+  await call('identity/cashier', undefined, replacement, 401, deviceHeader);
+  const { data: renewed } = await unlock({ ...(await proof()), code: 'K02' });
+  await call('identity/devices/revoke', { did }, active);
+  await call('identity/cashier', undefined, renewed, 401, deviceHeader);
+  await call('identity/cashier', undefined, replacement, 401, deviceHeader);
+  await unlock({ ...(await proof()), code: 'K02' }, 403);
   const login = { email: owner.profile.email, password };
   await call('identity/login', { ...login, password: randomUUID() }, null, 401);
   const { data: logged, cookies } = await call('identity/login', login);
@@ -136,6 +210,12 @@ try {
   await call('identity/refresh', {}, null, 201, freshHeaders);
   await call('identity/refresh', {}, null, 401, headers);
   await call('me/permissions', undefined, logged, 401);
+  const android = await call('identity/login', login, null, 201, {
+    'x-client-platform': 'android',
+  });
+  assert.equal(android.cookies.length, 0);
+  await call('identity/devices/finish', {}, android.data);
+  await call('identity/devices', undefined, android.data, 401);
   const again = await call('identity/login', login);
   await call('identity/logout', { all: true }, null, 201, {
     cookie: again.cookies.map((c) => c.name + '=' + c.value).join('; '),
@@ -144,7 +224,7 @@ try {
   await call('me/permissions', undefined, again.data, 401);
   await call('me/permissions', undefined, logged, 401);
   await call('me/permissions', undefined, active, 401);
-  process.stdout.write('Akun, onboarding, isolasi usaha, izin dan sesi lulus.\n');
+  process.stdout.write('Akun, onboarding, isolasi usaha, izin, perangkat, PIN dan sesi lulus.\n');
 } finally {
   await app.close();
 }

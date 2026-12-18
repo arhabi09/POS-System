@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.17 · 18 Desember 2026
+Draft v0.18 · 18 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -31,6 +31,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | ORM backend | TypeORM 1 + pg 8 | Akses PostgreSQL dan migrasi skema melalui [lapisan infrastructure](architecture.md#akses-data-backend) |
 | Perhitungan desimal | decimal.js | Menghitung nominal, harga modal dan kuantitas sesuai [konvensi database](database/conventions.md) |
 | Database pusat | PostgreSQL 18+ | Catatan resmi transaksi tersinkron, mutasi stok dan jurnal |
+| Autentikasi terminal | Modul Expo Kotlin, Bouncy Castle bcprov-jdk18on 1.79, Android Keystore | Ed25519, Argon2id dan enkripsi rekaman lokal sesuai [TDD 12](technical/12-mobile.md#penyimpanan-terminal-android) |
 | Database lokal | SQLite | Katalog lokal, keranjang dan transaksi yang menunggu sinkronisasi |
 | Cache | Redis (klien ioredis 6) | Menyimpan sementara data yang dapat dibangun ulang dari database pusat |
 | Realtime dashboard | Server-Sent Events + Redis pub/sub | Petunjuk pembaruan dashboard sesuai [TDD 09](technical/09-events.md#realtime-dashboard-dengan-sse) |
@@ -75,3 +76,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.15 | 18 Desember 2026 | Catat dependency-cruiser untuk uji arsitektur. |
 | 0.16 | 18 Desember 2026 | Catat versi React, Vite, Tailwind, React Native dan Expo pada fondasi klien. |
 | 0.17 | 18 Desember 2026 | Catat kebutuhan runtime, JWT, cookie dan email dashboard. |
+| 0.18 | 18 Desember 2026 | Catat modul native untuk kunci perangkat dan PIN kasir. |

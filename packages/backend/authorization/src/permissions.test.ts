@@ -24,3 +24,12 @@ it.each(staffRoles)('membatasi akses %s', (role) => {
   expect(codes.includes('bank.read')).toBe(role === 'Akuntan');
   expect(codes).not.toContain('sales.refund.approve');
 });
+it('membatasi registrasi terminal ke pemilik atau Admin berizin', () => {
+  const admin: Grants = { ...grant, roles: ['Admin'], allowed: ['devices.manage'] };
+  expect(effectivePermissions(admin)).toContain('devices.manage');
+  expect(effectivePermissions({ ...admin, roles: ['Kasir'] })).not.toContain('devices.manage');
+  expect(effectivePermissions({ ...admin, allowed: [] })).not.toContain('devices.manage');
+  expect(effectivePermissions({ ...admin, denied: ['devices.manage'] })).not.toContain(
+    'devices.manage',
+  );
+});

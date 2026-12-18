@@ -2,8 +2,8 @@ import { AccountsTemplate1797562806000 } from '@pos/backend-accounting';
 import { Trials1797562805000 } from '@pos/backend-subscription';
 import { Locations1797562804000 } from '@pos/backend-inventory';
 import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization';
-import { Workspaces1797562802000 } from '@pos/backend-core';
-import { Accounts1797562801000 } from '@pos/backend-identity';
+import { Registers1797562807000, Workspaces1797562802000 } from '@pos/backend-core';
+import { Devices1797562808000, Accounts1797562801000 } from '@pos/backend-identity';
 import { Foundation1797557400000 } from '@pos/backend-shared-kernel/database';
 import { DataSource } from 'typeorm';
 import { installJobsSchema } from './jobs/install-schema.js';
@@ -42,6 +42,8 @@ export async function migrate(
       Locations1797562804000,
       Trials1797562805000,
       AccountsTemplate1797562806000,
+      Registers1797562807000,
+      Devices1797562808000,
     ],
   });
   await db.initialize();
