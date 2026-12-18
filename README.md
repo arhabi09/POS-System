@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.33 · 18 Desember 2026
+Aktif v0.34 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -13,10 +13,11 @@ Prasyarat:
 - Docker Desktop atau runtime Docker lain dengan Docker Compose.
 
 ```bash
-pnpm install
-cp .env.example .env    # opsional, untuk mengubah port atau kredensial lokal
+pnpm install --frozen-lockfile
 pnpm infra:up           # PostgreSQL 18, Redis, SeaweedFS (S3) dan Mailpit
-pnpm lint && pnpm typecheck && pnpm test && pnpm build
+pnpm db:migrate         # memasang schema modul dan jobs sebagai pos_migrator
+pnpm db:seed            # memeriksa migrasi, belum ada data domain
+pnpm dev                # API, worker, Vite dan Metro
 ```
 
 | Layanan | Alamat lokal |
@@ -26,22 +27,15 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 | SeaweedFS S3 | `http://localhost:8333`, bucket `pos-local` |
 | Mailpit | SMTP `localhost:1025`, UI `http://localhost:8025` |
 
-### Menjalankan API dan worker
+Untuk mengubah konfigurasi awal, salin `.env.example` ke `.env` sebelum menjalankan `pnpm infra:up`. Setelah infrastruktur siap, perintah tersebut membuat `apps/api/.env` dan `apps/worker/.env` yang belum ada. Jika port atau kredensial berubah kemudian, perbarui berkas aplikasi terkait secara manual. Kredensial migrator hanya masuk ke konfigurasi worker.
 
-```bash
-cp apps/api/.env.example apps/api/.env
-cp apps/worker/.env.example apps/worker/.env
-pnpm infra:up
-pnpm db:migrate         # memasang schema modul dan jobs sebagai pos_migrator
-pnpm db:seed            # memeriksa migrasi, belum ada data domain
-pnpm dev:api            # terminal 1
-pnpm dev:worker         # terminal 2
-curl localhost:3000/v1/health
-```
+### Memeriksa startup
+
+Buka [dashboard](http://localhost:5173) dan [health API](http://localhost:3000/v1/health). Pastikan status API `ok`, PostgreSQL dan Redis `up`, serta log worker menunjukkan kesiapan menerima job. [Status Metro](http://localhost:8081/status) harus memuat `packager-status:running`. Cara memasang aplikasi Android ada di bawah. Untuk menjalankan layanan secara terpisah, gunakan `pnpm dev:api` atau `pnpm dev:worker`.
 
 Migrasi membaca `MIGRATOR_DATABASE_URL` dari lingkungan atau `apps/worker/.env`. Sesuaikan dengan port dan kata sandi PostgreSQL lokal. Untuk membatalkan migrasi TypeORM terakhir di development atau test, jalankan `pnpm db:rollback`. Riwayat migrasi dan antrean pg-boss tetap tersimpan. Lihat [TDD 03](docs/technical/03-database.md#migrasi).
 
-`pnpm turbo run test:integration` menjalankan uji integrasi dengan Testcontainers dan membutuhkan Docker.
+Jalankan `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` untuk memeriksa kualitas dan hasil build. [CI](.github/workflows/ci.yml) juga menjalankan urutan startup dari checkout bersih dan memeriksa penyelesaian job di antrean maintenance. `pnpm turbo run test:integration` menjalankan uji integrasi dengan Testcontainers dan membutuhkan Docker.
 
 `pnpm infra:down` menghentikan layanan dan mempertahankan data. `pnpm infra:reset` menghapus data lokal. Aplikasi dan migrasi ditambahkan bertahap sesuai [rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md).
 
@@ -174,3 +168,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.31 | 18 Desember 2026 | Dokumentasikan migrasi fondasi, seed dan rollback lokal. |
 | 0.32 | 18 Desember 2026 | Indeks pedoman 22 modul backend, generator dan uji arsitektur. |
 | 0.33 | 18 Desember 2026 | Tambahkan cara menjalankan dashboard dan development build kasir Android. |
+| 0.34 | 18 Desember 2026 | Dokumentasikan konfigurasi otomatis, startup empat aplikasi dan verifikasi CI. |
