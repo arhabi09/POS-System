@@ -8,12 +8,12 @@ body {
   color: var(--pos-text-primary);
   font-size: 15px;
 }
-header,
-section {
+.account header,
+.account section {
   background: var(--pos-bg-surface);
   border-bottom: 1px solid var(--pos-border-default);
 }
-header strong {
+.account header strong {
   letter-spacing: -0.035em;
   font-size: 18px;
 }
@@ -32,28 +32,28 @@ header strong {
   border-left: 1px solid var(--pos-border-default);
   font-size: 14px;
 }
-p,
+.account p,
 .context {
   color: var(--pos-text-secondary);
 }
-[role='status'] svg {
+.account [role='status'] svg {
   color: var(--pos-status-success);
 }
-section {
+.account section {
   border: 1px solid var(--pos-border-default);
   border-radius: var(--pos-radius-lg);
   box-shadow: var(--pos-shadow-sm);
 }
-h2 {
+.account h2 {
   font-weight: 650;
   font-size: 17px;
   margin-bottom: 16px;
 }
-hr {
+.account hr {
   margin: 28px 0;
   color: var(--pos-border-default);
 }
-[role='radiogroup'] {
+.account [role='radiogroup'] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
@@ -61,7 +61,7 @@ hr {
 .languages [role='radiogroup'] {
   grid-template-columns: 1fr 1fr;
 }
-button[role='radio'] {
+.account button[role='radio'] {
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -71,14 +71,14 @@ button[role='radio'] {
   border: 1px solid var(--pos-border-strong);
   border-radius: var(--pos-radius-md);
 }
-button:hover {
+.account button:hover {
   border-color: var(--pos-action-primary);
 }
 button:focus-visible {
   outline: 3px solid var(--pos-focus-ring);
   outline-offset: 3px;
 }
-button[data-state='checked'] {
+.account button[data-state='checked'] {
   @apply text-primary;
   border-color: currentColor;
   box-shadow: 0 0 0 1px currentColor;

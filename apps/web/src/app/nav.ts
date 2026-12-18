@@ -1,0 +1,146 @@
+import {
+  BookOpen,
+  Boxes,
+  ChartColumn,
+  CreditCard,
+  House,
+  Landmark,
+  Package,
+  Receipt,
+  Settings,
+  ShieldCheck,
+  ShoppingCart,
+  TabletSmartphone,
+  UserCog,
+  Users,
+  UtensilsCrossed,
+  type LucideIcon,
+} from 'lucide-react';
+import type { Session } from '@pos/contracts';
+
+type Active = NonNullable<Session['active']>;
+export type NavItem = {
+  key: string;
+  path: string;
+  icon: LucideIcon;
+  label: [string, string];
+  /** Modul roadmap yang belum dibangun: menu tetap tampil, halamannya "segera hadir". */
+  module?: string;
+  /** Sub-menu (F&B) yang ditampilkan di bawah induknya saat Sidebar lebar. */
+  children?: [string, string][];
+  allowed?: (active: Active) => boolean;
+};
+
+const can = (code: string) => (a: Active) => a.is_owner || a.permissions.includes(code);
+
+/** Urutan menu Sidebar sesuai frame "Shell Components". */
+export const NAV: NavItem[] = [
+  { key: 'beranda', path: '/', icon: House, label: ['Beranda', 'Home'] },
+  {
+    key: 'penjualan',
+    path: '/penjualan',
+    icon: Receipt,
+    label: ['Penjualan', 'Sales'],
+    allowed: (a) => a.is_owner || a.permissions.includes('products.update'),
+  },
+  {
+    key: 'katalog',
+    path: '/katalog',
+    icon: Package,
+    label: ['Katalog', 'Catalog'],
+    allowed: can('products.read'),
+  },
+  {
+    key: 'persediaan',
+    path: '/persediaan',
+    icon: Boxes,
+    label: ['Persediaan', 'Inventory'],
+    allowed: can('inventory.read'),
+  },
+  {
+    key: 'pembelian',
+    path: '/pembelian',
+    icon: ShoppingCart,
+    label: ['Pembelian', 'Purchasing'],
+    module: '4',
+  },
+  {
+    key: 'fnb',
+    path: '/fnb',
+    icon: UtensilsCrossed,
+    label: ['F&B', 'F&B'],
+    module: '6',
+    children: [
+      ['Menu & Resep', 'Menu & Recipes'],
+      ['Produksi', 'Production'],
+      ['Meja', 'Tables'],
+    ],
+  },
+  {
+    key: 'pelanggan',
+    path: '/pelanggan',
+    icon: Users,
+    label: ['Pelanggan', 'Customers'],
+    module: '3',
+  },
+  { key: 'kas', path: '/kas', icon: Landmark, label: ['Kas & Bank', 'Cash & Bank'], module: '3' },
+  {
+    key: 'pembukuan',
+    path: '/pembukuan',
+    icon: BookOpen,
+    label: ['Pembukuan', 'Accounting'],
+    module: '5',
+  },
+  {
+    key: 'laporan',
+    path: '/laporan',
+    icon: ChartColumn,
+    label: ['Laporan', 'Reports'],
+    module: '7',
+  },
+  {
+    key: 'audit',
+    path: '/audit',
+    icon: ShieldCheck,
+    label: ['Aktivitas & Audit', 'Activity & Audit'],
+    module: '9',
+  },
+  {
+    key: 'perangkat',
+    path: '/perangkat',
+    icon: TabletSmartphone,
+    label: ['Perangkat & Sinkronisasi', 'Devices & Sync'],
+    allowed: (a) => a.is_owner || a.permissions.includes('products.update'),
+  },
+  {
+    key: 'staf',
+    path: '/staf',
+    icon: UserCog,
+    label: ['Staf & Akses', 'Staff & Access'],
+    allowed: can('staff.manage'),
+  },
+  { key: 'pengaturan', path: '/pengaturan', icon: Settings, label: ['Pengaturan', 'Settings'] },
+  {
+    key: 'langganan',
+    path: '/langganan',
+    icon: CreditCard,
+    label: ['Langganan', 'Subscription'],
+    module: '8',
+  },
+];
+
+/** Empat menu utama Bottom Nav ponsel; sisanya di sheet "Lainnya". */
+export const BOTTOM = ['beranda', 'penjualan', 'katalog', 'laporan'];
+
+export const visible = (active: Active | null | undefined) =>
+  NAV.filter((n) => !active || !n.allowed || n.allowed(active));
+
+/** Menu aktif: cocokkan awalan path terpanjang. */
+export function current(pathname: string) {
+  return (
+    [...NAV]
+      .sort((a, b) => b.path.length - a.path.length)
+      .find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path)))?.key ??
+    'beranda'
+  );
+}
