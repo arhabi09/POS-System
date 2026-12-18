@@ -367,7 +367,7 @@ export function InventoryScreen({ active, initial, tr, close, busy, error, api, 
         </button>
       </div>
       <fieldset disabled={busy}>
-        <h1>{tr('Inventori & gudang', 'Inventory & warehouse')}</h1>
+        <h1>{tr('Persediaan', 'Inventory')}</h1>
         {tab !== 'counts' && (
           <div className="cat-metrics">
             {[<Warehouse />, <Truck />, <TriangleAlert />].map((icon, i) => (

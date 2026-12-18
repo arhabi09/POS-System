@@ -12,6 +12,7 @@ import { toSession, useApp } from './session';
 import { Team } from './team';
 import { CheckoutSettings } from '../settings/Checkout';
 import '../account.css';
+import '../legacy.css';
 
 /** Judul halaman dashboard: 24/700 dengan subjudul. */
 export function PageTitle({

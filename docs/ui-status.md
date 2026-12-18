@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.7 · 18 Desember 2026
+Draft v0.8 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -26,10 +26,10 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Penjualan | Detail transaksi | 🟡 | ❌ | Data pesanan, baris, refund ada di backend |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
 | Penjualan | Verifikasi pembayaran, Piutang tempo | ❌ | ❌ | Modul 3 |
-| Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | PR #12, `apps/web/src/catalog` |
+| Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |
 | Katalog | Editor paket, Promosi | ❌ | ❌ | Paket modul 6, promo modul 3 |
 | F&B | Menu & resep, Order produksi, Produksi multi-hasil, Editor denah meja, Status meja, Analisis menu | ❌ | ❌ | Modul 6 |
-| Persediaan | Ringkasan stok, Kartu stok, Transfer internal, Penyesuaian stok | ✅ | ⚠️ | PR #13, `apps/web/src/inventory` |
+| Persediaan | Ringkasan stok, Kartu stok, Transfer internal, Penyesuaian stok | ✅ | ⚠️ | Di dalam shell dengan gaya desain; outlet mengikuti TopBar; tabel per frame belum dibangun ulang |
 | Persediaan | Opname 1–3 | 🟡 | ⚠️ | Hitung dan setujui ada; hitung buta belum menyembunyikan saldo |
 | Persediaan | Pusat konflik stok | 🟡 | ❌ | Antrean tinjau `stock_short` ada di layar Penjualan (PR #17) |
 | Pembelian | Semua 7 frame | ❌ | ❌ | Modul 4 |
@@ -112,3 +112,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.5 | 18 Desember 2026 | Kerangka dashboard web, Auth dan onboarding sesuai frame; menu modul berikutnya tampil sebagai segera hadir. |
 | 0.6 | 18 Desember 2026 | Beranda web sesuai frame dengan KPI dari data penjualan, stok dan perangkat. |
 | 0.7 | 18 Desember 2026 | Transaksi, shift, perangkat dan antrean tinjau web sesuai frame; pengaturan kasir pindah ke Pengaturan. |
+| 0.8 | 18 Desember 2026 | Katalog dan Persediaan memakai gaya desain di dalam shell. |
