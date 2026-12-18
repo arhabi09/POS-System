@@ -1,3 +1,4 @@
+import { catalogTests } from './catalog.mjs';
 // Hanya pada database terisolasi setelah migrasi dan seed.
 import assert from 'node:assert/strict';
 import { createPublicKey, generateKeyPairSync, sign, verify, randomUUID } from 'node:crypto';
@@ -93,6 +94,7 @@ try {
   await call('team/accept', { code }, joined, 403);
   assert.ok(!joined.active.permissions.includes('products.view_cost'));
   await call('team', undefined, joined, 403);
+  await catalogTests(call, active, joined, app, other.active.id);
   const change = {
     id: joined.active.mid,
     roles: ['Admin', 'Gudang'],
@@ -171,6 +173,21 @@ try {
   await unlock(signed, 401);
   await call('identity/cashier', undefined, session, 401);
   await call('identity/cashier', undefined, session, 200, deviceHeader);
+  const { data: scan } = await call(
+    'identity/cashier/catalog',
+    { query: '0000123', quantity: '10' },
+    session,
+    201,
+    deviceHeader,
+  );
+  assert.equal(scan[0].price, '18000');
+  await call(
+    'identity/cashier/catalog',
+    { query: '0000123', quantity: '1', outlet: other.active.outlets[0] },
+    session,
+    403,
+    deviceHeader,
+  );
   await call('team', undefined, session, 401);
   await call('identity/cashier', undefined, active, 401, deviceHeader);
   for (let n = 0; n < 5; n++) await unlock({ ...(await proof()), pin: '000000' }, 401);

@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.36 · 18 Desember 2026
+Aktif v0.37 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -68,6 +68,16 @@ Mulai ulang API setelah mengubah konfigurasi. Jika kunci berubah, cabut dan hubu
 6. Untuk mencabut perangkat, gunakan **Kelola terminal** dan login lagi. Pencabutan jarak jauh baru diketahui terminal offline saat tersambung. Jangan rollback migrasi terminal setelah kasir lokal dibuat karena skema lama mewajibkan akun global.
 
 `pnpm build` menghasilkan dashboard di `apps/web/dist` dan bundel JavaScript Android di `apps/mobile/dist`. Pembuatan APK lokal memakai `pnpm android`. Lihat [TDD web](docs/technical/11-web.md), [TDD mobile](docs/technical/12-mobile.md) dan [sistem desain](docs/technical/13-design-system.md).
+
+### Mencoba katalog
+
+Setelah memperbarui kode, jalankan `pnpm install --frozen-lockfile`, `pnpm db:migrate` dan `pnpm db:seed` lalu mulai ulang aplikasi. Bangun ulang Android dengan `pnpm android` karena pemindai memerlukan modul kamera native.
+
+1. Di dashboard, pilih **Katalog produk**. Buat satuan PCS dan DUS di **Satuan**. Tambahkan kategori dan induknya bila perlu.
+2. Pilih **Tambah produk**. Isi nama dan harga jual per PCS. Kosongkan SKU dan barcode internal agar dibuat otomatis. Untuk enam varian, isi kombinasi `Merah, Biru; S, M, L`. Setiap varian dapat memakai harga, satuan dan barcode sendiri.
+3. Masukkan harga Rp20.000 sebagai `20000`. Tambahkan harga grosir `18000` untuk 10 PCS dan satuan DUS berisi 12 PCS dengan harga terpisah. Simpan. Buka baris produk untuk mencetak label Code 128 atau mengubah data. Pemilik bisa memeriksa riwayat harga.
+4. Di **Cek harga**, coba 9 dan 10 PCS. Hasil per PCS harus berubah dari Rp20.000 menjadi Rp18.000. Di Android, masuk online dengan PIN kasir. Ketik nama, kategori, SKU atau barcode lalu pilih **Cari**, atau pilih **Pindai** dan izinkan kamera. Harga dan isi mengikuti satuan yang dipindai.
+5. Tab **Excel** mengekspor berkas XLSX yang juga bisa dijadikan template impor produk baru. Simpan barcode sebagai teks. Periksa pratinjau sebelum konfirmasi. Rincian ada di [domain katalog](docs/database/04-catalog.md#implementasi-awal).
 
 ## Dokumen
 
@@ -189,3 +199,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.34 | 18 Desember 2026 | Dokumentasikan konfigurasi otomatis, startup empat aplikasi dan verifikasi CI. |
 | 0.35 | 18 Desember 2026 | Tambahkan langkah verifikasi email, pembuatan usaha dan pengelolaan tim. |
 | 0.36 | 18 Desember 2026 | Jelaskan setup terminal, kasir lokal dan uji PIN offline. |
+| 0.37 | 18 Desember 2026 | Tambahkan panduan katalog, harga jual, Excel dan pemindaian Android. |

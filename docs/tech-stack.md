@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.18 · 18 Desember 2026
+Draft v0.19 · 18 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -14,6 +14,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Bahasa | TypeScript 6.0 strict | Web, mobile dan backend. Versi 7 belum didukung typescript-eslint dan Nest CLI. |
 | Dashboard | React 19.3 + Vite 8 | Administrasi, inventori dan laporan |
 | Kasir | React Native 0.88.2 + Expo SDK 58 | Transaksi Android dan integrasi perangkat kasir |
+| Katalog | JsBarcode 3, read-excel-file 9, write-excel-file 4, expo-camera 58 | Cetak Code 128 dan pertukaran XLSX di browser, pemindaian di Android |
 | Build paket bersama | tsup | Menghasilkan ESM, CommonJS dan deklarasi tipe agar paket dapat dipakai NestJS, Vite dan Metro |
 | Kontrak | Zod 4 | Validasi runtime dan tipe lintas aplikasi |
 | Worker | NestJS 12 standalone + pg-boss 12 | Proses terpisah dengan pekerjaan persisten di schema `jobs` |
@@ -77,3 +78,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.16 | 18 Desember 2026 | Catat versi React, Vite, Tailwind, React Native dan Expo pada fondasi klien. |
 | 0.17 | 18 Desember 2026 | Catat kebutuhan runtime, JWT, cookie dan email dashboard. |
 | 0.18 | 18 Desember 2026 | Catat modul native untuk kunci perangkat dan PIN kasir. |
+| 0.19 | 18 Desember 2026 | Catat pustaka label, Excel dan kamera kasir. |

@@ -1,3 +1,4 @@
+import { offers } from './catalog.js';
 import {
   Body,
   Controller,
@@ -268,8 +269,21 @@ export class Terminals {
       return { ok: true };
     });
   }
+  @Post('cashier/catalog')
+  async catalog(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.withCashier(req, (db, profile, oid) => {
+      if (!profile.permissions.includes('products.read')) throw new ForbiddenException();
+      return offers(db, body, [oid], oid);
+    });
+  }
   @Get('cashier')
   async status(@Req() req: FastifyRequest) {
+    return this.withCashier(req, (_, profile) => Promise.resolve(profile));
+  }
+  private async withCashier<T>(
+    req: FastifyRequest,
+    work: (db: EntityManager, p: Awaited<ReturnType<typeof cashier>>, oid: string) => Promise<T>,
+  ) {
     const { tid, did, oid, sid, mid } = await this.sessions.security.verifyCashier(req);
     return this.sessions.transaction(async (db) => {
       await selectTenant(db, tid);
@@ -278,7 +292,7 @@ export class Terminals {
         [sid, did, oid, mid],
       );
       if (!session) throw new UnauthorizedException();
-      return cashier(db, mid, oid);
+      return work(db, await cashier(db, mid, oid), oid);
     });
   }
 }

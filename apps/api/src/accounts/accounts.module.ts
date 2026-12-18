@@ -1,3 +1,4 @@
+import { CatalogController } from './catalog.js';
 import { Terminals } from './terminals.js';
 import {
   Body,
@@ -192,7 +193,7 @@ export class AccountsModule {
     };
     return {
       module: AccountsModule,
-      controllers: [AccountsController, Terminals],
+      controllers: [AccountsController, Terminals, CatalogController],
       providers: [
         { provide: MAIL, useValue: send ?? deliver },
         {

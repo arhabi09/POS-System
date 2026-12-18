@@ -1,6 +1,9 @@
+import { catalogSchema, type Catalog } from '@pos/contracts';
+import { CatalogScreen } from './catalog/catalog';
 import { useState, useEffect, type SubmitEvent } from 'react';
 import {
   Store,
+  Package,
   Settings2,
   ArrowRight,
   LogOut,
@@ -78,6 +81,7 @@ function Shop() {
 export function Account() {
   const [{ theme, locale }] = useState(preferences);
   const tr = (id: string, en: string) => (locale === 'id' ? id : en);
+  const [catalog, setCatalog] = useState<Catalog>();
   const [session, setSession] = useState<Session>();
   const [page, setPage] = useState<Page>('login');
   const [email, setEmail] = useState('');
@@ -102,6 +106,7 @@ export function Account() {
     };
   }, [theme, locale]);
   function open(next: Page) {
+    setCatalog(undefined);
     setError('');
     setNotice('');
     setPage(next);
@@ -240,30 +245,53 @@ export function Account() {
       setNotice(tr('Undangan dikirim. Berlaku 72 jam.', 'Invitation sent. Valid for 72 hours.'));
     });
   };
+  const header = (
+    <header>
+      <div className="bar">
+        <Brand />
+        <div className="flex items-center gap-5">
+          <a href="/preferences" aria-label={tr('Preferensi', 'Preferences')}>
+            <Settings2 size={21} />
+          </a>
+          {session && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                signOut();
+              }}
+            >
+              <LogOut size={17} />
+              {tr('Keluar', 'Sign out')}
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+  if (catalog && active)
+    return (
+      <div className="account">
+        <ThemeStyles />
+        {header}
+        <CatalogScreen
+          key={active.id}
+          initial={catalog}
+          active={active}
+          tr={tr}
+          close={() => {
+            open('home');
+          }}
+          busy={busy}
+          error={error}
+          api={api}
+          run={run}
+        />
+      </div>
+    );
   return (
     <div className="account">
       <ThemeStyles />
-      <header>
-        <div className="bar">
-          <Brand />
-          <div className="flex items-center gap-5">
-            <a href="/preferences" aria-label={tr('Preferensi', 'Preferences')}>
-              <Settings2 size={21} />
-            </a>
-            {session && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  signOut();
-                }}
-              >
-                <LogOut size={17} />
-                {tr('Keluar', 'Sign out')}
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      {header}
       <main className={session ? 'workspace' : 'entry'}>
         {!session && (
           <aside>
@@ -493,6 +521,19 @@ export function Account() {
                         : active.roles.join(', ') || '—'}
                   </b>
                 </div>
+                {active.permissions.includes('products.read') && (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      run(async () => {
+                        setCatalog(catalogSchema.parse(await api('catalog')));
+                      });
+                    }}
+                  >
+                    <Package size={18} />
+                    {tr('Katalog produk', 'Product catalog')}
+                  </button>
+                )}
                 {active.permissions.includes('staff.manage') && (
                   <button
                     className="primary"

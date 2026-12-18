@@ -12,6 +12,7 @@
     },
     "plugins": [
       "expo-router",
+      ["expo-camera", { "recordAudioAndroid": false, "barcodeScannerEnabled": true }],
       [
         "expo-build-properties",
         {

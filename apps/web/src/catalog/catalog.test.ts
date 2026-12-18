@@ -1,0 +1,66 @@
+import { expect, it } from 'vitest';
+import { type Catalog, packSchema } from '@pos/contracts';
+import { blankProduct, combinations, variantsFrom } from './model';
+import { preview, rows } from './sheet';
+
+const id = '019b475d-6311-7226-94a1-78a7c6e843b2';
+const catalog: Catalog = {
+  products: [],
+  limit: 500,
+  categories: [],
+  units: [{ id, name: 'Piece', code: 'PCS' }],
+};
+function fixture() {
+  const p = blankProduct(id);
+  p.name = 'Kopi';
+  const v = p.variants[0];
+  if (!v) throw new Error('Varian default hilang');
+  const u = v.units[0];
+  if (!u) throw new Error('Satuan dasar hilang');
+  v.sku = 'KOPI';
+  Object.assign(u, { price: '12000', internal: 'P001', supplier: ['000123', '000321'] });
+  return { p, v, u };
+}
+it('menghasilkan enam kombinasi tanpa menggandakan barcode dan SKU', () => {
+  const { v } = fixture();
+  const variants = variantsFrom(combinations('Merah, Biru; S, M, L'), v);
+  expect(variants).toHaveLength(6);
+  expect(variants[5]).toMatchObject({
+    name: 'Biru / L',
+    sku: '',
+    units: [{ price: '12000', supplier: [], internal: '' }],
+  });
+});
+it('menolak aturan harga yang ambigu tetapi membolehkan periode terpisah', () => {
+  const { u } = fixture();
+  const rule = {
+    price: '10000',
+    min: '10',
+    group: 'all',
+    outlet: null,
+    start: null,
+    end: '2026-12-18',
+  };
+  const test = (start: string) =>
+    packSchema.safeParse({ ...u, rules: [rule, { ...rule, min: '10.0000', start, end: null }] })
+      .success;
+  expect(test('2026-12-18')).toBe(false);
+  expect(test('2026-12-19')).toBe(true);
+});
+it('mempertahankan barcode teks, menandai duplikat dan kuota sebelum konfirmasi', () => {
+  const { p } = fixture();
+  const full = { ...catalog, products: [p], limit: 1 };
+  const sheet = rows(full);
+  expect(preview(catalog, sheet)).toEqual({ products: [p], errors: [] });
+  expect(preview(full, sheet).errors).toEqual(
+    expect.arrayContaining([
+      '2 · SKU duplikat',
+      '2 · Barcode duplikat 000123',
+      'Kuota produk terlampaui.',
+    ]),
+  );
+  const invalid: unknown[][] = sheet;
+  if (!invalid[1]) throw new Error('Baris kosong');
+  invalid[1][10] = 123;
+  expect(preview(catalog, invalid).errors).toContain('2 · Barcode harus berupa teks');
+});

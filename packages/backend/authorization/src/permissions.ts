@@ -22,7 +22,7 @@ const stock = [
   'suppliers.read',
 ];
 export const rolePermissions = {
-  Admin: [...clerk, ...stock, 'products.create', 'sales.void', 'sales.refund'],
+  Admin: [...clerk, ...stock, 'products.create', 'products.update', 'sales.void', 'sales.refund'],
   Kasir: clerk,
   Gudang: stock,
   Akuntan: [
