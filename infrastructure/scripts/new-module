@@ -1,0 +1,109 @@
+#!/usr/bin/env node
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const [name, invariant] = process.argv.slice(2);
+if (!/^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*$/.test(name ?? '') || !invariant?.trim()) {
+  throw new Error('Gunakan pnpm new-module <nama-kebab-case> "<invariant>"');
+}
+const read = (path) => readFileSync(join(root, path), 'utf8');
+const tdd = 'docs/technical/02-backend-architecture.md';
+const row = read(tdd)
+  .split('\n')
+  .find((line) => line.startsWith('| `' + name + '` |'));
+if (!row) throw new Error('Daftarkan modul di TDD 02 terlebih dahulu.');
+const [, , owner, refs] = row.split('|').map((value) => value.trim());
+const links = refs.replaceAll('](../database/', '](../../../docs/database/');
+const moduleName =
+  name
+    .split('-')
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('') + 'Module';
+const pkg = '@pos/backend-' + name;
+const template = 'packages/backend/shared-kernel/';
+const { scripts, dependencies, devDependencies } = JSON.parse(read(template + 'package.json'));
+const dir = join(root, 'packages/backend', name);
+const write = (file, content) => writeFileSync(join(dir, file), content, { flag: 'wx' });
+const json = (file, data) => write(file, JSON.stringify(data, null, 2) + '\n');
+const date = new Intl.DateTimeFormat('id-ID', {
+  dateStyle: 'long',
+  timeZone: 'Asia/Jakarta',
+}).format(new Date());
+
+// mkdir tanpa recursive menolak modul yang sudah ada sebelum ada berkas yang ditulis.
+mkdirSync(dir);
+for (const layer of ['domain', 'application', 'infrastructure', 'presentation']) {
+  mkdirSync(join(dir, 'src', layer), { recursive: true });
+  write('src/' + layer + '/.gitkeep', '');
+}
+json('package.json', {
+  name: pkg,
+  version: '0.0.0',
+  private: true,
+  type: 'module',
+  description: owner,
+  main: './dist/index.js',
+  types: './dist/index.d.ts',
+  exports: { '.': { types: './dist/index.d.ts', default: './dist/index.js' } },
+  files: ['dist'],
+  scripts,
+  dependencies: Object.fromEntries(
+    ['@nestjs/common', 'reflect-metadata', 'rxjs'].map((key) => [key, dependencies[key]]),
+  ),
+  devDependencies: Object.fromEntries(
+    Object.entries(devDependencies).filter(([key]) => key !== '@pos/validators'),
+  ),
+});
+for (const file of ['eslint.config.js', 'tsconfig.json', 'tsconfig.build.json', 'vitest.config.ts'])
+  write(file, read(template + file));
+write('src/index.ts', `export { ${moduleName} } from './${name}.module.js';\n`);
+write(
+  'src/' + name + '.module.ts',
+  `import { Module } from '@nestjs/common';
+
+@Module({ providers: [] })
+export class ${moduleName} {}
+`,
+);
+write(
+  'src/' + name + '.module.test.ts',
+  `import { MODULE_METADATA } from '@nestjs/common/constants.js';
+import { expect, it } from 'vitest';
+
+import { ${moduleName} } from './index.js';
+
+it('mengekspor modul NestJS melalui API publik', () => {
+  expect(Reflect.hasMetadata(MODULE_METADATA.PROVIDERS, ${moduleName})).toBe(true);
+});
+`,
+);
+write(
+  'AGENTS.md',
+  `# Pedoman modul ${name}
+
+Draft v0.1 · ${date}
+
+## Tanggung jawab
+
+${owner}. Acuan [TDD 02](../../../${tdd}#modul-backend)${links === '—' ? '' : ' dan domain ' + links}.
+
+**Invariant** — ${invariant}
+
+## Batas modul
+
+- Ekspor publik \`${moduleName}\` melalui \`${pkg}\`. Belum ada facade atau event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Gunakan primitive publik \`@pos/backend-shared-kernel\`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../${tdd}#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
+- Jalankan \`pnpm --filter ${pkg} test\` dan \`pnpm test:architecture\` dari root.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | ${date} | Tetapkan tanggung jawab dan batas modul. |
+`,
+);
+process.stdout.write(
+  'Tambahkan pedoman ke indeks README dan daftarkan modul di aplikasi yang memakainya.\n',
+);

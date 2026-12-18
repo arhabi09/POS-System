@@ -40,6 +40,27 @@
     "rxjs": "^7.8.2",
     "zod": "^4.6.7",
     "pg-boss": "^12.0.0",
-    "typeorm": "^1.1.4"
+    "typeorm": "^1.1.4",
+    "@pos/backend-core": "workspace:*",
+    "@pos/backend-identity": "workspace:*",
+    "@pos/backend-authorization": "workspace:*",
+    "@pos/backend-subscription": "workspace:*",
+    "@pos/backend-catalog": "workspace:*",
+    "@pos/backend-pricing": "workspace:*",
+    "@pos/backend-inventory": "workspace:*",
+    "@pos/backend-purchasing": "workspace:*",
+    "@pos/backend-sales": "workspace:*",
+    "@pos/backend-fnb": "workspace:*",
+    "@pos/backend-production": "workspace:*",
+    "@pos/backend-payment": "workspace:*",
+    "@pos/backend-cash-management": "workspace:*",
+    "@pos/backend-accounting": "workspace:*",
+    "@pos/backend-fixed-assets": "workspace:*",
+    "@pos/backend-customer": "workspace:*",
+    "@pos/backend-audit": "workspace:*",
+    "@pos/backend-sync": "workspace:*",
+    "@pos/backend-reporting": "workspace:*",
+    "@pos/backend-notification": "workspace:*",
+    "@pos/backend-file-storage": "workspace:*"
   }
 }

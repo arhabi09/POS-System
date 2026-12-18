@@ -12,7 +12,7 @@
     "dev:web": "turbo run dev --filter=@pos/web",
     "dev:mobile": "turbo run dev --filter=@pos/mobile",
     "build": "turbo run build",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint && pnpm test:architecture",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "format": "prettier --write .",
@@ -24,18 +24,22 @@
     "db:migrate": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker db migrate",
     "db:rollback": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker db rollback",
     "db:seed": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker db seed",
-    "prepare": "husky"
+    "prepare": "husky",
+    "new-module": "node infrastructure/scripts/new-module",
+    "test:architecture": "node --test infrastructure/scripts/architecture.test.mjs && depcruise -c .dependency-cruiser.mjs apps/*/src packages/*/src packages/backend/*/src"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@pos/eslint-config": "workspace:*",
     "@pos/prettier-config": "workspace:*",
+    "dependency-cruiser": "18.9.1",
     "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
-    "turbo": "^2.11.16"
+    "turbo": "^2.11.16",
+    "typescript": "~6.0.3"
   },
   "type": "module",
   "lint-staged": {

@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "paths": {
+      "@pos/backend-shared-kernel/database": ["./packages/backend/shared-kernel/src/database.ts"],
+      "@pos/backend-*": ["./packages/backend/*/src/index.ts"],
+      "@pos/*": ["./packages/*/src/index.ts"]
+    }
+  }
+}

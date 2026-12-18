@@ -1,0 +1,21 @@
+# Pedoman modul accounting
+
+Draft v0.1 · 18 Desember 2026
+
+## Tanggung jawab
+
+Daftar akun, jurnal, buku besar dan penutupan periode. Acuan [TDD 02](../../../docs/technical/02-backend-architecture.md#modul-backend) dan domain [10](../../../docs/database/10-accounting.md).
+
+**Invariant** — Pastikan debit sama dengan kredit sebelum commit dan tolak posting pada periode terkunci.
+
+## Batas modul
+
+- Ekspor publik `AccountingModule` melalui `@pos/backend-accounting`. Belum ada facade atau event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
+- Jalankan `pnpm --filter @pos/backend-accounting test` dan `pnpm test:architecture` dari root.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |

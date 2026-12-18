@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.31 · 18 Desember 2026
+Aktif v0.32 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -98,6 +98,33 @@ Migrasi membaca `MIGRATOR_DATABASE_URL` dari lingkungan atau `apps/worker/.env`.
 
 Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) sebelum membuat atau memperbarui dokumen.
 
+## Pedoman modul backend
+
+Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru, daftarkan kepemilikan data di [TDD 02](docs/technical/02-backend-architecture.md#modul-backend), lalu jalankan `pnpm new-module <nama> "<invariant>"`. Tinjau pedoman hasil generator, tautkan di sini, tambahkan dependensi workspace dan daftarkan modul di `backend-modules.ts` pada aplikasi terkait. Jalankan `pnpm install` untuk memperbarui lockfile.
+
+- [shared-kernel](packages/backend/shared-kernel/AGENTS.md)
+- [core](packages/backend/core/AGENTS.md)
+- [identity](packages/backend/identity/AGENTS.md)
+- [authorization](packages/backend/authorization/AGENTS.md)
+- [subscription](packages/backend/subscription/AGENTS.md)
+- [catalog](packages/backend/catalog/AGENTS.md)
+- [pricing](packages/backend/pricing/AGENTS.md)
+- [inventory](packages/backend/inventory/AGENTS.md)
+- [purchasing](packages/backend/purchasing/AGENTS.md)
+- [sales](packages/backend/sales/AGENTS.md)
+- [fnb](packages/backend/fnb/AGENTS.md)
+- [production](packages/backend/production/AGENTS.md)
+- [payment](packages/backend/payment/AGENTS.md)
+- [cash-management](packages/backend/cash-management/AGENTS.md)
+- [accounting](packages/backend/accounting/AGENTS.md)
+- [fixed-assets](packages/backend/fixed-assets/AGENTS.md)
+- [customer](packages/backend/customer/AGENTS.md)
+- [audit](packages/backend/audit/AGENTS.md)
+- [sync](packages/backend/sync/AGENTS.md)
+- [reporting](packages/backend/reporting/AGENTS.md)
+- [notification](packages/backend/notification/AGENTS.md)
+- [file-storage](packages/backend/file-storage/AGENTS.md)
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -133,3 +160,4 @@ Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) s
 | 0.29 | 17 Desember 2026 | Tautkan rencana basecode langkah 2. |
 | 0.30 | 17 Desember 2026 | Tambahkan cara menjalankan API dan worker serta tautkan rencana basecode langkah 3a. |
 | 0.31 | 18 Desember 2026 | Dokumentasikan migrasi fondasi, seed dan rollback lokal. |
+| 0.32 | 18 Desember 2026 | Indeks pedoman 22 modul backend, generator dan uji arsitektur. |
