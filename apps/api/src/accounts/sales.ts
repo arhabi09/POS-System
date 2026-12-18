@@ -20,6 +20,8 @@ import { selectTenant } from '@pos/backend-core';
 import { canonicalJson } from '@pos/business-logic';
 import {
   approveRequest,
+  deviceStatus,
+  reviewInput,
   pushRequest,
   refundRequest,
   salesSettingsInput,
@@ -36,6 +38,9 @@ import {
   closeShift,
   completeSale,
   createApproval,
+  devices,
+  markReviewed,
+  reviewQueue,
   forceCloseShift,
   handoverShift,
   receiptLookup,
@@ -292,6 +297,32 @@ export class SalesController {
     });
   }
 
+  @Post('sync/status')
+  async status(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(deviceStatus, body);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      await db.query(
+        `INSERT INTO sync.device_status(tenant_id,device_id,membership_id,pending,failed,last_sync,device_time,app_version)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(tenant_id,device_id) DO UPDATE SET membership_id=excluded.membership_id,
+ pending=excluded.pending,failed=excluded.failed,last_sync=excluded.last_sync,device_time=excluded.device_time,
+ app_version=excluded.app_version,reported_at=clock_timestamp()`,
+        [
+          ctx.tid,
+          v.did,
+          ctx.mid,
+          input.pending,
+          input.failed,
+          input.lastSync,
+          input.deviceTime,
+          input.appVersion,
+        ],
+      );
+      return { ok: true };
+    });
+  }
+
   @Post('sync/push')
   async push(@Req() req: FastifyRequest, @Body() body: unknown) {
     const v = await this.sessions.security.verifyCashier(req);
@@ -325,7 +356,16 @@ export class SalesController {
             'SELECT payload_hash FROM sync.idempotency_keys WHERE event_id=$1',
             [e.eventId],
           );
-          if (seen) return seen.payload_hash === hash ? 'duplicate' : 'conflict';
+          if (seen && seen.payload_hash === hash) return 'duplicate';
+          if (seen) {
+            // Bukti konflik disimpan sekali per isi berbeda, tanpa menimpa event pertama.
+            await db.query(
+              `INSERT INTO sync.conflicts(tenant_id,event_id,device_id,type,payload_hash,payload)
+ VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+              [ctx.tid, e.eventId, v.did, e.type, hash, JSON.stringify(e.payload)],
+            );
+            return 'conflict';
+          }
           const shift = shiftOf(e);
           if (e.type !== 'shift.opened' && shift && !(await shiftExists(db, shift))) return 'retry';
           if (e.dependsOn.length) {
@@ -378,6 +418,43 @@ export class SalesController {
       if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
         throw new ForbiddenException();
       return salesDay(actor.db, oid, day);
+    });
+  }
+
+  @Get('sales/:outlet/devices')
+  devices(@Req() req: FastifyRequest, @Param('outlet') outlet: string) {
+    const oid = parse(z.uuid(), outlet);
+    return this.sessions.authenticated(req, (actor) => {
+      const a = actor.context.active;
+      if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
+        throw new ForbiddenException();
+      return devices(actor.db, oid);
+    });
+  }
+
+  @Get('sales/:outlet/review')
+  review(@Req() req: FastifyRequest, @Param('outlet') outlet: string) {
+    const oid = parse(z.uuid(), outlet);
+    return this.sessions.authenticated(req, (actor) => {
+      const a = actor.context.active;
+      if (
+        !a?.outlets.includes(oid) ||
+        !(a.is_owner || a.permissions.includes('sales.void.approve'))
+      )
+        throw new ForbiddenException();
+      return reviewQueue(actor.db, oid);
+    });
+  }
+
+  @Post('sales/reviews')
+  reviewed(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const input = parse(reviewInput, body);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      if (!a || !(a.is_owner || a.permissions.includes('sales.void.approve')))
+        throw new ForbiddenException();
+      await markReviewed(actor.db, a.id, a.mid, input);
+      return { ok: true };
     });
   }
 

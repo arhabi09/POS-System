@@ -233,11 +233,21 @@ export async function completeSale(
       quantity: String(Number(factor) * Number(l.quantity)),
     });
   }
+  // Persetujuan stok minus hanya dicatat bila sah untuk pesanan ini.
+  let stockApproval: string | null = null;
+  if (p.stockApproval)
+    try {
+      await useApproval(db, ctx, p.stockApproval, 'stock', p.id);
+      stockApproval = p.stockApproval;
+    } catch (err) {
+      if (!(err instanceof DomainError)) throw err;
+      flags.add('price_review');
+    }
   const short = await hooks.stock(stockLines, p.receipt, date);
   if (short.length) flags.add('stock_short');
   await db.query(
-    `INSERT INTO sales.orders(tenant_id,id,shift_id,outlet_id,receipt,cashier,business_date,occurred_at,subtotal,line_discount,order_discount,service,tax,total,flags,payload)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    `INSERT INTO sales.orders(tenant_id,id,shift_id,outlet_id,receipt,cashier,business_date,occurred_at,subtotal,line_discount,order_discount,service,tax,total,flags,payload,stock_approval)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
     [
       ctx.tid,
       p.id,
@@ -255,6 +265,7 @@ export async function completeSale(
       totals.total,
       [...flags].sort(),
       JSON.stringify(p),
+      stockApproval,
     ],
   );
   for (const [i, l] of p.lines.entries()) {
