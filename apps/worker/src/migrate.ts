@@ -1,0 +1,56 @@
+import { Foundation1797557400000 } from '@pos/backend-shared-kernel/database';
+import { DataSource } from 'typeorm';
+import { installJobsSchema } from './jobs/install-schema.js';
+
+export async function checkIsolation(db: DataSource): Promise<void> {
+  const missing = await db.query<{ name: string }[]>(`
+   SELECT c.oid::regclass::text AS name FROM pg_class c
+   JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='tenant_id' AND NOT a.attisdropped
+   WHERE c.relkind IN ('r','p') AND NOT (
+     c.relrowsecurity AND c.relforcerowsecurity AND EXISTS (
+       SELECT FROM pg_policy p WHERE p.polrelid=c.oid AND p.polname='tenant_isolation'
+       AND p.polcmd='*' AND p.polqual IS NOT NULL AND p.polwithcheck IS NOT NULL
+     )
+   )`);
+  if (missing.length)
+    throw new Error('RLS belum lengkap: ' + missing.map((row) => row.name).join(', '));
+}
+
+export async function migrate(
+  url: string,
+  action: string,
+  environment: string | undefined,
+): Promise<void> {
+  if (action === 'rollback' && environment !== 'development' && environment !== 'test')
+    throw new Error('Rollback hanya untuk development atau test.');
+  const db = new DataSource({
+    type: 'postgres',
+    url,
+    schema: 'shared_kernel',
+    synchronize: false,
+    migrations: [Foundation1797557400000],
+  });
+  await db.initialize();
+  try {
+    const [role] = await db.query<{ ok: boolean }[]>("SELECT current_user='pos_migrator' AS ok");
+    if (!role?.ok) throw new Error('Gunakan pos_migrator.');
+    if (action === 'rollback') {
+      await db.undoLastMigration();
+      return;
+    }
+    if (action === 'migrate') {
+      // TypeORM membutuhkan schema riwayat sebelum migrasi pertama.
+      await db.query('CREATE SCHEMA IF NOT EXISTS shared_kernel');
+      await db.runMigrations();
+      await checkIsolation(db);
+      await installJobsSchema(url);
+      return;
+    }
+    if (action !== 'seed') throw new Error('Perintah database tidak dikenal.');
+    if (await db.showMigrations()) throw new Error('Jalankan db:migrate terlebih dahulu.');
+    // Belum ada tabel domain pada fase basecode.
+    process.stdout.write('Belum ada seed sistem untuk tahap ini.\n');
+  } finally {
+    await db.destroy();
+  }
+}

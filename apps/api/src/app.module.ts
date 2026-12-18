@@ -1,3 +1,4 @@
+import { DatabaseModule } from '@pos/backend-shared-kernel/database';
 import { Module, type DynamicModule, type ModuleMetadata } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import type { DestinationStream } from 'pino';
@@ -20,6 +21,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [
+        DatabaseModule.register(options.env.DATABASE_URL),
         LoggerModule.forRoot(buildLoggerParams(options.env, options.logStream)),
         HttpModule,
         ...(options.extraImports ?? []),

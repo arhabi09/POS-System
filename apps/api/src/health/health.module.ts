@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 import type { DataSource } from 'typeorm';
 
 import type { ApiEnv } from '../config/env.js';
-import { DATA_SOURCE, DatabaseModule, ensureConnected } from '../infrastructure/database.module.js';
+import { DATA_SOURCE, ensureConnected } from '@pos/backend-shared-kernel/database';
 import { REDIS, RedisModule } from '../infrastructure/redis.module.js';
 import { HEALTH_CHECKS, HEALTH_VERSION, type HealthChecks } from './checks.js';
 import { HealthController } from './health.controller.js';
@@ -11,10 +11,10 @@ import { HealthService } from './health.service.js';
 
 @Module({})
 export class HealthModule {
-  static register(env: Pick<ApiEnv, 'DATABASE_URL' | 'REDIS_URL' | 'APP_VERSION'>): DynamicModule {
+  static register(env: Pick<ApiEnv, 'REDIS_URL' | 'APP_VERSION'>): DynamicModule {
     return {
       module: HealthModule,
-      imports: [DatabaseModule.register(env.DATABASE_URL), RedisModule.register(env.REDIS_URL)],
+      imports: [RedisModule.register(env.REDIS_URL)],
       controllers: [HealthController],
       providers: [
         HealthService,

@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.30 · 17 Desember 2026
+Aktif v0.31 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -32,11 +32,14 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 cp apps/api/.env.example apps/api/.env
 cp apps/worker/.env.example apps/worker/.env
 pnpm infra:up
-pnpm db:migrate         # memasang schema pg-boss `jobs` sebagai pos_migrator
+pnpm db:migrate         # memasang schema modul dan jobs sebagai pos_migrator
+pnpm db:seed            # memeriksa migrasi, belum ada data domain
 pnpm dev:api            # terminal 1
 pnpm dev:worker         # terminal 2
 curl localhost:3000/v1/health
 ```
+
+Migrasi membaca `MIGRATOR_DATABASE_URL` dari lingkungan atau `apps/worker/.env`. Sesuaikan dengan port dan kata sandi PostgreSQL lokal. Untuk membatalkan migrasi TypeORM terakhir di development atau test, jalankan `pnpm db:rollback`. Riwayat migrasi dan antrean pg-boss tetap tersimpan. Lihat [TDD 03](docs/technical/03-database.md#migrasi).
 
 `pnpm turbo run test:integration` menjalankan uji integrasi dengan Testcontainers dan membutuhkan Docker.
 
@@ -129,3 +132,4 @@ Setiap dokumen memiliki versi sendiri. Lihat [aturan versi dokumen](AGENTS.md) s
 | 0.28 | 17 Desember 2026 | Tambahkan cara menjalankan secara lokal serta tautan rancangan dan rencana basecode. |
 | 0.29 | 17 Desember 2026 | Tautkan rencana basecode langkah 2. |
 | 0.30 | 17 Desember 2026 | Tambahkan cara menjalankan API dan worker serta tautkan rencana basecode langkah 3a. |
+| 0.31 | 18 Desember 2026 | Dokumentasikan migrasi fondasi, seed dan rollback lokal. |
