@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.5 · 18 Desember 2026
+Draft v0.6 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -20,7 +20,8 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ⚠️ | Langkah tampil sebagai segera hadir dan bisa dilewati; modul 5 |
 | Web Dashboard | Onboarding 6 Impor produk | ✅ | ✅ | Mengarah ke impor Excel di Katalog |
 | Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
-| Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Executive Dashboard, Pusat notifikasi, Sheet Lainnya | 🟡 | ⚠️ | Beranda hanya berisi info akun dan tombol modul; KPI dan notifikasi belum ada |
+| Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba, gross margin, piutang, utang dan produk terlaris segera hadir |
+| Web Dashboard | Executive Dashboard, Pusat notifikasi | ❌ | ❌ | Modul 7 |
 | Penjualan | Daftar transaksi | ✅ | ⚠️ | Layar Penjualan per tanggal (PR #14), `apps/web/src/sales/screen.tsx` |
 | Penjualan | Detail transaksi | 🟡 | ❌ | Data pesanan, baris, refund ada di backend |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
@@ -109,3 +110,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.3 | 18 Desember 2026 | Layar Jual, sheet keranjang, persetujuan supervisor, bayar tunai dan berhasil ponsel sesuai frame. |
 | 0.4 | 18 Desember 2026 | Riwayat, refund, stok dan pusat sinkron ponsel sesuai frame. |
 | 0.5 | 18 Desember 2026 | Kerangka dashboard web, Auth dan onboarding sesuai frame; menu modul berikutnya tampil sebagai segera hadir. |
+| 0.6 | 18 Desember 2026 | Beranda web sesuai frame dengan KPI dari data penjualan, stok dan perangkat. |
