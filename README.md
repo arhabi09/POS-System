@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.34 · 18 Desember 2026
+Aktif v0.35 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -8,7 +8,7 @@ Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
 Prasyarat:
 
-- Node.js 24. Jalankan `nvm use` untuk memakai versi dari `.nvmrc`.
+- Node.js 24.7 atau lebih baru dalam seri 24. Jalankan `nvm use` untuk memakai versi dari `.nvmrc`.
 - pnpm 12 melalui corepack: `corepack enable`.
 - Docker Desktop atau runtime Docker lain dengan Docker Compose.
 
@@ -16,7 +16,7 @@ Prasyarat:
 pnpm install --frozen-lockfile
 pnpm infra:up           # PostgreSQL 18, Redis, SeaweedFS (S3) dan Mailpit
 pnpm db:migrate         # memasang schema modul dan jobs sebagai pos_migrator
-pnpm db:seed            # memeriksa migrasi, belum ada data domain
+pnpm db:seed            # menyelaraskan katalog izin
 pnpm dev                # API, worker, Vite dan Metro
 ```
 
@@ -41,7 +41,14 @@ Jalankan `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm 
 
 ### Dashboard web dan kasir Android
 
-Setelah `pnpm install`, jalankan `pnpm dev:web` dan buka alamat yang dicetak Vite. Halaman awal menyediakan pengaturan tema dan bahasa tanpa API atau login. Pilihan sementara disimpan di browser sampai profil pengguna tersedia.
+Setelah startup, buka [dashboard](http://localhost:5173) di localhost. Vite meneruskan `/v1` ke API pada port 3000. Gunakan HTTPS di luar localhost untuk cookie aman.
+
+1. Pilih **Daftar**, masukkan email lalu lihat kode enam digit di [Mailpit](http://localhost:8025). Kode berlaku sepuluh menit dengan maksimal lima percobaan. Lengkapi nama dan kata sandi minimal 12 karakter.
+2. Buat usaha dengan outlet pertama dan pilih paket uji coba 14 hari. Sistem membuat gudang, lokasi stok dan akun pembukuan awal dalam transaksi yang sama. Belum ada penagihan.
+3. Buka **Tim dan hak akses**, undang staf ke outlet, lalu buka browser lain dengan akun email tujuan. Gunakan kode undangan dari Mailpit untuk bergabung. Pemilik dapat mengubah peran, outlet, pengecualian izin dan status staf.
+4. Coba beralih usaha dan mencabut sesi perangkat. Pengaturan tema dan bahasa tersedia di [/preferences](http://localhost:5173/preferences) tanpa login.
+
+Kunci sementara development berubah saat API dimulai ulang sehingga pengguna perlu masuk kembali. Lihat [autentikasi](docs/technical/06-authentication.md) dan [hak akses](docs/technical/07-authorization.md) untuk batas implementasi dashboard. CI menjalankan `node --env-file=apps/api/.env apps/api/test/accounts.mjs` setelah build API, migrasi dan seed. Gunakan database serta Redis terisolasi karena pengujian membuat akun dan usaha.
 
 Untuk Android, siapkan JDK 21, Android SDK dengan platform dan Build Tools 37, serta emulator atau perangkat Android 8 ke atas. Atur `JAVA_HOME` dan `ANDROID_HOME`, lalu pastikan perangkat muncul di `adb devices`.
 
@@ -169,3 +176,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.32 | 18 Desember 2026 | Indeks pedoman 22 modul backend, generator dan uji arsitektur. |
 | 0.33 | 18 Desember 2026 | Tambahkan cara menjalankan dashboard dan development build kasir Android. |
 | 0.34 | 18 Desember 2026 | Dokumentasikan konfigurasi otomatis, startup empat aplikasi dan verifikasi CI. |
+| 0.35 | 18 Desember 2026 | Tambahkan langkah verifikasi email, pembuatan usaha dan pengelolaan tim. |

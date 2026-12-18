@@ -1,0 +1,202 @@
+import {
+  Body,
+  Controller,
+  Post,
+  Get,
+  Req,
+  Res,
+  Inject,
+  Module,
+  ConflictException,
+  UnauthorizedException,
+  ForbiddenException,
+  ServiceUnavailableException,
+  type DynamicModule,
+} from '@nestjs/common';
+import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { Redis } from 'ioredis';
+import type { DataSource } from 'typeorm';
+import { z } from 'zod';
+import { createTransport } from 'nodemailer';
+import { DATA_SOURCE, ensureConnected } from '@pos/backend-shared-kernel/database';
+import { checkPassword, hashPassword } from '@pos/backend-identity';
+import { loginSchema, registerSchema, emailSchema } from '@pos/contracts';
+import { REDIS } from '../infrastructure/redis.module.js';
+import type { ApiEnv } from '../config/env.js';
+import { Security, parse } from './security.js';
+import { Sessions, audit } from './sessions.js';
+import { expand, onboard, invite, accept, team, changeAccess } from './workspaces.js';
+
+export type SendMail = (email: string, subject: string, text: string) => Promise<void>;
+const MAIL = Symbol('mailer');
+
+@Controller()
+class AccountsController {
+  constructor(
+    @Inject(Sessions) private readonly sessions: Sessions,
+    @Inject(MAIL) private readonly send: SendMail,
+  ) {}
+  private async deliver(email: string, subject: string, text: string) {
+    try {
+      await this.send(email, subject, text);
+    } catch {
+      throw new ServiceUnavailableException('Email belum terkirim. Silakan coba lagi.');
+    }
+  }
+  @Post('identity/otp')
+  async otp(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const { email } = parse(z.strictObject({ email: emailSchema }), body);
+    await this.sessions.security.throttle(req.ip, email, 'otp');
+    const code = await this.sessions.security.code(email);
+    await this.deliver(
+      email,
+      'Verifikasi POS UMKM',
+      `Kode verifikasi Anda ${code}. Berlaku 10 menit. Jangan bagikan kode ini.`,
+    );
+    return { ok: true };
+  }
+  @Post('identity/register')
+  async register(@Body() body: unknown, @Res({ passthrough: true }) reply: FastifyReply) {
+    const fields = parse(registerSchema, body);
+    await this.sessions.security.consume(fields.email, fields.otp);
+    const password = await hashPassword(fields.password);
+    await ensureConnected(this.sessions.source);
+    const [account] = await this.sessions.source.query<{ id: string | null }[]>(
+      'SELECT identity.register_account($1,$2,$3) id',
+      [fields.email, fields.name, password],
+    );
+    if (!account?.id) throw new ConflictException('Email sudah terdaftar. Silakan masuk.');
+    return this.sessions.start(account.id, reply);
+  }
+  @Post('identity/login')
+  async login(
+    @Req() req: FastifyRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { email, password } = parse(loginSchema, body);
+    await this.sessions.security.throttle(req.ip, email, 'login');
+    await ensureConnected(this.sessions.source);
+    const [user] = await this.sessions.source.query<{ id: string; password_hash: string }[]>(
+      'SELECT * FROM identity.lookup_account($1)',
+      [email],
+    );
+    if (!(await checkPassword(password, user?.password_hash)) || !user) {
+      await this.sessions.security.loginResult(email, false);
+      await audit(this.sessions.source.manager, 'login.failed', user?.id ?? null);
+      throw new UnauthorizedException('Email atau kata sandi salah.');
+    }
+    await this.sessions.security.loginResult(email, true);
+    return this.sessions.start(user.id, reply);
+  }
+  @Post('identity/refresh')
+  refresh(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
+    return this.sessions.refresh(req, reply);
+  }
+  @Post('identity/logout')
+  logout(
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+    @Body() body: unknown,
+  ) {
+    return this.sessions.logout(
+      req,
+      reply,
+      parse(z.strictObject({ all: z.boolean().default(false) }), body ?? {}).all,
+    );
+  }
+  @Get('me/permissions')
+  me(@Req() req: FastifyRequest) {
+    return this.sessions.authenticated(req, (actor) =>
+      Promise.resolve(actor.context.active ?? { permissions: [], outlets: [] }),
+    );
+  }
+  @Post('workspaces')
+  create(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.sessions.authenticated(req, async (actor) =>
+      this.sessions.issue(actor.db, actor.uid, actor.sid, await onboard(actor, body)),
+    );
+  }
+  @Post('workspaces/select')
+  select(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const { id } = parse(z.strictObject({ id: z.uuid() }), body);
+    return this.sessions.authenticated(req, (actor) => {
+      if (!actor.context.workspaces.some((w) => w.id === id)) throw new ForbiddenException();
+      return this.sessions.issue(actor.db, actor.uid, actor.sid, id);
+    });
+  }
+  @Post('outlets')
+  outlet(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.sessions.authenticated(req, async (actor) =>
+      this.sessions.issue(actor.db, actor.uid, actor.sid, await expand(actor, body)),
+    );
+  }
+  @Get('identity/sessions')
+  sessionsList(@Req() req: FastifyRequest) {
+    return this.sessions.authenticated(req, ({ db, sid }) =>
+      db.query<{ id: string; current: boolean; issued_at: Date }[]>(
+        'SELECT id,id=$1 AS current,issued_at FROM identity.user_sessions WHERE revoked_at IS NULL AND expires_at>now() ORDER BY issued_at DESC',
+        [sid],
+      ),
+    );
+  }
+  @Post('identity/revoke')
+  revoke(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const { id } = parse(z.strictObject({ id: z.uuid() }), body);
+    return this.sessions.authenticated(req, async ({ db, uid, sid }) => {
+      if (id === sid) throw new ForbiddenException();
+      const [revoked] = await db.query<{ id: string }[]>(
+        'WITH revoked AS (UPDATE identity.user_sessions SET revoked_at=now() WHERE id=$1 AND revoked_at IS NULL RETURNING id) SELECT * FROM revoked',
+        [id],
+      );
+      if (!revoked) throw new ForbiddenException();
+      await audit(db, 'session.revoked', uid, null, id);
+      return { ok: true };
+    });
+  }
+  @Get('team')
+  list(@Req() req: FastifyRequest) {
+    return this.sessions.authenticated(req, team);
+  }
+  @Post('team/invite')
+  async invitation(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const { email, code } = await this.sessions.authenticated(req, (actor) => invite(actor, body));
+    await this.deliver(
+      email,
+      'Undangan tim POS UMKM',
+      `Masuk atau daftar dengan email ini, lalu pilih Gabung usaha dan masukkan kode berikut dalam 72 jam.\n\n${code}`,
+    );
+    return { ok: true };
+  }
+  @Post('team/accept')
+  join(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.sessions.authenticated(req, async (actor) =>
+      this.sessions.issue(actor.db, actor.uid, actor.sid, await accept(actor, body)),
+    );
+  }
+  @Post('team/access')
+  access(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.sessions.authenticated(req, (actor) => changeAccess(actor, body));
+  }
+}
+@Module({})
+export class AccountsModule {
+  static register(env: ApiEnv, send?: SendMail): DynamicModule {
+    const transport = createTransport(env.SMTP_URL ?? 'smtp://127.0.0.1:1025');
+    const deliver: SendMail = async (to, subject, text) => {
+      await transport.sendMail({ from: env.SMTP_FROM ?? 'pos@localhost.test', to, subject, text });
+    };
+    return {
+      module: AccountsModule,
+      controllers: [AccountsController],
+      providers: [
+        { provide: MAIL, useValue: send ?? deliver },
+        {
+          provide: Sessions,
+          inject: [DATA_SOURCE, REDIS],
+          useFactory: (db: DataSource, redis: Redis) => new Sessions(db, new Security(env, redis)),
+        },
+      ],
+    };
+  }
+}

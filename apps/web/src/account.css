@@ -1,0 +1,156 @@
+.account .bar {
+  max-width: 1152px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: auto;
+  padding: 16px 24px;
+}
+.account main {
+  margin: clamp(32px, 9vh, 112px) auto;
+  padding: 0 20px;
+}
+.entry {
+  max-width: 980px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 9%;
+}
+.account aside {
+  text-align: center;
+}
+.shop {
+  color: var(--pos-action-primary);
+  width: 100%;
+  max-width: 380px;
+  margin: auto;
+}
+.account aside h2 {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+.account section {
+  padding: clamp(24px, 4vw, 40px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account h1 {
+  font-weight: 750;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+  margin-bottom: 10px;
+}
+.account fieldset {
+  min-width: 0;
+}
+.account form,
+.account .stack,
+.account .summary {
+  display: grid;
+  gap: 18px;
+}
+.account form > p:first-child {
+  margin-bottom: 6px;
+}
+.account label {
+  font-weight: 600;
+  font-size: 14px;
+  display: block;
+}
+.account input:not([type='checkbox']),
+.account select {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--pos-bg-surface);
+  border: 1px solid var(--pos-border-strong);
+  border-radius: var(--pos-radius-md);
+  margin-top: 7px;
+  font-weight: 400;
+  font-size: 16px;
+}
+.account input[type='checkbox'] {
+  margin-right: 10px;
+  accent-color: var(--pos-action-primary);
+}
+.account :focus-visible {
+  outline: 3px solid var(--pos-focus-ring);
+  outline-offset: 2px;
+}
+.account button,
+.account b,
+.account .foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.account button,
+.account summary {
+  color: var(--pos-action-primary);
+  cursor: pointer;
+}
+.account button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.account .primary {
+  background: var(--pos-action-primary);
+  color: var(--pos-text-onPrimary);
+  min-height: 48px;
+  justify-content: center;
+  border-radius: var(--pos-radius-md);
+  margin-top: 6px;
+}
+.account .primary:hover {
+  background: var(--pos-action-primary-hover);
+}
+.account .foot {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  font-weight: 400;
+}
+.account .foot button + button {
+  margin-left: 12px;
+}
+.account p,
+.account .foot {
+  font-size: 14px;
+}
+.account .workspace {
+  max-width: 620px;
+}
+.account .summary {
+  padding: 20px;
+  background: var(--pos-bg-canvas);
+  border-radius: var(--pos-radius-md);
+}
+.account summary,
+.account .back {
+  margin: 14px 0;
+}
+.account [role='alert'],
+.account [role='status'] {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--pos-status-danger-soft);
+  color: var(--pos-status-danger);
+  border-radius: 8px;
+}
+.account [role='status'] {
+  background: var(--pos-status-success-soft);
+  color: var(--pos-status-success);
+}
+@media (max-width: 760px) {
+  .entry {
+    display: block;
+    max-width: 500px;
+  }
+  .entry aside {
+    display: none;
+  }
+}

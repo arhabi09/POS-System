@@ -22,9 +22,10 @@ test('konfigurasi awal mengikuti Compose dan mempertahankan perubahan lokal', (t
   writeFileSync(join(cwd, 'apps/worker/.env'), 'keep');
   rmSync(join(cwd, 'apps/api/.env'));
   writeFileSync(join(cwd, '.env'), 'POSTGRES_PORT=5444\nREDIS_PORT=6380\nPOS_APP_PASSWORD="a@#/%"');
-  run({ POSTGRES_PORT: '5555' });
+  run({ POSTGRES_PORT: '5555', MAILPIT_SMTP_PORT: '2525' });
   const api = parseEnv(read('apps/api/.env'));
   assert.equal(api.DATABASE_URL, 'postgres://pos_app:a%40%23%2F%25@localhost:5555/pos');
+  assert.equal(api.SMTP_URL, 'smtp://127.0.0.1:2525');
   assert.equal(api.REDIS_URL, 'redis://localhost:6380');
   assert.equal(api.MIGRATOR_DATABASE_URL, undefined);
   assert.equal(read('apps/worker/.env'), 'keep');

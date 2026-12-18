@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=24.7 <25"
   },
   "scripts": {
     "dev": "turbo run dev --filter=./apps/*",

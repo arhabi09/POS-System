@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.16 · 18 Desember 2026
+Draft v0.17 · 18 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -8,7 +8,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 
 | Komponen | Pilihan | Tanggung jawab |
 |---|---|---|
-| Runtime | Node.js 24 LTS | Dikunci melalui `.nvmrc` dan `engines` |
+| Runtime | Node.js 24 LTS (minimal 24.7 untuk Argon2id bawaan) | Dikunci melalui `.nvmrc` dan `engines` |
 | Pengelola paket | pnpm 12 | Mengelola dependensi semua workspace dengan satu `pnpm-lock.yaml` di root monorepo |
 | Orkestrasi build | Turborepo | Mengatur urutan tugas build dan pengujian dalam [monorepo](technical/01-monorepo.md) |
 | Bahasa | TypeScript 6.0 strict | Web, mobile dan backend. Versi 7 belum didukung typescript-eslint dan Nest CLI. |
@@ -25,6 +25,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Unit test | Vitest 5 | Pengujian unit |
 | Infrastruktur lokal | Docker Compose | PostgreSQL, Redis, SeaweedFS dan Mailpit sesuai [TDD 19](technical/19-infrastructure.md#tahap-development) |
 | CI/CD | GitHub Actions | Pemeriksaan dan rilis |
+| Autentikasi web | jose 6, cookie 2, nodemailer 10 | JWT Ed25519, cookie sesi dan email SMTP |
 | Backend | NestJS 12 | API, validasi, sinkronisasi dan pembukuan. Aplikasi dan paket backend memakai ESM; alasannya ada di [TDD 01](technical/01-monorepo.md). |
 | HTTP adapter | Fastify (`@nestjs/platform-fastify`) | Server HTTP `apps/api` |
 | ORM backend | TypeORM 1 + pg 8 | Akses PostgreSQL dan migrasi skema melalui [lapisan infrastructure](architecture.md#akses-data-backend) |
@@ -73,3 +74,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.14 | 17 Desember 2026 | Tautkan alasan backend ESM ke TDD 01 agar tidak duplikat. |
 | 0.15 | 18 Desember 2026 | Catat dependency-cruiser untuk uji arsitektur. |
 | 0.16 | 18 Desember 2026 | Catat versi React, Vite, Tailwind, React Native dan Expo pada fondasi klien. |
+| 0.17 | 18 Desember 2026 | Catat kebutuhan runtime, JWT, cookie dan email dashboard. |
