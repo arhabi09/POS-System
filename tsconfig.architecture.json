@@ -4,7 +4,7 @@
     "paths": {
       "@pos/backend-shared-kernel/database": ["./packages/backend/shared-kernel/src/database.ts"],
       "@pos/backend-*": ["./packages/backend/*/src/index.ts"],
-      "@pos/*": ["./packages/*/src/index.ts"]
+      "@pos/*": ["./packages/*/src/index.ts", "./packages/*/src/index.tsx"]
     }
   }
 }

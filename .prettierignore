@@ -8,3 +8,8 @@ pnpm-lock.yaml
 # Dokumen berversi diformat manual sesuai AGENTS.md
 docs
 *.md
+
+# Hasil Expo prebuild
+apps/mobile/android
+apps/mobile/ios
+**/.expo
