@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   ForbiddenException,
+  NotFoundException,
   Get,
   HttpException,
   Inject,
@@ -40,6 +41,7 @@ import {
   createApproval,
   devices,
   markReviewed,
+  reviewOutlet,
   reviewQueue,
   forceCloseShift,
   handoverShift,
@@ -453,6 +455,10 @@ export class SalesController {
       const a = actor.context.active;
       if (!a || !(a.is_owner || a.permissions.includes('sales.void.approve')))
         throw new ForbiddenException();
+      // Hanya subjek dari outlet yang boleh diakses peninjau.
+      const oid = await reviewOutlet(actor.db, input.kind, input.id);
+      if (!oid) throw new NotFoundException();
+      if (!a.outlets.includes(oid)) throw new ForbiddenException();
       await markReviewed(actor.db, a.id, a.mid, input);
       return { ok: true };
     });

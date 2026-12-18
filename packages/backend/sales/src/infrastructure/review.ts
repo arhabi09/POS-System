@@ -46,6 +46,17 @@ export async function reviewQueue(db: EntityManager, oid: string): Promise<Revie
   return { orders, conflicts };
 }
 
+/** Outlet pemilik subjek tinjauan, atau null bila tidak ada. */
+export async function reviewOutlet(db: EntityManager, kind: 'order' | 'conflict', id: string) {
+  const [row] = await db.query<{ oid: string }[]>(
+    kind === 'order'
+      ? 'SELECT outlet_id oid FROM sales.orders WHERE id=$1'
+      : 'SELECT d.outlet_id oid FROM sync.conflicts c JOIN identity.devices d ON d.id=c.device_id WHERE c.id=$1',
+    [id],
+  );
+  return row?.oid ?? null;
+}
+
 export async function markReviewed(
   db: EntityManager,
   tid: string,

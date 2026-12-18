@@ -143,6 +143,19 @@ describe('sales sync contracts', () => {
       syncEvent.parse({ ...sale, payload: { ...sale.payload, stockApproval: id(7) } }).type,
     ).toBe('sales.order.completed');
   });
+  it('defaults the stock policy for state cached before it existed', () => {
+    expect(
+      salesSettingsSchema.parse({
+        serviceRate: '0',
+        taxRate: '0',
+        taxIncluded: false,
+        maxDiscount: '0',
+        tolerance: '0',
+        outletCode: 'O1',
+        registerCode: 'K1',
+      }).stockPolicy,
+    ).toBe('block');
+  });
   it('limits a push to 100 events', () => {
     const events = Array.from({ length: 101 }, () => sale);
     expect(() =>

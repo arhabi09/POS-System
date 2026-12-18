@@ -181,7 +181,8 @@ export const receiptLookup = z.object({
 });
 export const stockPolicies = ['block', 'allow', 'allow_with_approval'] as const;
 export const salesSettingsSchema = z.object({
-  stockPolicy: z.enum(stockPolicies),
+  /** Bawaan untuk state yang tersimpan sebelum kebijakan ini ada. */
+  stockPolicy: z.enum(stockPolicies).default('block'),
   serviceRate: rate,
   taxRate: rate,
   taxIncluded: z.boolean(),

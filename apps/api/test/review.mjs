@@ -54,6 +54,12 @@ export async function reviewTests(call, session, header, owner, app, approve, he
   assert.equal(queue.conflicts.filter((c) => c.eventId === sale.eventId).length, 1);
   const flagged = queue.orders[0];
   assert.ok(flagged.flags.length > 0);
+  await call(
+    'sales/reviews',
+    { kind: 'order', id: '0193b2c0-0000-7000-8000-000000000099', note: 'x' },
+    owner,
+    404,
+  );
   await call('sales/reviews', { kind: 'order', id: flagged.id, note: 'Sudah dicek' }, owner);
   await call('sales/reviews', { kind: 'order', id: flagged.id, note: 'Sudah dicek' }, owner);
   const { data: after } = await call(`sales/${outlet}/review`, undefined, owner);
