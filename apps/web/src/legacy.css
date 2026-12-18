@@ -1,0 +1,117 @@
+/*
+ * Gaya Katalog dan Persediaan di dalam shell dashboard, disamakan dengan frame POS.pen
+ * (judul 26/700, kartu radius lg, tab bergaris bawah, kontrol 40 px). Logika layar tidak berubah.
+ */
+.legacy main.catalog {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+}
+.legacy .catalog h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.legacy .catalog h2 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 0;
+}
+/* Navigasi kembali dan pemilih outlet sudah ada di Sidebar dan TopBar. */
+.legacy .back,
+.legacy .cat-row > select[aria-label='Outlet'] {
+  display: none;
+}
+.legacy .cat-card,
+.legacy .cat-metrics > div {
+  padding: 20px;
+  border-radius: var(--pos-radius-lg);
+  box-shadow: none;
+}
+.legacy .cat-metrics > div {
+  gap: 14px;
+}
+.legacy .cat-metrics svg {
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: var(--pos-radius-md);
+}
+.legacy .cat-metrics p {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 0;
+}
+.legacy .cat-metrics strong {
+  font-size: 22px;
+  font-weight: 700;
+}
+/* Tab bergaris bawah seperti frame "Katalog · Produk". */
+.legacy .cat-tabs {
+  gap: 0;
+  border-bottom: 1px solid var(--pos-border-default);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.legacy .cat-tabs button {
+  border-radius: 0;
+  padding: 10px 14px;
+  margin-bottom: -1px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--pos-text-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+  background: none;
+}
+.legacy .cat-tabs button[aria-pressed='true'] {
+  background: none;
+  color: var(--pos-action-primary);
+  border-bottom-color: var(--pos-action-primary);
+  font-weight: 700;
+}
+.legacy .cat-tabs button:hover {
+  background: var(--pos-bg-subtle);
+}
+/* Kontrol 40 px, label 13/600. */
+.legacy input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.legacy select {
+  height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.legacy textarea {
+  font-size: 14px;
+}
+.legacy label {
+  font-size: 13px;
+}
+.legacy .primary {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  margin-top: 0;
+}
+.legacy .catalog button:not(.primary):not([role='radio']) {
+  min-height: 36px;
+}
+.legacy .cat-item {
+  padding-top: 12px;
+}
+.legacy .stock-line {
+  padding: 12px 0 0;
+  font-size: 14px;
+}
+.legacy [role='alert'],
+.legacy [role='status'] {
+  border-radius: var(--pos-radius-md);
+  font-size: 13px;
+  font-weight: 500;
+}
+.legacy p,
+.legacy small {
+  font-size: 13px;
+}
