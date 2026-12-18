@@ -26,6 +26,7 @@ export function Handover({
   const { c, tr } = useUi();
   const [count, setCount] = useState<Count>({});
   const [to, setTo] = useState('');
+  const [reason, setReason] = useState('');
   const { expected } = useExpected(reg);
   const counted = countedTotal(count);
   const shift = reg.shift;
@@ -46,6 +47,7 @@ export function Handover({
           countedTotal: String(counted),
           expected: String(expected),
           ...(approval ? { approval } : {}),
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
         },
         shift.businessDate,
         opened ? [opened] : [],
@@ -151,8 +153,10 @@ export function Handover({
       )}
       <Field
         label={tr('Alasan selisih', 'Reason for difference')}
-        disabled
-        placeholder={tr('Segera hadir', 'Coming soon')}
+        maxLength={250}
+        value={reason}
+        onChangeText={setReason}
+        placeholder={tr('Opsional, mis. uang receh kurang', 'Optional, e.g. short on coins')}
       />
     </ShiftBody>
   );

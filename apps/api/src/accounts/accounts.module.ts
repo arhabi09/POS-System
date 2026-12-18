@@ -7,6 +7,7 @@ import {
   Controller,
   Post,
   Get,
+  Param,
   Req,
   Res,
   Inject,
@@ -29,7 +30,16 @@ import { REDIS } from '../infrastructure/redis.module.js';
 import type { ApiEnv } from '../config/env.js';
 import { Security, parse } from './security.js';
 import { Sessions, audit } from './sessions.js';
-import { expand, onboard, invite, accept, team, changeAccess } from './workspaces.js';
+import {
+  expand,
+  onboard,
+  invite,
+  accept,
+  team,
+  changeAccess,
+  renameWorkspace,
+  renameOutlet,
+} from './workspaces.js';
 
 export type SendMail = (email: string, subject: string, text: string) => Promise<void>;
 const MAIL = Symbol('mailer');
@@ -136,6 +146,23 @@ class AccountsController {
   outlet(@Req() req: FastifyRequest, @Body() body: unknown) {
     return this.sessions.authenticated(req, async (actor) =>
       this.sessions.issue(actor.db, actor.uid, actor.sid, await expand(actor, body)),
+    );
+  }
+  @Post('workspace/profile')
+  profile(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.sessions.authenticated(req, async (actor) =>
+      this.sessions.issue(actor.db, actor.uid, actor.sid, await renameWorkspace(actor, body)),
+    );
+  }
+  @Post('outlets/:id')
+  renameOutlet(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    return this.sessions.authenticated(req, async (actor) =>
+      this.sessions.issue(
+        actor.db,
+        actor.uid,
+        actor.sid,
+        await renameOutlet(actor, parse(z.uuid(), id), body),
+      ),
     );
   }
   @Get('identity/sessions')

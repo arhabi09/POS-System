@@ -174,7 +174,13 @@ export async function salesTests(call, session, header, owner, app) {
   const counted = { 100000: String(Math.floor(Number(expected) / 100000)) };
   const rest = Number(expected) % 100000;
   const close = (countedTotal, map) =>
-    event('shift.closed', { shift, counted: map, countedTotal, expected });
+    event('shift.closed', {
+      shift,
+      counted: map,
+      countedTotal,
+      expected,
+      reason: 'Receh dipakai kembalian',
+    });
   assert.deepEqual(await push([close('1', counted)]), ['rejected']);
   const coins = { ...counted, 1000: String(rest / 1000) };
   assert.deepEqual(await push([close(expected, coins)]), ['accepted']);
@@ -187,6 +193,7 @@ export async function salesTests(call, session, header, owner, app) {
   );
   const row = day.shifts.find((s) => s.id === shift);
   assert.equal(row.expected, expected);
+  assert.equal(row.closeReason, 'Receh dipakai kembalian');
   assert.equal(day.orders.filter((o) => o.receipt === receipt).length, 1);
   // Temuan review: stok kurang, tarif dari perangkat, push bersamaan dan penutupan setelah retry.
   const shift2 = randomUUID();

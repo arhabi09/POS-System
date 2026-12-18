@@ -78,6 +78,19 @@ try {
   );
   const { data: other } = await call('outlets', { name: 'Dua' }, second);
   assert.equal(other.active.outlets.length, 2);
+  // Ubah nama usaha dan outlet: hanya pemilik, nama outlet unik, sesi baru membawa nama baru.
+  const [main, extra] = other.active.outlets;
+  await call(`outlets/${extra}`, { name: 'utama' }, other, 409);
+  await call(`outlets/${randomUUID()}`, { name: 'Tiga' }, other, 403);
+  await call(`outlets/${extra}`, { name: '' }, other, 400);
+  const { data: renamed } = await call(`outlets/${extra}`, { name: 'Cabang Dua' }, other);
+  assert.equal(renamed.active.outletNames[renamed.active.outlets.indexOf(extra)], 'Cabang Dua');
+  assert.ok(renamed.active.outlets.includes(main));
+  await call('workspace/profile', { name: ' ' }, renamed, 400);
+  await call('workspace/profile', { name: 'A', extra: 1 }, renamed, 400);
+  const { data: profiled } = await call('workspace/profile', { name: 'Toko Baru' }, renamed);
+  assert.equal(profiled.active.name, 'Toko Baru');
+  assert.ok(profiled.workspaces.some((w) => w.name === 'Toko Baru'));
   assert.equal(other.workspaces.length, 2);
   const { data: active } = await call('workspaces/select', { id: first.active.id }, other);
   const { data: staff } = await register();
@@ -99,6 +112,9 @@ try {
   await call('team/accept', { code }, joined, 403);
   assert.ok(!joined.active.permissions.includes('products.view_cost'));
   await call('team', undefined, joined, 403);
+  // Staf bukan pemilik tidak dapat mengubah nama usaha atau outlet.
+  await call('workspace/profile', { name: 'Diambil alih' }, joined, 403);
+  await call(`outlets/${joined.active.outlets[0]}`, { name: 'Diambil alih' }, joined, 403);
   await catalogTests(call, active, joined, app, other.active.id);
   const inventoryVariant = await inventoryTests(call, active, joined, app, other.active.outlets[0]);
   const change = {
@@ -137,6 +153,11 @@ try {
   const { data: local } = await call('identity/cashiers', employee, active);
   await call('identity/cashiers', employee, active, 409);
   await call('identity/cashiers', { ...employee, code: 'K02' }, active);
+  const { data: roster } = await call('team', undefined, active);
+  const emailOf = (id) => roster.members.find((m) => m.id === id)?.email;
+  assert.equal(emailOf(joined.active.mid), staff.profile.email);
+  assert.equal(emailOf(local.mid), null);
+  assert.equal(roster.members.find((m) => m.id === local.mid).local, true);
   const endpoint = 'identity/devices/' + did;
   const deviceHeader = { 'x-device-id': did };
   async function proof() {

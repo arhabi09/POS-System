@@ -63,6 +63,7 @@ export function CloseShift({
 }) {
   const { c, tr } = useUi();
   const [count, setCount] = useState<Count>({});
+  const [reason, setReason] = useState('');
   const { expected, sales } = useExpected(reg);
   const counted = countedTotal(count);
   const shift = reg.shift;
@@ -87,6 +88,7 @@ export function CloseShift({
           counted: countedPayload(count),
           countedTotal: String(counted),
           expected: String(expected),
+          ...(reason.trim() ? { reason: reason.trim() } : {}),
         },
         shift.businessDate,
         opened ? [opened] : [],
@@ -152,8 +154,10 @@ export function CloseShift({
       <Variance expected={expected} counted={counted} />
       <Field
         label={tr('Alasan selisih', 'Reason for difference')}
-        disabled
-        placeholder={tr('Segera hadir', 'Coming soon')}
+        maxLength={250}
+        value={reason}
+        onChangeText={setReason}
+        placeholder={tr('Opsional, mis. uang receh kurang', 'Optional, e.g. short on coins')}
       />
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {method(tr('Tunai', 'Cash'), sales ? short(sales) : 'Rp0')}

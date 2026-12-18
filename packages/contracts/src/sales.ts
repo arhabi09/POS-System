@@ -94,6 +94,8 @@ export const shiftClosed = z.strictObject({
   counted: z.partialRecord(z.enum(denominations), z.string().regex(/^\d{1,6}$/)),
   countedTotal: rupiahSchema,
   expected: rupiahSchema,
+  /** Alasan selisih kas, opsional. */
+  reason: reason.optional(),
 });
 
 export const cartVoided = z.strictObject({
@@ -111,6 +113,8 @@ export const shiftHandover = z.strictObject({
   countedTotal: rupiahSchema,
   expected: rupiahSchema,
   approval: z.uuid().optional(),
+  /** Alasan selisih kas, opsional. */
+  reason: reason.optional(),
 });
 const envelope = {
   eventId: z.uuid(),
@@ -220,6 +224,8 @@ export const salesDaySchema = z.object({
       countedTotal: z.string().nullable(),
       cashier: z.string(),
       forcedReason: z.string().nullable(),
+      /** Alasan selisih yang diisi kasir saat tutup shift. */
+      closeReason: z.string().nullable(),
       refunds: z.string(),
       voids: z.number(),
     }),

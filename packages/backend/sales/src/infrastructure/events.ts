@@ -334,8 +334,16 @@ export async function closeShift(
     fail('SALES_COUNT_MISMATCH', 'Jumlah per pecahan tidak sama dengan total fisik.');
   const expected = await hooks.drawerExpected(p.shift);
   await db.query(
-    `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=$3,counted=$4,counted_total=$5,expected=$6 WHERE id=$1`,
-    [p.shift, ctx.mid, e.occurredAt, JSON.stringify(p.counted), p.countedTotal, expected],
+    `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=$3,counted=$4,counted_total=$5,expected=$6,close_reason=$7 WHERE id=$1`,
+    [
+      p.shift,
+      ctx.mid,
+      e.occurredAt,
+      JSON.stringify(p.counted),
+      p.countedTotal,
+      expected,
+      p.reason ?? null,
+    ],
   );
   return { expected };
 }
@@ -384,8 +392,8 @@ export async function handoverShift(
       fail('SALES_APPROVAL_INVALID', 'Persetujuan lebih kecil dari selisih.');
   }
   await db.query(
-    `INSERT INTO sales.handovers(tenant_id,id,shift_id,from_cashier,to_cashier,counted,counted_total,expected,approval)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    `INSERT INTO sales.handovers(tenant_id,id,shift_id,from_cashier,to_cashier,counted,counted_total,expected,approval,reason)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
     [
       ctx.tid,
       e.eventId,
@@ -396,6 +404,7 @@ export async function handoverShift(
       p.countedTotal,
       expected,
       p.approval ?? null,
+      p.reason ?? null,
     ],
   );
   await db.query('UPDATE sales.shifts SET cashier=$2 WHERE id=$1', [p.shift, target.mid]);

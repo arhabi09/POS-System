@@ -39,6 +39,10 @@ export const teamSchema = z.array(
   z.object({
     id: z.string(),
     display_name: z.string(),
+    /** Null untuk kasir lokal atau akun yang dinonaktifkan. */
+    email: z.string().nullable(),
+    /** Kasir lokal tanpa akun global. */
+    local: z.boolean(),
     status: z.string(),
     is_owner: z.boolean(),
     roles: z.array(z.string()),

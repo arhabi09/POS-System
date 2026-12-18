@@ -1,6 +1,6 @@
 # 01 — Core, tenant dan pengelolaan pengguna
 
-Draft v0.3 · 17 Desember 2026
+Draft v0.4 · 19 Desember 2026
 
 Dokumen ini menjabarkan SaaS-01 dan SaaS-02 di [PRD](../prd.md). Delapan keputusan berikut sudah disepakati. Detail skema dan alur di bawahnya merupakan rancangan awal.
 
@@ -81,6 +81,7 @@ Usulan awal untuk staf adalah daftar outlet eksplisit. Daftar kosong berarti tid
 3. **Kasir lokal** — Buat kasir tanpa akun global, beri akses outlet A1 dan tolak A2. Setelah penautan, pastikan struk lama dan baru merujuk membership yang sama.
 4. **Transfer** — Usulan awal membatasi pengalihan kepada primary owner. Setelah penerima terverifikasi dan menyetujui, pindahkan status utama dalam satu transaksi dan catat kedua pihak. Bedakan pengalihan status utama dari pelepasan hak owner lama. Uji dua transfer bersamaan dan kegagalan di tengah proses.
 5. **Administrasi platform** — Pastikan akun superadmin tidak dapat langsung dipakai sebagai akun kasir atau owner.
+6. **Ubah profil** — Hanya owner yang dapat mengubah nama usaha (`POST /v1/workspace/profile`) dan nama outlet (`POST /v1/outlets/:id`). Nama outlet unik per usaha tanpa membedakan huruf besar-kecil. Keduanya dicatat di log keamanan dan mengembalikan sesi baru dengan nama terkini. Daftar tim menampilkan email akun global, atau kosong untuk kasir lokal.
 
 ## Riwayat perubahan
 
@@ -89,3 +90,4 @@ Usulan awal untuk staf adalah daftar outlet eksplisit. Daftar kosong berarti tid
 | 0.1 | 17 Desember 2026 | Catat delapan keputusan, rancangan relasi dan skenario uji pengelolaan pengguna. |
 | 0.2 | 17 Desember 2026 | Tautkan desain autentikasi dan otorisasi. |
 | 0.3 | 17 Desember 2026 | Selaraskan onboarding dan mode stok minus. |
+| 0.4 | 19 Desember 2026 | Catat ubah nama usaha dan outlet serta email di daftar tim. |

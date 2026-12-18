@@ -64,11 +64,40 @@ export async function expand(actor: Actor, input: unknown) {
   await audit(db, 'outlet.created', uid, current.id, outlet);
   return current.id;
 }
+function owner(actor: Actor) {
+  const current = actor.context.active;
+  if (!current?.is_owner) throw new ForbiddenException('Hanya pemilik yang dapat mengubah profil.');
+  return current;
+}
+const nameSchema = z.strictObject({ name: z.string().trim().min(1).max(120) });
+/** Ubah nama usaha aktif; dipakai di struk, laporan dan pemilih usaha. */
+export async function renameWorkspace(actor: Actor, input: unknown) {
+  const current = owner(actor);
+  const { name } = parse(nameSchema, input);
+  await actor.db.query('UPDATE core.tenants SET name=$1 WHERE id=$2', [name, current.id]);
+  await audit(actor.db, 'workspace.renamed', actor.uid, current.id, current.id);
+  return current.id;
+}
+/** Ubah nama outlet; nama unik per usaha tanpa membedakan huruf besar-kecil. */
+export async function renameOutlet(actor: Actor, id: string, input: unknown) {
+  const current = owner(actor);
+  const { name } = parse(nameSchema, input);
+  if (!current.outlets.includes(id)) throw new ForbiddenException();
+  await actor.db.query('SELECT id FROM core.tenants FOR UPDATE');
+  const [taken] = await actor.db.query<{ id: string }[]>(
+    'SELECT id FROM core.outlets WHERE lower(name)=lower($1) AND id<>$2',
+    [name, id],
+  );
+  if (taken) throw new ConflictException('Nama outlet sudah digunakan.');
+  await actor.db.query('UPDATE core.outlets SET name=$1 WHERE id=$2', [name, id]);
+  await audit(actor.db, 'outlet.renamed', actor.uid, current.id, id);
+  return current.id;
+}
 export async function team(actor: Actor) {
   staff(actor);
   const members = await actor.db.query<
     unknown[]
-  >(`SELECT m.id,m.display_name,m.status,m.is_owner,g.roles,g.allowed,g.denied,
+  >(`SELECT m.id,m.display_name,(SELECT email FROM identity.profile(m.user_id)) email,m.user_id IS NULL local,m.status,m.is_owner,g.roles,g.allowed,g.denied,
  ARRAY(SELECT outlet_id FROM core.member_outlet_access a WHERE a.membership_id=m.id) outlets
  FROM core.tenant_memberships m JOIN "authorization".grants g ON m.id=g.membership_id ORDER BY m.joined_at`);
   return { members: teamSchema.parse(members), permissionCodes: assignableCodes };
