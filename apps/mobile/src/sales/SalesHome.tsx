@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { MobileTheme } from '@pos/design-tokens';
 import { calculateCart, type CartTotals } from '@pos/business-logic';
 import {
@@ -12,7 +12,11 @@ import {
 } from '@pos/contracts';
 import { PriceLookup } from '../PriceLookup';
 import { Denied, request, Unreachable, type Binding } from '../terminal';
-import { cartReducer, emptyCart, toCartInput } from './cart';
+import { cartReducer, emptyCart, toCartInput, type Cart } from './cart';
+import { Approval, type ApprovalAsk } from './Approval';
+import { Refund } from './Refund';
+import { formatReceipt, nextQueue } from './receipt';
+import { requestStock } from '../stock';
 import {
   adoptShift,
   currentShift,
@@ -20,6 +24,11 @@ import {
   nextReceipt,
   openSalesDb,
   openShiftLocal,
+  parkCart,
+  parkedCarts,
+  shiftReceipts,
+  takeParked,
+  type Parked,
   outboxCounts,
   outboxStore,
   record,
@@ -51,9 +60,23 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
   const [cart, dispatch] = useReducer(cartReducer, emptyCart);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
-  const [tab, setTab] = useState<'sell' | 'shift'>('sell');
+  const [tab, setTab] = useState<'sell' | 'shift' | 'refund'>('sell');
+  const [ask, setAsk] = useState<ApprovalAsk | null>(null);
+  const [parked, setParked] = useState<Parked[]>([]);
+  const [receipts, setReceipts] = useState<
+    { receipt: string; total: string; printout: string | null }[]
+  >([]);
+  const [label, setLabel] = useState('');
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [handoverTo, setHandoverTo] = useState('');
+  const [shortage, setShortage] = useState<{ variant: string; quantity: string; name: string }>();
   const [tendered, setTendered] = useState('');
-  const [receipt, setReceipt] = useState<{ number: string; totals: CartTotals; change: string }>();
+  const [receipt, setReceipt] = useState<{
+    number: string;
+    totals: CartTotals;
+    change: string;
+    printout: string;
+  }>();
   const [opening, setOpening] = useState('');
   const [cash, setCash] = useState({ amount: '', reason: '' });
   const [count, setCount] = useState<Record<string, string>>({});
@@ -144,6 +167,8 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       setDb(d);
       setServer(state);
       setShift(local);
+      setParked(await parkedCarts(d));
+      if (local) setReceipts(await shiftReceipts(d, local.id));
       await sync(d);
     })()
       .catch(fail)
@@ -186,7 +211,7 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       .parse(await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did));
     const hit = offers.find((o) => o.variantId === line.variant && o.unitId === line.unit);
     if (!hit) throw new Error(tr('Harga tidak ditemukan.', 'Price not found.'));
-    dispatch({ type: 'quantity', id, quantity, price: hit.price });
+    dispatch({ type: 'quantity', id, quantity, price: line.override ? line.price : hit.price });
   }
 
   /** INV-05: blokir penjualan bila stok Toko kurang, selama server dapat dihubungi. */
@@ -205,13 +230,19 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
         throw err;
       }
       const item = data.items[0];
-      if (item && Number(item.store.available) < qty)
+      if (item && Number(item.store.available) < qty) {
+        setShortage({
+          variant,
+          quantity: String(qty - Math.max(Number(item.store.available), 0)),
+          name: item.name,
+        });
         throw new Error(
           tr(
             `Stok Toko ${item.name} tinggal ${item.store.available}. Minta dari Gudang dulu.`,
             `Only ${item.store.available} of ${item.name} in store. Request from warehouse first.`,
           ),
         );
+      }
     }
   }
 
@@ -229,6 +260,30 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       const id = uuidv7();
       const paid = { tendered: digits(tendered), change: String(change) };
       const opened = await shiftEvent(d, shift.id);
+      const printout = formatReceipt({
+        business: binding.business,
+        outlet: binding.outlet,
+        number,
+        time: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
+        lines: cart.lines.map((l, i) => ({
+          name: l.name,
+          unit: l.unitCode,
+          quantity: l.quantity,
+          price: l.price,
+          total: totals.lines[i]?.total ?? '0',
+          discount: String(
+            Number(totals.lines[i]?.lineDiscount ?? '0') +
+              Number(totals.lines[i]?.orderDiscount ?? '0'),
+          ),
+        })),
+        subtotal: totals.subtotal,
+        discount: String(Number(totals.lineDiscount) + Number(totals.orderDiscount)),
+        service: totals.service,
+        tax: totals.tax,
+        total: totals.total,
+        tendered: paid.tendered,
+        change: paid.change,
+      });
       await record(
         d,
         'sales.order.completed',
@@ -238,7 +293,7 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
           receipt: number,
           cashier: server.cashier,
           lines: cart.lines.map(
-            ({ id: lid, variant, unit, factor, quantity, price, discount }) => ({
+            ({ id: lid, variant, unit, factor, quantity, price, discount, override }) => ({
               id: lid,
               variant,
               unit,
@@ -246,6 +301,7 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
               quantity,
               price,
               discount,
+              ...(override ? { override } : {}),
             }),
           ),
           discount: cart.discount,
@@ -259,17 +315,20 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
         opened ? [opened] : [],
         async (tx) => {
           await tx.runAsync(
-            'INSERT INTO sales(id,shift,receipt,total,payload,created) VALUES(?,?,?,?,?,?)',
+            'INSERT INTO sales(id,shift,receipt,total,payload,created,printout) VALUES(?,?,?,?,?,?,?)',
             id,
             shift.id,
             number,
             totals.total,
             JSON.stringify(cart),
             new Date().toISOString(),
+            printout,
           );
         },
       );
-      setReceipt({ number, totals, change: paid.change });
+      setReceipt({ number, totals, change: paid.change, printout });
+      setReceipts(await shiftReceipts(d, shift.id));
+      setShortage(undefined);
       dispatch({ type: 'clear' });
       setTendered('');
       await sync(d).catch(fail);
@@ -336,8 +395,46 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
       {button(tr('Kas & shift', 'Cash & shift'), () => {
         setTab('shift');
       })}
+      {button('Refund', () => {
+        setTab('refund');
+      })}
     </View>
   );
+  const share = (text: string) => {
+    Share.share({ message: text }).catch(fail);
+  };
+  const approve = (a: ApprovalAsk) => {
+    setAsk({
+      ...a,
+      done: (id) => {
+        setAsk(null);
+        a.done(id);
+      },
+    });
+  };
+  if (ask)
+    return (
+      <View style={styles.wrap}>
+        <Approval
+          ask={ask}
+          token={token}
+          device={did}
+          colors={c}
+          tr={tr}
+          onCancel={() => {
+            setAsk(null);
+          }}
+        />
+      </View>
+    );
+  if (tab === 'refund')
+    return (
+      <View style={styles.wrap}>
+        {tabs}
+        <Refund token={token} device={did} colors={c} tr={tr} askApproval={approve} />
+        {status}
+      </View>
+    );
 
   if (tab === 'shift') {
     const countedTotal = denominations.reduce((n, d) => n + Number(d) * Number(count[d] ?? '0'), 0);
@@ -480,6 +577,64 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
             )}
           </View>
         )}
+        {expected !== undefined && (
+          <View style={styles.card}>
+            <Text style={styles.label}>
+              {tr('Serah terima ke kasir lain', 'Hand over to another cashier')}
+            </Text>
+            <TextInput
+              accessibilityLabel={tr('Kode kasir pengganti', 'Next cashier code')}
+              style={styles.input}
+              autoCapitalize="characters"
+              placeholder={tr('Kode kasir pengganti', 'Next cashier code')}
+              placeholderTextColor={c['text.secondary']}
+              value={handoverTo}
+              onChangeText={setHandoverTo}
+            />
+            {button(tr('Serah terima', 'Hand over'), () => {
+              const to = handoverTo.trim().toUpperCase();
+              if (!to) return;
+              const diff = Math.abs(countedTotal - expected);
+              const send = (approval?: string) => {
+                run(async (d) => {
+                  const opened = await shiftEvent(d, shift.id);
+                  const counted = Object.fromEntries(
+                    Object.entries(count).filter(([, v]) => Number(v) > 0),
+                  );
+                  await record(
+                    d,
+                    'shift.handover',
+                    {
+                      shift: shift.id,
+                      to,
+                      counted,
+                      countedTotal: String(countedTotal),
+                      expected: String(expected),
+                      ...(approval ? { approval } : {}),
+                    },
+                    shift.businessDate,
+                    opened ? [opened] : [],
+                    async () => {
+                      await Promise.resolve();
+                    },
+                  );
+                  await sync(d).catch(fail);
+                  // Kasir berikutnya masuk dengan PIN-nya sendiri.
+                  onDenied();
+                });
+              };
+              if (diff > Number(settings?.tolerance ?? '0'))
+                approve({
+                  action: 'handover',
+                  reference: shift.id,
+                  amount: String(diff),
+                  title: `${tr('Selisih', 'Difference')} ${money(diff)}`,
+                  done: send,
+                });
+              else send();
+            })}
+          </View>
+        )}
         {!!message && <Text style={styles.note}>{message}</Text>}
         {status}
       </View>
@@ -547,7 +702,155 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
           </View>
           <Text style={styles.note}>
             {money(l.price)} × {l.quantity} = {money(totals?.lines[i]?.total ?? '0')}
+            {l.override ? ` · ${tr('harga disetujui', 'approved price')}` : ''}
           </Text>
+          <View style={styles.row}>
+            <TextInput
+              accessibilityLabel={tr('Harga baru', 'New price')}
+              style={styles.input}
+              keyboardType="number-pad"
+              placeholder={tr('Harga baru (Rp)', 'New price (Rp)')}
+              placeholderTextColor={c['text.secondary']}
+              value={prices[l.id] ?? ''}
+              onChangeText={(v) => {
+                setPrices((x) => ({ ...x, [l.id]: digits(v) }));
+              }}
+            />
+            {button(tr('Ubah harga', 'Change price'), () => {
+              const price = prices[l.id];
+              if (!price) return;
+              approve({
+                action: 'price',
+                reference: l.id,
+                amount: price,
+                title: `${l.name} ${money(price)}`,
+                done: (approval) => {
+                  dispatch({ type: 'override', id: l.id, price, approval });
+                  setPrices((x) => ({ ...x, [l.id]: '' }));
+                },
+              });
+            })}
+          </View>
+        </View>
+      ))}
+      {cart.lines.length > 0 && (
+        <View style={styles.row}>
+          <TextInput
+            accessibilityLabel={tr('Nama pelanggan', 'Customer name')}
+            style={styles.input}
+            placeholder={tr('Nama untuk parkir', 'Name for parking')}
+            placeholderTextColor={c['text.secondary']}
+            value={label}
+            onChangeText={setLabel}
+          />
+          {button(tr('Parkir', 'Park'), () => {
+            run(async (d) => {
+              const queue = nextQueue(parked.map((x) => x.queue));
+              await parkCart(d, label.trim() || `#${String(queue)}`, JSON.stringify(cart), queue);
+              setParked(await parkedCarts(d));
+              dispatch({ type: 'clear' });
+              setLabel('');
+              setMessage(`${tr('Diparkir nomor', 'Parked as')} ${String(queue)}`);
+            });
+          })}
+          {button(tr('Batalkan', 'Void'), () => {
+            if (!totals) return;
+            const reason = label.trim();
+            if (!reason) {
+              setMessage(
+                tr('Tulis alasan batal di kolom nama.', 'Write the void reason in the name field.'),
+              );
+              return;
+            }
+            const id = uuidv7();
+            approve({
+              action: 'void',
+              reference: id,
+              amount: totals.total,
+              title: `${tr('Batal', 'Void')} ${money(totals.total)}`,
+              done: (approval) => {
+                run(async (d) => {
+                  const opened = await shiftEvent(d, shift.id);
+                  await record(
+                    d,
+                    'sales.cart.voided',
+                    {
+                      id,
+                      shift: shift.id,
+                      lines: cart.lines.map(
+                        ({ id: lid, variant, unit, factor, quantity, price, discount }) => ({
+                          id: lid,
+                          variant,
+                          unit,
+                          factor,
+                          quantity,
+                          price,
+                          discount,
+                        }),
+                      ),
+                      total: totals.total,
+                      reason,
+                      approval,
+                    },
+                    shift.businessDate,
+                    opened ? [opened] : [],
+                    async () => {
+                      await Promise.resolve();
+                    },
+                  );
+                  dispatch({ type: 'clear' });
+                  setLabel('');
+                  await sync(d).catch(fail);
+                });
+              },
+            });
+          })}
+        </View>
+      )}
+      {shortage && (
+        <View style={styles.card}>
+          <Text style={styles.note}>
+            {shortage.name}: {tr('kurang', 'short by')} {shortage.quantity}
+          </Text>
+          {button(tr('Minta dari Gudang', 'Request from warehouse'), () => {
+            run(async () => {
+              await request(
+                'identity/cashier/inventory',
+                {
+                  variant: shortage.variant,
+                  action: requestStock(
+                    uuidv7(),
+                    shortage.variant,
+                    shortage.quantity,
+                    tr('Untuk keranjang', 'For a cart'),
+                  ),
+                },
+                token,
+                did,
+              );
+              setShortage(undefined);
+              setMessage(
+                tr(
+                  'Permintaan terkirim. Parkir keranjang sambil menunggu.',
+                  'Requested. Park the cart while waiting.',
+                ),
+              );
+            });
+          })}
+        </View>
+      )}
+      {parked.map((x) => (
+        <View key={x.queue} style={styles.row}>
+          <Text style={styles.note}>
+            {String(x.queue)} · {x.name}
+          </Text>
+          {button(tr('Lanjutkan', 'Resume'), () => {
+            run(async (d) => {
+              const row = await takeParked(d, x.queue);
+              if (row) dispatch({ type: 'restore', cart: JSON.parse(row.cart) as Cart });
+              setParked(await parkedCarts(d));
+            });
+          })}
         </View>
       ))}
       {totals && (
@@ -589,6 +892,21 @@ export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionP
         </View>
       )}
       {!!invalid && <Text style={styles.note}>{invalid}</Text>}
+      {receipt &&
+        button(tr('Bagikan struk', 'Share receipt'), () => {
+          share(receipt.printout);
+        })}
+      {receipts.slice(0, 10).map((x) => (
+        <View key={x.receipt} style={styles.row}>
+          <Text style={styles.note}>
+            {x.receipt} · {money(x.total)}
+          </Text>
+          {x.printout &&
+            button(tr('Bagikan ulang', 'Share again'), () => {
+              share(x.printout ?? '');
+            })}
+        </View>
+      ))}
       {receipt && (
         <View style={styles.card}>
           <Text style={styles.label}>
