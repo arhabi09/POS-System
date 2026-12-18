@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.6 · 18 Desember 2026
+Draft v0.7 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -22,7 +22,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
 | Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba, gross margin, piutang, utang dan produk terlaris segera hadir |
 | Web Dashboard | Executive Dashboard, Pusat notifikasi | ❌ | ❌ | Modul 7 |
-| Penjualan | Daftar transaksi | ✅ | ⚠️ | Layar Penjualan per tanggal (PR #14), `apps/web/src/sales/screen.tsx` |
+| Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift dan tutup paksa di halaman yang sama |
 | Penjualan | Detail transaksi | 🟡 | ❌ | Data pesanan, baris, refund ada di backend |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
 | Penjualan | Verifikasi pembayaran, Piutang tempo | ❌ | ❌ | Modul 3 |
@@ -37,14 +37,14 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Pembukuan | Semua 13 frame | 🟡 | ❌ | Jurnal stok, penjualan, refund dan kas ada di backend tanpa layar; modul 5 |
 | Laporan | Katalog, Penampil, Laporan terjadwal | ❌ | ❌ | Modul 7 |
 | Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
-| Perangkat | Daftar perangkat | ✅ | ⚠️ | Status perangkat di layar Penjualan dan daftar terminal di beranda (PR #11, #17) |
+| Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi belum dikirim API; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
-| Perangkat | Selesaikan konflik | 🟡 | ⚠️ | Tandai selesai dengan catatan (PR #17) |
+| Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat, catatan lewat dialog |
 | Staf & Akses | Anggota, Detail anggota | ✅ | ⚠️ | PR #10 |
 | Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
 | Staf & Akses | Editor peran kustom | ❌ | ❌ | |
 | Pengaturan | Profil usaha & outlet | 🟡 | ⚠️ | Tambah outlet ada; profil usaha belum |
-| Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Pajak, layanan, diskon, toleransi, kebijakan stok di layar Penjualan (PR #14–#17); metode bayar modul 3 |
+| Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Dipindah ke Pengaturan (`apps/web/src/settings/Checkout.tsx`); dirombak penuh di tahap Pengaturan |
 | Pengaturan | Tampilan | ✅ | ⚠️ | `/preferences` tema dan bahasa |
 | Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
 | Langganan | Langganan | 🟡 | ❌ | Uji coba 14 hari saja; modul 8 |
@@ -111,3 +111,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.4 | 18 Desember 2026 | Riwayat, refund, stok dan pusat sinkron ponsel sesuai frame. |
 | 0.5 | 18 Desember 2026 | Kerangka dashboard web, Auth dan onboarding sesuai frame; menu modul berikutnya tampil sebagai segera hadir. |
 | 0.6 | 18 Desember 2026 | Beranda web sesuai frame dengan KPI dari data penjualan, stok dan perangkat. |
+| 0.7 | 18 Desember 2026 | Transaksi, shift, perangkat dan antrean tinjau web sesuai frame; pengaturan kasir pindah ke Pengaturan. |
