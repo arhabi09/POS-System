@@ -1,6 +1,13 @@
 import { useState, type SubmitEvent } from 'react';
 import { ArrowLeft, RefreshCw, Receipt } from 'lucide-react';
-import { salesDaySchema, type SalesDay } from '@pos/contracts';
+import {
+  devicesSchema,
+  reviewQueueSchema,
+  salesDaySchema,
+  type ReviewQueue,
+  type SalesDay,
+} from '@pos/contracts';
+import type { z } from 'zod';
 import { type Active, type Translate, rupiah } from '../catalog/model';
 
 type Props = {
@@ -22,6 +29,26 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
   const [outlet, setOutlet] = useState(active.outlets[0] ?? '');
   const [day, setDay] = useState(date);
   const [data, setData] = useState(initial);
+  const [devices, setDevices] = useState<z.infer<typeof devicesSchema>>();
+  const [queue, setQueue] = useState<ReviewQueue>();
+  function loadDevices() {
+    run(async () => {
+      setDevices(devicesSchema.parse(await api(`sales/${outlet}/devices`)));
+    });
+  }
+  function loadQueue() {
+    run(async () => {
+      setQueue(reviewQueueSchema.parse(await api(`sales/${outlet}/review`)));
+    });
+  }
+  function resolve(kind: 'order' | 'conflict', id: string) {
+    const note = window.prompt(tr('Catatan tinjauan', 'Review note'));
+    if (!note) return;
+    run(async () => {
+      await api('sales/reviews', { kind, id, note });
+      setQueue(reviewQueueSchema.parse(await api(`sales/${outlet}/review`)));
+    });
+  }
   const total = data.orders.reduce((n, o) => n + Number(o.total), 0);
   function reload(o: string, d: string) {
     setOutlet(o);
@@ -124,6 +151,65 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
           </div>
         </div>
       </div>
+      <section className="cat-card">
+        <div className="cat-row">
+          <h2>{tr('Perangkat', 'Devices')}</h2>
+          <button disabled={busy} onClick={loadDevices}>
+            {tr('Lihat status', 'Show status')}
+          </button>
+        </div>
+        {devices?.map((d) => (
+          <p key={d.device}>
+            <strong>{d.register}</strong> · {d.cashier ?? '—'} · {tr('Tertunda', 'Pending')}{' '}
+            {d.pending} · {tr('Gagal', 'Failed')} {d.failed} · {tr('Laporan', 'Report')}{' '}
+            {d.reportedAt ? new Date(d.reportedAt).toLocaleString() : '—'}
+            {d.stale && <b className="flag"> {tr('Lama tidak melapor', 'Not reporting')}</b>}
+            {d.clockSkew && <b className="flag"> {tr('Jam perangkat beda', 'Clock skew')}</b>}
+          </p>
+        ))}
+      </section>
+      {(active.is_owner || active.permissions.includes('sales.void.approve')) && (
+        <section className="cat-card">
+          <div className="cat-row">
+            <h2>{tr('Perlu ditinjau', 'Needs review')}</h2>
+            <button disabled={busy} onClick={loadQueue}>
+              {tr('Muat', 'Load')}
+            </button>
+          </div>
+          {queue?.orders.map((o) => (
+            <p key={o.id}>
+              <strong>{o.receipt}</strong> · {o.cashier} · {rupiah(o.total)} ·{' '}
+              {o.flags.map(flag).join(', ')}
+              {o.stockApproved && ` · ${tr('stok disetujui', 'stock approved')}`}{' '}
+              <button
+                disabled={busy}
+                onClick={() => {
+                  resolve('order', o.id);
+                }}
+              >
+                {tr('Selesai', 'Resolve')}
+              </button>
+            </p>
+          ))}
+          {queue?.conflicts.map((c) => (
+            <p key={c.id}>
+              <strong>{tr('Konflik', 'Conflict')}</strong> · {c.type} · {c.device} ·{' '}
+              {new Date(c.received).toLocaleString()}{' '}
+              <button
+                disabled={busy}
+                onClick={() => {
+                  resolve('conflict', c.id);
+                }}
+              >
+                {tr('Selesai', 'Resolve')}
+              </button>
+            </p>
+          ))}
+          {queue && !queue.orders.length && !queue.conflicts.length && (
+            <p>{tr('Tidak ada yang perlu ditinjau.', 'Nothing to review.')}</p>
+          )}
+        </section>
+      )}
       <section className="cat-card">
         <h2>{tr('Shift', 'Shifts')}</h2>
         {data.shifts.length === 0 && <p>{tr('Belum ada shift.', 'No shifts yet.')}</p>}
