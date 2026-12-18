@@ -271,4 +271,10 @@ export async function salesTests(call, session, header, owner, app) {
     shift2,
   );
   process.stdout.write('Shift, kas, penjualan, idempotensi, stok, jurnal dan tutup shift lulus.\n');
+  const sell = async (quantity, price) => {
+    const s = saleOf(quantity, price);
+    assert.deepEqual(await push([s]), ['accepted']);
+    return s;
+  };
+  return { push, event, offer, storeStock, sell };
 }

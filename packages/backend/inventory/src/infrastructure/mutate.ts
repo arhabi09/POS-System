@@ -19,7 +19,7 @@ export function allow(actor: Operator, permission: string) {
     );
 }
 function authorize(actor: Operator, a: AnyAction) {
-  if (a.kind === 'sale') {
+  if (a.kind === 'sale' || a.kind === 'return') {
     allow(actor, 'sales.create');
     return;
   }
@@ -88,12 +88,12 @@ export async function applyStock(
  WHERE v.id=$1 AND p.is_stock_tracked FOR UPDATE OF v`,
       [a.variant],
     );
-    if (!variant && a.kind === 'sale') continue;
+    if (!variant && (a.kind === 'sale' || a.kind === 'return')) continue;
     required(variant, 'Varian tidak memiliki stok.');
     required(
       variant.active ||
         'reference' in a ||
-        ['out', 'sale', 'count', 'restore', 'damage'].includes(a.kind),
+        ['out', 'sale', 'return', 'count', 'restore', 'damage'].includes(a.kind),
       'Varian sudah nonaktif.',
     );
     await db.query(

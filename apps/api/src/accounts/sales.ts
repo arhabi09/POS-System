@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
@@ -15,17 +15,18 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
-import { AppError } from '@pos/backend-shared-kernel';
+import { AppError, DomainError } from '@pos/backend-shared-kernel';
 import { selectTenant } from '@pos/backend-core';
 import { canonicalJson } from '@pos/business-logic';
 import {
   approveRequest,
   pushRequest,
+  refundRequest,
   salesSettingsInput,
   type PushStatus,
   type SyncEvent,
 } from '@pos/contracts';
-import { applyStock, type SaleAction } from '@pos/backend-inventory';
+import { applyStock, type ReturnAction, type SaleAction } from '@pos/backend-inventory';
 import { markVariantUsed } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
 import { postEventJournal, postStockJournal } from '@pos/backend-accounting';
@@ -35,6 +36,10 @@ import {
   closeShift,
   completeSale,
   createApproval,
+  receiptLookup,
+  refundSale,
+  voidCart,
+  type RefundHooks,
   moveCash,
   openShift,
   salesDay,
@@ -120,6 +125,42 @@ function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
   };
 }
 
+function refundHooks(db: EntityManager, ctx: SalesContext): RefundHooks {
+  const base = hooks(db, ctx);
+  return {
+    journal: (source, date, kind, lines) => base.journal(source, date, kind, lines),
+    drawer: (e) => base.drawer(e),
+    async saleCost(item) {
+      const [row] = await db.query<{ cost: string }[]>(
+        `SELECT trim_scale(round(CASE WHEN delta<>0 THEN abs(amount/delta) ELSE 0 END,6))::text cost
+ FROM inventory.stock_movements WHERE id=$1 AND kind='sale'`,
+        [item],
+      );
+      return row?.cost ?? '0';
+    },
+    async returnStock(lines, reason, businessDate) {
+      const actions: ReturnAction[] = lines.map((l) => ({
+        kind: 'return',
+        requestId: randomUUID(),
+        variant: l.variant,
+        location: 'store',
+        quantity: l.quantity,
+        reason,
+        cost: l.cost,
+        damaged: l.damaged,
+      }));
+      await applyStock(
+        db,
+        { tid: ctx.tid, mid: ctx.mid, oid: ctx.oid, owner: false, permissions: ctx.permissions },
+        actions,
+        (id) => markVariantUsed(db, id),
+        (id) => postStockJournal(db, id),
+        { businessDate },
+      );
+    },
+  };
+}
+
 async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
   const h = hooks(db, ctx);
   switch (e.type) {
@@ -131,6 +172,10 @@ async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
       return completeSale(db, ctx, e, h);
     case 'shift.closed':
       return closeShift(db, ctx, e, h);
+    case 'sales.cart.voided':
+      return voidCart(db, ctx, e);
+    case 'shift.handover':
+      throw new DomainError('SALES_UNSUPPORTED', 'Serah terima belum didukung.');
   }
 }
 const shiftOf = (e: SyncEvent) => ('shift' in e.payload ? e.payload.shift : null);
@@ -172,6 +217,26 @@ export class SalesController {
         result.error,
       );
     return result;
+  }
+
+  @Post('identity/cashier/refund')
+  async refund(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(refundRequest, body);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      return refundSale(db, ctx, input, refundHooks(db, ctx));
+    });
+  }
+
+  @Get('identity/cashier/receipts/:receipt')
+  async receipt(@Req() req: FastifyRequest, @Param('receipt') receipt: string) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const number = parse(z.string().regex(/^[A-Z0-9-]{8,40}$/), receipt);
+    return this.sessions.transaction(async (db) => {
+      await scope(db, v);
+      return receiptLookup(db, number);
+    });
   }
 
   @Post('sync/push')

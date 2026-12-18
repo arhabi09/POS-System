@@ -12,7 +12,7 @@ export type SalesContext = {
   permissions: string[];
 };
 type Line = { debit: string; credit: string; amount: string };
-type DrawerKind = 'opening' | 'sale' | 'in' | 'out';
+type DrawerKind = 'opening' | 'sale' | 'in' | 'out' | 'refund';
 /** Fungsi modul lain yang disuntikkan aplikasi, agar modul sales tidak mengimpor modul bisnis lain. */
 export type SalesHooks = {
   price(
