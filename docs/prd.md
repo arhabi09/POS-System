@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.16 · 17 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.18 · 19 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -63,17 +63,18 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | POS-01 | Buka dan tutup shift | Kasir mengisi kas awal dan mencatat kas masuk atau keluar dengan alasan. Saat tutup, minta hitungan fisik per pecahan terlebih dahulu, lalu tampilkan kas seharusnya, jumlah fisik, selisih, void, refund dan total per metode. Pembayaran nontunai tidak menambah laci. |
 | POS-02 | Jual barang per varian dan satuan | Cari nama, kategori atau pindai barcode kamera maupun scanner. Satu dus isi 12 mengurangi 12 unit varian yang tepat. Harga grosir berlaku saat ambang tercapai dan kembali normal jika jumlah dikurangi. |
 | POS-03 | Hitung keranjang | Tampilkan subtotal, diskon item lalu diskon transaksi, biaya layanan, pajak terkonfigurasi dan total. Alokasikan diskon transaksi secara proporsional ke baris untuk retur. Tolak total negatif. |
-| POS-04 | Terima pembayaran | Dukung tunai, QRIS manual, EDC, transfer, dompet digital dan kombinasi. Tagihan Rp100.000 dengan QRIS terkonfirmasi Rp60.000 dan uang tunai Rp50.000 menghasilkan kembalian Rp10.000. Pembayaran kurang tetap terbuka kecuali dijadikan piutang. |
+| POS-04 | Terima pembayaran | Dukung tunai, QRIS dinamis dari QRIS milik merchant ([PAY-08](#pembayaran-dan-kas)), EDC, transfer, dompet digital dan kombinasi. Tagihan Rp100.000 dengan QRIS terkonfirmasi Rp60.000 dan uang tunai Rp50.000 menghasilkan kembalian Rp10.000. Pembayaran kurang tetap terbuka kecuali dijadikan piutang. |
 | POS-05 | Serahkan struk | Setelah transaksi tersimpan, kasir dapat mencetak 58/80 mm atau membagikan struk lewat WhatsApp. Jika printer gagal, cetak ulang dengan nomor sama tanpa mengulang penjualan. |
 | POS-06 | Batalkan atau kembalikan transaksi | Void sebelum pembayaran membatalkan pesanan. Setelah pembayaran, refund merujuk struk dan jumlah yang belum diretur. Wajib persetujuan dan alasan. Barang layak jual kembali dengan HPP asli. Makanan yang sudah dikonsumsi tidak menambah stok bahan. |
 | POS-07 | Penjualan tempo | Wajib pilih pelanggan dan jatuh tempo. Pembayaran sebagian mengurangi saldo tagihan. Pelunasan memperbarui umur piutang tanpa mengakui omzet kedua kali. |
 | POS-08 | Parkir transaksi | Parkir keranjang saat menunggu Gudang, layani pelanggan lain dan pulihkan keranjang melalui nomor antrean atau nama setelah aplikasi dimulai ulang. |
 | POS-09 | Bayar sebelum penyerahan | Catat pelunasan 10 unit sebagai uang muka. Serahkan 5 lalu 5 tanpa menggandakan pembayaran atau mutasi. |
 | POS-10 | Kendalikan harga | Uji item insidental dengan dan tanpa izin, perubahan harga dengan persetujuan, promo beli dua gratis satu serta kombinasi promo yang diizinkan dan ditolak. |
-| POS-11 | Kendalikan kasbon | Minta persetujuan saat melampaui limit. Tolak perubahan limit offline. Satu pembayaran dapat melunasi beberapa tagihan pelanggan yang sama. |
+| POS-11 | Kendalikan kasbon | Saat online, minta persetujuan bila melampaui limit. Saat offline, kasbon tetap dapat dicatat tanpa pemeriksaan limit. Setelah sinkron, kasbon yang ternyata melampaui limit ditandai di antrean tinjau tanpa membatalkan transaksi. Tolak perubahan limit offline. Satu pembayaran dapat melunasi beberapa tagihan pelanggan yang sama. |
 | POS-12 | Tukar barang | Tautkan retur Rp100.000 dengan penjualan pengganti Rp125.000. Tagih selisih Rp25.000. Tolak refund offline atau melebihi pembayaran tersisa. |
 | POS-13 | Beri insentif langsung | Default nonaktif. Uji pemberian saat transaksi dengan dan tanpa batas internal. Tolak pencairan belakangan atau tanpa penerima, alasan, bukti dan persetujuan yang diperlukan. Verifikasi [contoh transfer dan kas keluar](database/07-sales.md#insentif-pelanggan-langsung). |
 | POS-14 | Serah terima shift | Catat kasir asal dan pengganti, minta persetujuan untuk selisih di atas toleransi dan uji penutupan paksa berizin beserta alasan pada laporan PDF. |
+| POS-15 | Kelola pelanggan | Simpan nama, nomor HP opsional, limit kasbon dan saldo piutang per pelanggan. Kasir dapat mencari dan menambah pelanggan saat bayar, juga saat offline. Pelanggan dengan nomor HP sama ditandai sebagai kemungkinan duplikat setelah sinkron. Hanya Owner atau peran berizin yang mengubah limit. Pelanggan yang masih punya piutang tidak dapat dihapus. Tempo (POS-07) dan kasbon (POS-11) wajib memilih pelanggan. |
 
 ### F&B
 
@@ -120,6 +121,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | PAY-05 | Rekonsiliasi bank | Impor CSV dan Excel, cocokkan beberapa transaksi ke satu mutasi, tandai selisih dan pastikan impor ulang tidak menggandakan saldo. |
 | PAY-06 | Tutup hari | Rekap seluruh shift per outlet dan tandai perangkat belum sinkron. Ekspor PDF dan Excel menghasilkan total sama. Periode bulanan tetap terbuka. |
 | PAY-07 | Koreksi dan refund | Simpan bukti pencairan refund. Wajibkan persetujuan khusus jika metode berubah. Bangun ulang saldo setelah pembalikan dan cocokkan dengan buku besar. |
+| PAY-08 | QRIS dinamis dari QRIS merchant | Owner mendaftarkan QRIS statis miliknya per metode. Tolak QR yang bukan QRIS valid atau sudah dinamis, lalu tampilkan nama merchant dan NMID untuk dikonfirmasi. Saat bayar, kasir menampilkan QR berisi nominal tagihan tanpa biaya platform, juga saat offline. Pembayaran tetap pending sampai dikonfirmasi sesuai PAY-01. Satu tagihan hanya punya satu QR aktif dengan masa berlaku. Pembayaran setelah kedaluwarsa, setelah batal atau pembayaran kedua masuk antrean tinjau sebagai kelebihan bayar untuk refund atau deposit (PAY-02). Konfirmasi kedua untuk tagihan yang sama ditolak. Ganti QRIS merchant memerlukan PIN Owner dan tercatat di audit. |
 
 ### Pembukuan dan laporan
 
@@ -192,7 +194,7 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 
 ## 6. Batas rilis dan kelulusan pilot
 
-- **Di luar MVP** — multi-outlet, gudang pusat, transfer antargudang valuasi, FIFO, FEFO, pelacakan kedaluwarsa per lot, layar dapur digital, PO, loyalitas, API bank, QRIS dinamis, integrasi marketplace dan ojol, pelaporan pajak otomatis, payroll, iOS dan desktop khusus.
+- **Di luar MVP** — multi-outlet, gudang pusat, transfer antargudang valuasi, FIFO, FEFO, pelacakan kedaluwarsa per lot, layar dapur digital, PO, loyalitas, API bank, QRIS yang diterbitkan bank atau aggregator dengan konfirmasi otomatis lewat webhook, integrasi marketplace dan ojol, pelaporan pajak otomatis, payroll, iOS dan desktop khusus.
 - **Sebelum pilot** — semua kriteria bagian 3–5 lulus, pemulihan cadangan terbukti, dan akuntan meninjau pemetaan jurnal serta format laporan. Simpan bukti hasil uji per ID di issue terkait.
 - **Sebelum rilis umum** — capai target bagian 1. Tunda rilis jika ada akses lintas usaha, transaksi hilang atau ganda, jurnal tidak seimbang, atau selisih stok dan laporan yang belum dijelaskan.
 
@@ -202,8 +204,10 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 |---|---|---|
 | D-01 | Satu outlet dengan dua lokasi sejak MVP | Validasi mode campuran pada pilot |
 | D-02 | [Paket per usaha dan add-on](database/03-subscription.md) | Harga publik, gateway, cakupan trial dan tinjauan retensi 180 hari |
-| D-04 | QRIS manual dan konfigurasi pajak per usaha | Kebutuhan PKP, dasar pengenaan, pembulatan serta peninjauan standar laporan oleh akuntan |
+| D-04 | QRIS dinamis dari QRIS merchant dengan konfirmasi manual (PAY-08) dan konfigurasi pajak per usaha | Kebutuhan PKP, dasar pengenaan, pembulatan serta peninjauan standar laporan oleh akuntan |
 | D-05 | Uji perangkat pilot sesuai NFR-01, NFR-03 dan NFR-06 | Model perangkat, tim, pengguna pilot dan jadwal rilis |
+| D-06 | QRIS statis merchant diubah menjadi dinamis di perangkat | Konfirmasi ke acquirer bahwa konversi ini diterima, masa berlaku QR, serta perlu tidaknya kode unik nominal untuk memudahkan pencocokan dan perlakuan akuntansinya |
+| D-07 | Jatuh tempo penjualan tempo dan kasbon tercatat dan tampil di dashboard | Saluran pengingat ke pelanggan (WhatsApp, SMS atau hanya notifikasi Owner), jadwal dan persetujuannya |
 
 D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizinkan stok minus dengan atau tanpa persetujuan supervisor. Default tetap diblokir. FIFO masuk fase 2.
 
@@ -227,3 +231,5 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.14 | 17 Desember 2026 | Tambah NFR-07 sampai NFR-11 untuk audit, konflik dan pemulihan. |
 | 0.15 | 17 Desember 2026 | Tambahkan REP-01 sampai REP-05 untuk pelaporan MVP. |
 | 0.16 | 17 Desember 2026 | Sediakan bahasa Inggris dan tema gelap di samping bahasa Indonesia. |
+| 0.17 | 19 Desember 2026 | Tambahkan PAY-08 QRIS dinamis dari QRIS milik merchant dengan konfirmasi manual. Persempit batas di luar MVP ke QRIS bank atau aggregator dengan webhook. Tambahkan D-06. |
+| 0.18 | 19 Desember 2026 | Izinkan kasbon offline tanpa pemeriksaan limit dengan tinjauan setelah sinkron. Tambahkan POS-15 kelola pelanggan dan D-07 pengingat jatuh tempo. |
