@@ -1,41 +1,8 @@
-import type { Pack, QuoteInput } from '@pos/contracts';
+import type { Pack } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
-const scale = 1000000n;
-function fixed(s: string) {
-  const [whole = '0', frac = ''] = s.split('.');
-  return BigInt(whole) * scale + BigInt(frac.padEnd(6, '0'));
-}
-function decimal(n: bigint, digits: number) {
-  const text = n.toString().padStart(digits + 1, '0');
-  const fraction = text.slice(-digits).replace(/0+$/, '');
-  return text.slice(0, -digits) + (fraction ? '.' + fraction : '');
-}
-export function quote(pack: Pack, input: QuoteInput, date: string) {
-  const quantity = fixed(input.quantity);
-  const best = pack.rules
-    .filter(
-      (r) =>
-        (!r.outlet || r.outlet === input.outlet) &&
-        (r.group === 'all' || r.group === input.group) &&
-        (!r.start || r.start <= date) &&
-        (!r.end || r.end >= date) &&
-        fixed(r.min) <= quantity,
-    )
-    .sort(
-      (a, b) =>
-        Number(!!b.outlet) - Number(!!a.outlet) ||
-        Number(b.group !== 'all') - Number(a.group !== 'all') ||
-        Number(fixed(b.min) - fixed(a.min)),
-    )[0];
-  const price = best?.price ?? pack.price;
-  return {
-    price,
-    min: best?.min ?? '1',
-    total: decimal((fixed(price) * quantity + 50000000n) / 100000000n, 4),
-    baseQuantity: decimal((fixed(pack.factor) * quantity + 500000n) / scale, 6),
-  };
-}
+/** Dipakai bersama perangkat dan server agar harga grosir sama. */
+export { quote } from '@pos/business-logic';
 export async function savePrices(
   db: EntityManager,
   tid: string,

@@ -8,3 +8,12 @@ export {
   type Discount,
 } from './cart';
 export { canonicalJson } from './canonical';
+export {
+  quote,
+  searchItems,
+  type PricePack,
+  type PriceRule,
+  type QuoteInput,
+  type SnapshotItem,
+  type SnapshotUnit,
+} from './pricing';

@@ -88,14 +88,11 @@ function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
       if (!row) return null;
       const q = quote(
         {
-          unit,
           factor: row.factor,
-          internal: '',
-          supplier: [],
           price: row.price,
           rules: row.rules,
         },
-        { query: '-', quantity, outlet: ctx.oid, group: 'all' },
+        { quantity, outlet: ctx.oid, group: 'all' },
         date,
       );
       return { price: q.price, factor: row.factor };
