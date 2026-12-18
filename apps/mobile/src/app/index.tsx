@@ -1,5 +1,6 @@
 import { PriceLookup } from '../PriceLookup';
 import { StockPanel } from '../StockPanel';
+import { SalesHome } from '../sales/SalesHome';
 import { useRef, useEffect, useEffectEvent, useState } from 'react';
 import {
   Alert,
@@ -527,10 +528,7 @@ export default function Screen() {
                       : tr('Sesi kasir offline', 'Offline session')}
                   </Text>
                   <Text style={styles.small}>
-                    {tr(
-                      'Identitas terverifikasi. Shift belum dibuka.',
-                      'Identity verified. Shift not opened.',
-                    )}
+                    {tr('Identitas terverifikasi.', 'Identity verified.')}
                   </Text>
                   {cashier.accessToken && cashier.permissions.includes('products.read') && (
                     <PriceLookup
@@ -547,6 +545,20 @@ export default function Screen() {
                       {...(cashier.permissions.includes('inventory.read')
                         ? { selected: stockVariant, onSelect: setStockVariant }
                         : {})}
+                    />
+                  )}
+                  {cashier.accessToken && (
+                    <SalesHome
+                      binding={binding}
+                      token={cashier.accessToken}
+                      colors={c}
+                      tr={tr}
+                      onDenied={() => {
+                        lock();
+                      }}
+                      permissionPrompt={(open) => {
+                        permissionPrompt.current = open;
+                      }}
                     />
                   )}
                   {cashier.accessToken &&

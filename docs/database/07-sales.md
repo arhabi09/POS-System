@@ -1,8 +1,20 @@
 # 07 — Penjualan dan POS
 
-Draft v0.2 · 17 Desember 2026
+Draft v0.3 · 18 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
+
+## Implementasi awal
+
+Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.md): POS-01 tanpa serah terima, POS-02, POS-03 dan POS-04 tunai.
+
+- Tabel `sales.settings` (kode outlet, pajak, biaya layanan, pajak termasuk harga, diskon maksimal kasir), `sales.register_codes`, `sales.shifts`, `sales.orders` dan `sales.order_items`. Pesanan dan baris tidak dapat diubah aplikasi. Satu shift terbuka per terminal. Tanggal bisnis = tanggal Asia/Jakarta saat shift dibuka.
+- Penjualan diterima lewat event `sales.order.completed` di [sinkronisasi](../technical/10-offline-sync.md#implementasi-awal). Server menghitung ulang keranjang dengan `calculateCart` dari `@pos/business-logic`: harga × jumlah, diskon baris, diskon transaksi proporsional dengan sisa di baris terakhir, biaya layanan dari dasar tanpa pajak, lalu pajak. Bila harga termasuk pajak, dasar = net × 100 / (100 + tarif). Total berbeda ditolak.
+- Penjualan tetap diposting dengan tanda `price_review` bila harga atau faktor satuan berbeda dari harga server pada tanggal bisnis, diskon melebihi batas outlet untuk kasir tanpa `products.update`, atau tarif pajak dan layanan dari perangkat berbeda dari pengaturan outlet. Tanda `stock_short` dipakai bila stok Toko kurang saat event tiba (stok boleh minus). Perangkat memblokir pembayaran saat stok kurang selama server dapat dihubungi.
+- Nomor struk `<kode outlet>-<kode terminal>-<YYMMDD>-<urutan>` unik per tenant. Urutan disimpan di perangkat dan tidak pernah lebih kecil dari urutan terakhir server. Kode bawaan memakai huruf O atau K dan enam karakter terakhir ID.
+- Tutup shift menyimpan hitungan per pecahan, total fisik dan kas seharusnya dari [laci](09-payments.md#implementasi-awal). Kasir melihat kas seharusnya setelah mengisi hitungan.
+- Dashboard **Penjualan** menampilkan shift dan transaksi per outlet dan tanggal serta mengubah pengaturan kasir. Akses: pemilik atau `products.update`.
+- Belum tercakup: parkir, void, refund, item insidental, ubah harga berizin, serah terima dan tutup paksa, cetak dan bagikan struk, diskon transaksi di layar kasir, permintaan Gudang dari keranjang.
 
 ## Terminal dan keranjang
 
@@ -82,3 +94,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Catat alur POS, penyerahan, pembayaran, insentif langsung, koreksi dan shift. |
 | 0.2 | 17 Desember 2026 | Hubungkan konfirmasi pembayaran dan alokasi ke domain 09. |
+| 0.3 | 18 Desember 2026 | Catat implementasi awal shift, penjualan tunai, nomor struk, tanda tinjau dan pengaturan kasir. |

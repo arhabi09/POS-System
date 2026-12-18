@@ -14,6 +14,16 @@ export function decimal(n: bigint) {
 export function required(ok: unknown, message: string): asserts ok {
   if (!ok) throw new DomainError('INVENTORY_INVALID_STATE', message);
 }
+/** Aksi internal modul penjualan, tidak diterima dari API stok. */
+export type SaleAction = {
+  kind: 'sale';
+  requestId: string;
+  variant: string;
+  location: 'store';
+  quantity: string;
+  reason: string;
+};
+export type AnyAction = StockAction | SaleAction;
 export type Balance = { physical: bigint; reserved: bigint; damaged: bigint };
 export const available = (b: Balance) => b.physical - b.reserved - b.damaged;
 export function suggestion(
@@ -42,7 +52,7 @@ export type Doc = {
   location: Place;
   actor: string;
 };
-export function movement(a: StockAction, b: Balance, total: bigint, value: bigint, doc?: Doc) {
+export function movement(a: AnyAction, b: Balance, total: bigint, value: bigint, doc?: Doc) {
   const qty = 'quantity' in a ? fixed(a.quantity) : 0n;
   let delta = 0n,
     reserved = 0n,
@@ -100,6 +110,7 @@ export function movement(a: StockAction, b: Balance, total: bigint, value: bigin
         delta = qty;
         break;
       case 'out':
+      case 'sale':
         delta = -qty;
         break;
       case 'damage':
@@ -119,14 +130,22 @@ export function movement(a: StockAction, b: Balance, total: bigint, value: bigin
     reserved: b.reserved + reserved,
     damaged: b.damaged + damaged,
   };
-  if (available(next) < 0n || next.damaged < 0n || next.reserved < 0n)
+  const short = a.kind === 'sale' && available(next) < 0n;
+  if ((available(next) < 0n && a.kind !== 'sale') || next.damaged < 0n || next.reserved < 0n)
     throw new DomainError(
       'INVENTORY_INSUFFICIENT_STOCK',
       'Stok tersedia atau jumlah rusak tidak mencukupi.',
     );
   const change = delta + transit;
   let amount = 0n;
-  if (change !== 0n) {
+  if (a.kind === 'sale') {
+    // Stok kurang tetap dijual (opsi A). Nilai keluar tidak melebihi nilai persediaan tersisa.
+    const abs = -change;
+    amount =
+      total <= 0n
+        ? 0n
+        : -(abs >= total ? value : ((value * abs + total * 50n) / (total * 100n)) * 100n);
+  } else if (change !== 0n) {
     const cost = 'cost' in a ? a.cost : doc?.cost;
     if (change > 0n && cost != null)
       amount = ((change * fixed(cost) + scale * 50n) / (scale * 100n)) * 100n;
@@ -136,5 +155,5 @@ export function movement(a: StockAction, b: Balance, total: bigint, value: bigin
       amount = ((value * abs + total * 50n) / (total * 100n)) * 100n * (change < 0n ? -1n : 1n);
     }
   }
-  return { delta, reserved, damaged, transit, amount, status, remaining };
+  return { delta, reserved, damaged, transit, amount, status, remaining, short };
 }

@@ -1,0 +1,607 @@
+import { useEffect, useReducer, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { MobileTheme } from '@pos/design-tokens';
+import { calculateCart, type CartTotals } from '@pos/business-logic';
+import {
+  denominations,
+  inventorySchema,
+  offerSchema,
+  pushResult,
+  salesState,
+  type SalesState,
+} from '@pos/contracts';
+import { PriceLookup } from '../PriceLookup';
+import { Denied, request, Unreachable, type Binding } from '../terminal';
+import { cartReducer, emptyCart, toCartInput } from './cart';
+import {
+  adoptShift,
+  currentShift,
+  localExpected,
+  nextReceipt,
+  openSalesDb,
+  openShiftLocal,
+  outboxCounts,
+  outboxStore,
+  record,
+  shiftEvent,
+  type LocalShift,
+  type SalesDb,
+} from './db';
+import { pushOutbox } from './outbox';
+import { uuidv7 } from './uuid';
+
+type Props = {
+  binding: Binding;
+  token: string;
+  colors: MobileTheme['colors'];
+  tr: (id: string, en: string) => string;
+  onDenied: () => void;
+  permissionPrompt: (open: boolean) => void;
+};
+const jakartaDate = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+const money = (v: string | number) => 'Rp' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const digits = (v: string) => v.replace(/\D/g, '');
+
+export function SalesHome({ binding, token, colors: c, tr, onDenied, permissionPrompt }: Props) {
+  const [db, setDb] = useState<SalesDb>();
+  const [server, setServer] = useState<SalesState>();
+  const [shift, setShift] = useState<LocalShift | null>(null);
+  const [counts, setCounts] = useState({ pending: 0, failed: 0 });
+  const [cart, dispatch] = useReducer(cartReducer, emptyCart);
+  const [busy, setBusy] = useState(true);
+  const [message, setMessage] = useState('');
+  const [tab, setTab] = useState<'sell' | 'shift'>('sell');
+  const [tendered, setTendered] = useState('');
+  const [receipt, setReceipt] = useState<{ number: string; totals: CartTotals; change: string }>();
+  const [opening, setOpening] = useState('');
+  const [cash, setCash] = useState({ amount: '', reason: '' });
+  const [count, setCount] = useState<Record<string, string>>({});
+  const [expected, setExpected] = useState<number>();
+  const did = binding.did;
+  const styles = StyleSheet.create({
+    wrap: { gap: 12 },
+    row: { flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' },
+    label: { fontFamily: 'InterBold', color: c['text.primary'] },
+    note: { color: c['text.secondary'], fontFamily: 'Inter' },
+    big: { fontFamily: 'InterBold', color: c['action.primary'], fontSize: 22 },
+    card: { gap: 6, padding: 14, borderRadius: 12, backgroundColor: c['bg.canvas'] },
+    input: {
+      flex: 1,
+      minWidth: 90,
+      borderWidth: 1,
+      borderColor: c['border.strong'],
+      color: c['text.primary'],
+      borderRadius: 12,
+      padding: 12,
+      fontSize: 15,
+      minHeight: 48,
+    },
+    action: {
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+      borderRadius: 12,
+      backgroundColor: c['action.secondary'],
+    },
+    primary: {
+      paddingVertical: 16,
+      alignItems: 'center',
+      borderRadius: 12,
+      backgroundColor: c['action.primary'],
+    },
+    primaryText: { fontFamily: 'InterBold', color: c['text.onPrimary'] },
+  });
+
+  function fail(err: unknown) {
+    if (err instanceof Denied && err.status === 401) onDenied();
+    else if (err instanceof Unreachable)
+      setMessage(
+        tr(
+          'Tersimpan di perangkat. Akan dikirim saat online.',
+          'Saved on device. Will send when online.',
+        ),
+      );
+    else
+      setMessage(
+        err instanceof Error ? err.message : tr('Terjadi kesalahan.', 'Something went wrong.'),
+      );
+  }
+  async function sync(d: SalesDb) {
+    await pushOutbox(outboxStore(d), async (events) =>
+      pushResult.parse(
+        await request(
+          'sync/push',
+          { deviceId: did, schemaVersion: 1, deviceTime: new Date().toISOString(), events },
+          token,
+          did,
+        ),
+      ),
+    );
+    setCounts(await outboxCounts(d));
+  }
+  function run(work: (d: SalesDb) => Promise<void>) {
+    if (!db || busy) return;
+    setBusy(true);
+    setMessage('');
+    work(db)
+      .catch(fail)
+      .finally(() => {
+        setBusy(false);
+      });
+  }
+
+  useEffect(() => {
+    const alive = { current: true };
+    (async () => {
+      const d = await openSalesDb(binding.tid);
+      const state = salesState.parse(
+        await request('identity/cashier/sales', undefined, token, did),
+      );
+      if (state.shift && !(await currentShift(d))) await adoptShift(d, state.shift);
+      const local = await currentShift(d);
+      if (!alive.current) return;
+      setDb(d);
+      setServer(state);
+      setShift(local);
+      await sync(d);
+    })()
+      .catch(fail)
+      .finally(() => {
+        if (alive.current) setBusy(false);
+      });
+    return () => {
+      alive.current = false;
+    };
+    // Dimuat sekali per sesi kasir; komponen dipasang ulang saat kasir berganti.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const settings = server?.settings;
+  let totals: CartTotals | undefined;
+  let invalid = '';
+  if (settings && cart.lines.length)
+    try {
+      totals = calculateCart(toCartInput(cart, settings));
+    } catch {
+      invalid = tr('Diskon melebihi total.', 'Discount exceeds total.');
+    }
+  const change = totals ? Number(digits(tendered) || '0') - Number(totals.total) : 0;
+  const button = (label: string, onPress: () => void, primary = false) => (
+    <Pressable
+      accessibilityRole="button"
+      disabled={busy}
+      style={primary ? styles.primary : styles.action}
+      onPress={onPress}
+    >
+      <Text style={primary ? styles.primaryText : styles.label}>{busy ? '…' : label}</Text>
+    </Pressable>
+  );
+
+  async function requote(id: string, quantity: string) {
+    const line = cart.lines.find((l) => l.id === id);
+    if (!line || !(Number(quantity) > 0)) return;
+    const offers = offerSchema
+      .array()
+      .parse(await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did));
+    const hit = offers.find((o) => o.variantId === line.variant && o.unitId === line.unit);
+    if (!hit) throw new Error(tr('Harga tidak ditemukan.', 'Price not found.'));
+    dispatch({ type: 'quantity', id, quantity, price: hit.price });
+  }
+
+  /** INV-05: blokir penjualan bila stok Toko kurang, selama server dapat dihubungi. */
+  async function checkStock() {
+    const need = new Map<string, number>();
+    for (const l of cart.lines)
+      need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
+    for (const [variant, qty] of need) {
+      let data;
+      try {
+        data = inventorySchema.parse(
+          await request('identity/cashier/inventory', { variant }, token, did),
+        );
+      } catch (err) {
+        if (err instanceof Unreachable) return;
+        throw err;
+      }
+      const item = data.items[0];
+      if (item && Number(item.store.available) < qty)
+        throw new Error(
+          tr(
+            `Stok Toko ${item.name} tinggal ${item.store.available}. Minta dari Gudang dulu.`,
+            `Only ${item.store.available} of ${item.name} in store. Request from warehouse first.`,
+          ),
+        );
+    }
+  }
+
+  function pay() {
+    run(async (d) => {
+      if (!shift || !server || !settings || !totals) return;
+      if (change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
+      await checkStock();
+      const date = shift.businessDate;
+      let seq = 0;
+      await d.withExclusiveTransactionAsync(async (tx) => {
+        seq = await nextReceipt(tx, date, server.lastReceipt);
+      });
+      const number = `${settings.outletCode}-${settings.registerCode}-${date.slice(2).replace(/-/g, '')}-${String(seq).padStart(4, '0')}`;
+      const id = uuidv7();
+      const paid = { tendered: digits(tendered), change: String(change) };
+      const opened = await shiftEvent(d, shift.id);
+      await record(
+        d,
+        'sales.order.completed',
+        {
+          id,
+          shift: shift.id,
+          receipt: number,
+          cashier: server.cashier,
+          lines: cart.lines.map(
+            ({ id: lid, variant, unit, factor, quantity, price, discount }) => ({
+              id: lid,
+              variant,
+              unit,
+              factor,
+              quantity,
+              price,
+              discount,
+            }),
+          ),
+          discount: cart.discount,
+          serviceRate: settings.serviceRate,
+          taxRate: settings.taxRate,
+          taxIncluded: settings.taxIncluded,
+          totals,
+          payment: paid,
+        },
+        date,
+        opened ? [opened] : [],
+        async (tx) => {
+          await tx.runAsync(
+            'INSERT INTO sales(id,shift,receipt,total,payload,created) VALUES(?,?,?,?,?,?)',
+            id,
+            shift.id,
+            number,
+            totals.total,
+            JSON.stringify(cart),
+            new Date().toISOString(),
+          );
+        },
+      );
+      setReceipt({ number, totals, change: paid.change });
+      dispatch({ type: 'clear' });
+      setTendered('');
+      await sync(d).catch(fail);
+    });
+  }
+
+  if (!db || !server)
+    return (
+      <View style={styles.wrap}>
+        <Text style={styles.note}>
+          {busy ? tr('Menyiapkan kasir…', 'Preparing register…') : message}
+        </Text>
+      </View>
+    );
+
+  const status = (
+    <View style={styles.row}>
+      <Text style={styles.note}>
+        {tr('Tertunda', 'Pending')} {counts.pending} · {tr('Gagal', 'Failed')} {counts.failed}
+      </Text>
+      {button(tr('Kirim sekarang', 'Send now'), () => {
+        run(sync);
+      })}
+    </View>
+  );
+
+  if (!shift)
+    return (
+      <View style={styles.wrap}>
+        <Text style={styles.label}>{tr('Buka shift', 'Open shift')}</Text>
+        <TextInput
+          accessibilityLabel={tr('Kas awal', 'Opening cash')}
+          style={styles.input}
+          keyboardType="number-pad"
+          placeholder={tr('Kas awal (Rp)', 'Opening cash (Rp)')}
+          placeholderTextColor={c['text.secondary']}
+          value={opening}
+          onChangeText={(v) => {
+            setOpening(digits(v));
+          }}
+        />
+        {button(
+          tr('Buka shift', 'Open shift'),
+          () => {
+            run(async (d) => {
+              const s = await openShiftLocal(d, jakartaDate(), opening || '0');
+              setShift(s);
+              setOpening('');
+              await sync(d).catch(fail);
+            });
+          },
+          true,
+        )}
+        {!!message && <Text style={styles.note}>{message}</Text>}
+        {status}
+      </View>
+    );
+
+  const tabs = (
+    <View style={styles.row}>
+      {button(tr('Jual', 'Sell'), () => {
+        setTab('sell');
+      })}
+      {button(tr('Kas & shift', 'Cash & shift'), () => {
+        setTab('shift');
+      })}
+    </View>
+  );
+
+  if (tab === 'shift') {
+    const countedTotal = denominations.reduce((n, d) => n + Number(d) * Number(count[d] ?? '0'), 0);
+    const move = (direction: 'in' | 'out') => {
+      run(async (d) => {
+        if (!digits(cash.amount) || !cash.reason.trim())
+          throw new Error(tr('Isi jumlah dan alasan.', 'Enter amount and reason.'));
+        const id = uuidv7();
+        const opened = await shiftEvent(d, shift.id);
+        await record(
+          d,
+          'cash.moved',
+          {
+            id,
+            shift: shift.id,
+            direction,
+            amount: digits(cash.amount),
+            reason: cash.reason.trim(),
+          },
+          shift.businessDate,
+          opened ? [opened] : [],
+          async (tx) => {
+            await tx.runAsync(
+              'INSERT INTO cash_movements(id,shift,direction,amount,reason,created) VALUES(?,?,?,?,?,?)',
+              id,
+              shift.id,
+              direction,
+              digits(cash.amount),
+              cash.reason.trim(),
+              new Date().toISOString(),
+            );
+          },
+        );
+        setCash({ amount: '', reason: '' });
+        setMessage(tr('Tersimpan.', 'Saved.'));
+        await sync(d).catch(fail);
+      });
+    };
+    return (
+      <View style={styles.wrap}>
+        {tabs}
+        <Text style={styles.label}>{tr('Kas masuk / keluar', 'Cash in / out')}</Text>
+        <View style={styles.row}>
+          <TextInput
+            accessibilityLabel={tr('Jumlah', 'Amount')}
+            style={styles.input}
+            keyboardType="number-pad"
+            placeholder="Rp"
+            placeholderTextColor={c['text.secondary']}
+            value={cash.amount}
+            onChangeText={(v) => {
+              setCash((x) => ({ ...x, amount: digits(v) }));
+            }}
+          />
+          <TextInput
+            accessibilityLabel={tr('Alasan', 'Reason')}
+            style={styles.input}
+            placeholder={tr('Alasan', 'Reason')}
+            placeholderTextColor={c['text.secondary']}
+            value={cash.reason}
+            onChangeText={(v) => {
+              setCash((x) => ({ ...x, reason: v }));
+            }}
+          />
+        </View>
+        <View style={styles.row}>
+          {button(tr('Kas masuk', 'Cash in'), () => {
+            move('in');
+          })}
+          {button(tr('Kas keluar', 'Cash out'), () => {
+            move('out');
+          })}
+        </View>
+        <Text style={styles.label}>
+          {tr('Tutup shift — hitung fisik', 'Close shift — count cash')}
+        </Text>
+        {denominations.map((d) => (
+          <View key={d} style={styles.row}>
+            <Text style={[styles.note, { width: 90 }]}>{money(d)}</Text>
+            <TextInput
+              accessibilityLabel={money(d)}
+              style={styles.input}
+              keyboardType="number-pad"
+              value={count[d] ?? ''}
+              onChangeText={(v) => {
+                setCount((x) => ({ ...x, [d]: digits(v) }));
+                setExpected(undefined);
+              }}
+            />
+          </View>
+        ))}
+        <Text style={styles.label}>
+          {tr('Total fisik', 'Counted')} {money(countedTotal)}
+        </Text>
+        {expected === undefined ? (
+          button(tr('Lihat selisih', 'Show difference'), () => {
+            run(async (d) => {
+              setExpected(await localExpected(d, shift));
+            });
+          })
+        ) : (
+          <View style={styles.card}>
+            <Text style={styles.note}>
+              {tr('Kas seharusnya', 'Expected cash')} {money(expected)}
+            </Text>
+            <Text style={styles.big}>
+              {tr('Selisih', 'Difference')} {money(countedTotal - expected)}
+            </Text>
+            {button(
+              tr('Tutup shift', 'Close shift'),
+              () => {
+                run(async (d) => {
+                  const counted = Object.fromEntries(
+                    Object.entries(count).filter(([, v]) => Number(v) > 0),
+                  );
+                  const opened = await shiftEvent(d, shift.id);
+                  await record(
+                    d,
+                    'shift.closed',
+                    {
+                      shift: shift.id,
+                      counted,
+                      countedTotal: String(countedTotal),
+                      expected: String(expected),
+                    },
+                    shift.businessDate,
+                    opened ? [opened] : [],
+                    async (tx) => {
+                      await tx.runAsync("UPDATE shifts SET status='closed' WHERE id=?", shift.id);
+                    },
+                  );
+                  setShift(null);
+                  setCount({});
+                  setExpected(undefined);
+                  setTab('sell');
+                  await sync(d).catch(fail);
+                });
+              },
+              true,
+            )}
+          </View>
+        )}
+        {!!message && <Text style={styles.note}>{message}</Text>}
+        {status}
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.wrap}>
+      {tabs}
+      <PriceLookup
+        token={token}
+        device={did}
+        permissionPrompt={permissionPrompt}
+        colors={c}
+        tr={tr}
+        onDenied={onDenied}
+        onAdd={(offer) => {
+          setReceipt(undefined);
+          dispatch({ type: 'add', offer, id: uuidv7() });
+        }}
+      />
+      {cart.lines.map((l, i) => (
+        <View key={l.id} style={styles.card}>
+          <Text style={styles.label}>
+            {l.name} · {l.unitCode}
+          </Text>
+          <View style={styles.row}>
+            <TextInput
+              accessibilityLabel={tr('Jumlah', 'Quantity')}
+              style={styles.input}
+              keyboardType="decimal-pad"
+              defaultValue={l.quantity}
+              onEndEditing={(e) => {
+                const q = e.nativeEvent.text.replace(',', '.');
+                run(async () => {
+                  await requote(l.id, q);
+                });
+              }}
+            />
+            <TextInput
+              accessibilityLabel={tr('Diskon %', 'Discount %')}
+              style={styles.input}
+              keyboardType="decimal-pad"
+              placeholder={tr('Diskon %', 'Discount %')}
+              placeholderTextColor={c['text.secondary']}
+              onEndEditing={(e) => {
+                const value = e.nativeEvent.text.replace(',', '.') || '0';
+                const before = cart;
+                dispatch({
+                  type: 'discount',
+                  id: l.id,
+                  discount: { kind: 'percent', value },
+                  max: settings?.maxDiscount ?? '0',
+                });
+                if (
+                  before.lines[i]?.discount.value !== value &&
+                  Number(value) > Number(settings?.maxDiscount ?? '0')
+                )
+                  setMessage(tr('Diskon melebihi batas kasir.', 'Discount above cashier limit.'));
+              }}
+            />
+            {button('×', () => {
+              dispatch({ type: 'remove', id: l.id });
+            })}
+          </View>
+          <Text style={styles.note}>
+            {money(l.price)} × {l.quantity} = {money(totals?.lines[i]?.total ?? '0')}
+          </Text>
+        </View>
+      ))}
+      {totals && (
+        <View style={styles.card}>
+          <Text style={styles.note}>
+            Subtotal {money(totals.subtotal)} · {tr('Diskon', 'Discount')}{' '}
+            {money(Number(totals.lineDiscount) + Number(totals.orderDiscount))}
+          </Text>
+          <Text style={styles.note}>
+            {tr('Layanan', 'Service')} {money(totals.service)} · {tr('Pajak', 'Tax')}{' '}
+            {money(totals.tax)}
+          </Text>
+          <Text style={styles.big}>Total {money(totals.total)}</Text>
+          <TextInput
+            accessibilityLabel={tr('Uang diterima', 'Cash received')}
+            style={styles.input}
+            keyboardType="number-pad"
+            placeholder={tr('Uang diterima (Rp)', 'Cash received (Rp)')}
+            placeholderTextColor={c['text.secondary']}
+            value={tendered}
+            onChangeText={(v) => {
+              setTendered(digits(v));
+            }}
+          />
+          <View style={styles.row}>
+            {button(tr('Uang pas', 'Exact'), () => {
+              setTendered(totals.total);
+            })}
+            {['50000', '100000'].map((v) =>
+              button(money(v), () => {
+                setTendered(v);
+              }),
+            )}
+          </View>
+          <Text style={styles.label}>
+            {tr('Kembalian', 'Change')} {change >= 0 ? money(change) : '—'}
+          </Text>
+          {button(tr('Bayar tunai', 'Pay cash'), pay, true)}
+        </View>
+      )}
+      {!!invalid && <Text style={styles.note}>{invalid}</Text>}
+      {receipt && (
+        <View style={styles.card}>
+          <Text style={styles.label}>
+            {tr('Struk', 'Receipt')} {receipt.number}
+          </Text>
+          <Text style={styles.note}>
+            Total {money(receipt.totals.total)} · {tr('Kembalian', 'Change')}{' '}
+            {money(receipt.change)}
+          </Text>
+        </View>
+      )}
+      {!!message && <Text style={styles.note}>{message}</Text>}
+      {status}
+    </View>
+  );
+}

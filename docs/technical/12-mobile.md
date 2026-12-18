@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.3 · 18 Desember 2026
+Aktif v1.4 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -21,6 +21,12 @@ Pencarian saat ini memerlukan koneksi. Penyimpanan dan sinkronisasi katalog offl
 Kasir dengan `inventory.read` mengetuk hasil pencarian harga untuk membuka panel stok varian tersebut. Panel memanggil `POST /v1/identity/cashier/inventory` dengan JWT kasir dan `X-Device-Id`. Outlet ditentukan dari perangkat. Panel menampilkan stok tersedia di Toko dan Gudang, rak dan bin, tanda di bawah minimum, jumlah dalam perjalanan serta permintaan Gudang ke Toko. Harga modal tidak dikirim.
 
 Dengan `inventory.request`, kasir meminta stok dari Gudang beserta alasan atau membatalkan permintaan yang belum dikirim. Jumlah kosong memakai saran isi ulang. Dengan `inventory.receive_store`, kasir menerima kiriman sebagian atau seluruh sisa. Setiap aksi memakai UUID baru dari `uuid.v4()` milik Expo, dan aturannya mengikuti [domain 05](../database/05-inventory.md#implementasi-awal). Panel dikosongkan saat kasir dikunci. Fitur ini memerlukan koneksi.
+
+## Penjualan kasir
+
+- `expo-sqlite` memakai SQLCipher (`useSQLCipher`). Berkas `sales-<tenant>.db` dikunci dengan 32 byte acak dari `Terminal.databaseKey`, disimpan terenkripsi Keystore. Migrasi lokal memakai `PRAGMA user_version`.
+- Tabel lokal `shifts`, `cash_movements`, `sales`, `meta` dan `local_outbox`. Baris bisnis dan event outbox ditulis dalam satu transaksi. ID memakai UUID v7 buatan perangkat.
+- Layar kasir: buka shift dengan kas awal, cari atau pindai lalu **Tambah ke keranjang**, ubah jumlah (harga grosir dihitung ulang dari server), diskon persen per baris dalam batas outlet, bayar tunai dengan uang pas atau pecahan, lalu nomor struk tampil. Tab **Kas & shift** mencatat kas masuk dan keluar serta tutup shift per pecahan. Indikator menampilkan event tertunda dan gagal.
 
 ## Platform
 
@@ -108,3 +114,4 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 | 1.1 | 18 Desember 2026 | Jelaskan penyimpanan terenkripsi dan validasi waktu terminal. |
 | 1.2 | 18 Desember 2026 | Catat pencarian dan pemindaian harga saat kasir online. |
 | 1.3 | 18 Desember 2026 | Catat panel stok kasir untuk melihat lokasi, meminta, menerima dan membatalkan perpindahan. |
+| 1.4 | 18 Desember 2026 | Catat basis data penjualan lokal, layar shift dan keranjang tunai. |

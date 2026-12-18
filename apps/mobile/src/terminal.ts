@@ -7,6 +7,8 @@ interface Vault {
   forget(code: string): Promise<void>;
   cache(code: string, value: string): Promise<void>;
   offline(code: string, pin: string): Promise<string | null>;
+  databaseKey(tenant: string): Promise<string>;
+  sha256(value: string): Promise<string>;
 }
 export const vault = requireNativeModule<Vault>('Terminal');
 export type Binding = {

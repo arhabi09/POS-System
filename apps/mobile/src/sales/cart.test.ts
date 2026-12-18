@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import type { Offer } from '@pos/contracts';
+import { cartReducer, emptyCart, toCartInput } from './cart';
+
+const offer = (over: Partial<Offer> = {}): Offer => ({
+  name: 'Mineral',
+  variant: 'Default',
+  sku: 'AIR01',
+  unit: 'PCS',
+  price: '20000',
+  total: '20000',
+  baseQuantity: '1',
+  baseUnit: 'PCS',
+  min: '1',
+  variantId: '0193b2c0-0000-7000-8000-000000000001',
+  unitId: '0193b2c0-0000-7000-8000-000000000002',
+  ...over,
+});
+const add = (o: Offer, id = 'l1') => ({ type: 'add', offer: o, id }) as const;
+
+describe('cartReducer', () => {
+  it('adds the same variant and unit to one line', () => {
+    let s = cartReducer(emptyCart, add(offer(), 'l1'));
+    s = cartReducer(s, add(offer(), 'l2'));
+    expect(s.lines).toHaveLength(1);
+    expect(s.lines[0]?.quantity).toBe('2');
+  });
+  it('derives the unit factor from the quoted base quantity', () => {
+    const s = cartReducer(
+      emptyCart,
+      add(
+        offer({
+          unit: 'DUS',
+          unitId: '0193b2c0-0000-7000-8000-000000000003',
+          baseQuantity: '12',
+          price: '200000',
+          total: '200000',
+        }),
+      ),
+    );
+    expect(s.lines[0]?.factor).toBe('12');
+  });
+  it('replaces the price when the quantity reaches a wholesale tier', () => {
+    let s = cartReducer(emptyCart, add(offer()));
+    s = cartReducer(s, { type: 'quantity', id: 'l1', quantity: '10', price: '18000' });
+    expect(s.lines[0]).toMatchObject({ quantity: '10', price: '18000' });
+    s = cartReducer(s, { type: 'quantity', id: 'l1', quantity: '9', price: '20000' });
+    expect(s.lines[0]?.price).toBe('20000');
+  });
+  it('refuses a line discount above the cashier limit', () => {
+    const s = cartReducer(emptyCart, add(offer()));
+    const next = cartReducer(s, {
+      type: 'discount',
+      id: 'l1',
+      discount: { kind: 'percent', value: '15' },
+      max: '10',
+    });
+    expect(next).toBe(s);
+    const ok = cartReducer(s, {
+      type: 'discount',
+      id: 'l1',
+      discount: { kind: 'amount', value: '2000' },
+      max: '10',
+    });
+    expect(ok.lines[0]?.discount).toEqual({ kind: 'amount', value: '2000' });
+  });
+  it('builds the shared calculation input', () => {
+    const s = cartReducer(emptyCart, add(offer()));
+    expect(toCartInput(s, { serviceRate: '5', taxRate: '11', taxIncluded: false })).toMatchObject({
+      lines: [{ id: 'l1', price: '20000', quantity: '1' }],
+      serviceRate: '5',
+    });
+  });
+});

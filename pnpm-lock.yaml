@@ -296,6 +296,9 @@ importers:
       '@pos/backend-sync':
         specifier: workspace:*
         version: link:../../packages/backend/sync
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../packages/business-logic
       '@pos/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -402,6 +405,9 @@ importers:
       '@expo/ui':
         specifier: ~58.2.0
         version: 58.2.0(@babel/core@7.29.20(supports-color@11.0.0))(expo@58.1.4)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0))(react@19.3.0)(supports-color@11.0.0))(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0))(react@19.3.0)
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../packages/business-logic
       '@pos/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -905,6 +911,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1266,6 +1275,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1420,6 +1432,18 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/backend-pricing':
+        specifier: workspace:*
+        version: link:../pricing
+      '@pos/backend-shared-kernel':
+        specifier: workspace:*
+        version: link:../shared-kernel
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../business-logic
+      '@pos/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -1442,6 +1466,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1559,6 +1586,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
