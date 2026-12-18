@@ -23,7 +23,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba kotor, gross margin dan produk terlaris dari ringkasan server; laba bersih, piutang dan utang segera hadir |
 | Web Dashboard | Executive Dashboard, Pusat notifikasi | ❌ | ❌ | Modul 7 |
 | Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift dan tutup paksa di halaman yang sama |
-| Penjualan | Detail transaksi | ✅ | ✅ | Modal detail di `apps/web/src/sales/Sales.tsx` (`GET sales/:outlet/orders/:id`) |
+| Penjualan | Detail transaksi | ✅ | ✅ | Halaman `/penjualan/:id` (`apps/web/src/sales/Detail.tsx`); kartu Stok dan Jurnal belum ada, Kirim WhatsApp dan Cetak ulang segera hadir, Refund dari aplikasi kasir |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
 | Penjualan | Verifikasi pembayaran, Piutang tempo | ❌ | ❌ | Modul 3 |
 | Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |

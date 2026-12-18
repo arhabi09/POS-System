@@ -63,16 +63,17 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
 
 /**
  * Ringkasan hari itu: pendapatan bersih tanpa layanan dan pajak, HPP dari mutasi stok jual (ID mutasi
- * sama dengan ID baris pesanan) dikurangi bagian yang direfund, dan lima produk terlaris.
+ * sama dengan ID baris pesanan) dikurangi bagian yang direfund, dan lima produk terlaris menurut nilai
+ * jual kotor (tanpa dikurangi refund). Penjualan stok minus bisa ber-HPP nol, sehingga laba bersifat sementara.
  */
 async function summary(db: EntityManager, oid: string, date: string, withCost: boolean) {
   const [money] = await db.query<{ revenue: string; cost: string }[]>(
     `WITH sold AS (
-   SELECT i.id,i.quantity,i.net,abs(coalesce(m.amount,0)) cost FROM sales.order_items i
+   SELECT i.id,i.quantity,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.order_items i
    JOIN sales.orders o ON o.id=i.order_id LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'
    WHERE o.outlet_id=$1 AND o.business_date=$2),
  back AS (
-   SELECT ri.quantity/i.quantity share,i.net,abs(coalesce(m.amount,0)) cost FROM sales.refund_items ri
+   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.refund_items ri
    JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
    JOIN sales.order_items i ON i.id=ri.item_id LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'
    WHERE o.outlet_id=$1 AND f.business_date=$2)
@@ -85,7 +86,7 @@ async function summary(db: EntityManager, oid: string, date: string, withCost: b
  trim_scale(sum(i.quantity*i.factor))::text quantity,trim_scale(sum(i.total))::text total
  FROM sales.order_items i JOIN sales.orders o ON o.id=i.order_id JOIN catalog.product_variants v ON v.id=i.variant_id
  JOIN catalog.products p ON p.id=v.product_id WHERE o.outlet_id=$1 AND o.business_date=$2
- GROUP BY v.id,p.name,v.name ORDER BY sum(i.total) DESC LIMIT 5`,
+ GROUP BY v.id,p.name,v.name ORDER BY sum(i.total) DESC,v.id LIMIT 5`,
     [oid, date],
   );
   return {

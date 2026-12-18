@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import Constants from 'expo-constants';
 import { pushResult, salesState, snapshotSchema, type SalesState } from '@pos/contracts';
 import { Denied, request, Unreachable, type Binding } from '../terminal';
 import type { ApprovalAsk } from './Approval';
@@ -110,7 +111,12 @@ export function useRegister({
     const now = new Date().toISOString();
     await request(
       'sync/status',
-      { ...(await outboxCounts(d)), lastSync: now, deviceTime: now, appVersion: '1.0.0' },
+      {
+        ...(await outboxCounts(d)),
+        lastSync: now,
+        deviceTime: now,
+        appVersion: Constants.expoConfig?.version ?? '0.0.0',
+      },
       token,
       did,
     ).catch(() => undefined);

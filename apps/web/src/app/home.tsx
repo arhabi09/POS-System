@@ -173,7 +173,6 @@ export function Home() {
       ? Number(d.summary.revenue) - Number(d.summary.cost)
       : undefined;
   const profit = profitOf(today);
-  const profitY = profitOf(yesterday);
   const revenue = Number(today?.summary.revenue ?? 0);
   const margin = profit !== undefined && revenue > 0 ? (profit / revenue) * 100 : undefined;
   const top = today?.summary.products ?? [];
@@ -238,9 +237,6 @@ export function Home() {
               <Kpi
                 label={tr('Laba Kotor', 'Gross Profit')}
                 value={profit === undefined ? '—' : rupiah(profit)}
-                change={
-                  profit !== undefined && profitY !== undefined ? delta(profit, profitY) : undefined
-                }
                 fresh={fresh}
                 provisional
               />
