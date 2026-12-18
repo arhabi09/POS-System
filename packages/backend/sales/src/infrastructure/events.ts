@@ -1,0 +1,297 @@
+import { AuthorizationError, DomainError } from '@pos/backend-shared-kernel';
+import { calculateCart } from '@pos/business-logic';
+import { denominations, type SaleCompleted, type SyncEvent } from '@pos/contracts';
+import type { EntityManager } from 'typeorm';
+
+export type SalesContext = {
+  tid: string;
+  oid: string;
+  did: string;
+  register: string;
+  mid: string;
+  permissions: string[];
+};
+type Line = { debit: string; credit: string; amount: string };
+type DrawerKind = 'opening' | 'sale' | 'in' | 'out';
+/** Fungsi modul lain yang disuntikkan aplikasi, agar modul sales tidak mengimpor modul bisnis lain. */
+export type SalesHooks = {
+  price(
+    variant: string,
+    unit: string,
+    quantity: string,
+    date: string,
+  ): Promise<{ price: string; factor: string } | null>;
+  stock(
+    lines: { id: string; variant: string; quantity: string }[],
+    receipt: string,
+    businessDate: string,
+  ): Promise<string[]>;
+  journal(source: string, businessDate: string, kind: string, lines: Line[]): Promise<boolean>;
+  drawer(e: {
+    id: string;
+    shift: string;
+    kind: DrawerKind;
+    amount: string;
+    reason: string;
+    businessDate: string;
+  }): Promise<void>;
+  drawerExpected(shift: string): Promise<string>;
+  payment(p: {
+    id: string;
+    order: string;
+    amount: string;
+    tendered: string;
+    change: string;
+    businessDate: string;
+  }): Promise<void>;
+};
+type Event<T extends SyncEvent['type']> = Extract<SyncEvent, { type: T }>;
+
+const fail = (code: string, message: string): never => {
+  throw new DomainError(code, message);
+};
+function need(ctx: SalesContext, permission: string) {
+  if (!ctx.permissions.includes(permission))
+    throw new AuthorizationError('SALES_ACCESS_DENIED', 'Tidak memiliki akses untuk tindakan ini.');
+}
+async function openShiftOf(db: EntityManager, ctx: SalesContext, id: string) {
+  const [shift] = await db.query<{ business_date: string; status: string }[]>(
+    'SELECT business_date::text,status FROM sales.shifts WHERE id=$1 AND register_id=$2 FOR UPDATE',
+    [id, ctx.register],
+  );
+  if (!shift) return fail('SALES_SHIFT_NOT_FOUND', 'Shift tidak ditemukan untuk terminal ini.');
+  if (shift.status !== 'open') fail('SALES_SHIFT_CLOSED', 'Shift sudah ditutup.');
+  return shift;
+}
+/** True bila shift ada di server. Dipakai untuk menunda event yang tiba lebih dulu. */
+export async function shiftExists(db: EntityManager, id: string) {
+  return (await db.query<unknown[]>('SELECT 1 FROM sales.shifts WHERE id=$1', [id])).length > 0;
+}
+
+export async function openShift(
+  db: EntityManager,
+  ctx: SalesContext,
+  e: Event<'shift.opened'>,
+  hooks: SalesHooks,
+) {
+  need(ctx, 'cash.record');
+  const [busy] = await db.query<unknown[]>(
+    "SELECT 1 FROM sales.shifts WHERE register_id=$1 AND status='open'",
+    [ctx.register],
+  );
+  if (busy) fail('SALES_SHIFT_OPEN', 'Terminal masih memiliki shift terbuka.');
+  const p = e.payload;
+  await db.query(
+    `INSERT INTO sales.shifts(tenant_id,id,outlet_id,register_id,device_id,business_date,opened_by,opened_at,opening_cash)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [
+      ctx.tid,
+      p.shift,
+      ctx.oid,
+      ctx.register,
+      ctx.did,
+      e.businessDate,
+      ctx.mid,
+      p.openedAt,
+      p.openingCash,
+    ],
+  );
+  await hooks.drawer({
+    id: e.eventId,
+    shift: p.shift,
+    kind: 'opening',
+    amount: p.openingCash,
+    reason: 'Kas awal',
+    businessDate: e.businessDate,
+  });
+}
+
+export async function moveCash(
+  db: EntityManager,
+  ctx: SalesContext,
+  e: Event<'cash.moved'>,
+  hooks: SalesHooks,
+) {
+  need(ctx, 'cash.record');
+  const p = e.payload;
+  const shift = await openShiftOf(db, ctx, p.shift);
+  if (p.direction === 'out' && Number(await hooks.drawerExpected(p.shift)) < Number(p.amount))
+    fail('SALES_DRAWER_SHORT', 'Kas laci tidak mencukupi.');
+  await hooks.drawer({
+    id: p.id,
+    shift: p.shift,
+    kind: p.direction,
+    amount: p.amount,
+    reason: p.reason,
+    businessDate: shift.business_date,
+  });
+  const [debit, credit] = p.direction === 'in' ? ['1101', '6101'] : ['6101', '1101'];
+  if (
+    !(await hooks.journal(p.id, shift.business_date, 'cash.' + p.direction, [
+      { debit, credit, amount: p.amount },
+    ]))
+  )
+    fail('SALES_PERIOD_CLOSED', 'Periode akuntansi sudah ditutup.');
+}
+
+function percentOf(part: string, whole: string) {
+  return Number(whole) > 0 ? (Number(part) / Number(whole)) * 100 : 0;
+}
+async function maxDiscount(db: EntityManager, oid: string) {
+  const [s] = await db.query<{ max: string }[]>(
+    'SELECT max_discount::text max FROM sales.settings WHERE outlet_id=$1',
+    [oid],
+  );
+  return Number(s?.max ?? '0');
+}
+
+export async function completeSale(
+  db: EntityManager,
+  ctx: SalesContext,
+  e: Event<'sales.order.completed'>,
+  hooks: SalesHooks,
+) {
+  need(ctx, 'sales.create');
+  const p: SaleCompleted = e.payload;
+  const shift = await openShiftOf(db, ctx, p.shift);
+  const date = shift.business_date;
+  const totals = calculateCart({
+    lines: p.lines.map((l) => ({
+      id: l.id,
+      price: l.price,
+      quantity: l.quantity,
+      discount: l.discount,
+    })),
+    discount: p.discount,
+    serviceRate: p.serviceRate,
+    taxRate: p.taxRate,
+    taxIncluded: p.taxIncluded,
+  });
+  if (JSON.stringify(totals) !== JSON.stringify(p.totals))
+    fail('SALES_TOTAL_MISMATCH', 'Total penjualan tidak sesuai perhitungan server.');
+  if (Number(p.payment.tendered) - Number(totals.total) !== Number(p.payment.change))
+    fail('SALES_PAYMENT_MISMATCH', 'Pembayaran tunai atau kembalian tidak sesuai.');
+  const flags = new Set<string>();
+  const limit = ctx.permissions.includes('products.update') ? 100 : await maxDiscount(db, ctx.oid);
+  const stockLines: { id: string; variant: string; quantity: string }[] = [];
+  const factors: string[] = [];
+  p.lines.forEach((l, i) => {
+    const t = totals.lines[i];
+    if (t && percentOf(t.lineDiscount, t.gross) > limit) flags.add('price_review');
+  });
+  if (
+    percentOf(totals.orderDiscount, String(Number(totals.subtotal) - Number(totals.lineDiscount))) >
+    limit
+  )
+    flags.add('price_review');
+  for (const l of p.lines) {
+    const official = await hooks.price(l.variant, l.unit, l.quantity, date);
+    if (
+      !official ||
+      Number(official.price) !== Number(l.price) ||
+      Number(official.factor) !== Number(l.factor)
+    )
+      flags.add('price_review');
+    const factor = official?.factor ?? l.factor;
+    factors.push(factor);
+    stockLines.push({
+      id: l.id,
+      variant: l.variant,
+      quantity: String(Number(factor) * Number(l.quantity)),
+    });
+  }
+  const short = await hooks.stock(stockLines, p.receipt, date);
+  if (short.length) flags.add('stock_short');
+  await db.query(
+    `INSERT INTO sales.orders(tenant_id,id,shift_id,outlet_id,receipt,cashier,business_date,occurred_at,subtotal,line_discount,order_discount,service,tax,total,flags,payload)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    [
+      ctx.tid,
+      p.id,
+      p.shift,
+      ctx.oid,
+      p.receipt,
+      ctx.mid,
+      date,
+      e.occurredAt,
+      totals.subtotal,
+      totals.lineDiscount,
+      totals.orderDiscount,
+      totals.service,
+      totals.tax,
+      totals.total,
+      [...flags].sort(),
+      JSON.stringify(p),
+    ],
+  );
+  for (const [i, l] of p.lines.entries()) {
+    const t = totals.lines[i];
+    if (!t) continue;
+    await db.query(
+      `INSERT INTO sales.order_items(tenant_id,order_id,id,variant_id,unit_id,factor,quantity,price,discount,net,service,tax,total)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      [
+        ctx.tid,
+        p.id,
+        l.id,
+        l.variant,
+        l.unit,
+        factors[i],
+        l.quantity,
+        l.price,
+        JSON.stringify(l.discount),
+        t.net,
+        t.service,
+        t.tax,
+        t.total,
+      ],
+    );
+  }
+  await hooks.payment({
+    id: e.eventId,
+    order: p.id,
+    amount: totals.total,
+    tendered: p.payment.tendered,
+    change: p.payment.change,
+    businessDate: date,
+  });
+  await hooks.drawer({
+    id: p.id,
+    shift: p.shift,
+    kind: 'sale',
+    amount: totals.total,
+    reason: p.receipt,
+    businessDate: date,
+  });
+  const revenue = String(Number(totals.total) - Number(totals.service) - Number(totals.tax));
+  const posted = await hooks.journal(p.id, date, 'sales.order', [
+    { debit: '1101', credit: '4101', amount: revenue },
+    { debit: '1101', credit: '4102', amount: totals.service },
+    { debit: '1101', credit: '2102', amount: totals.tax },
+  ]);
+  if (!posted) fail('SALES_PERIOD_CLOSED', 'Periode akuntansi sudah ditutup.');
+  return { flags: [...flags] };
+}
+
+export async function closeShift(
+  db: EntityManager,
+  ctx: SalesContext,
+  e: Event<'shift.closed'>,
+  hooks: SalesHooks,
+) {
+  need(ctx, 'cash.record');
+  const p = e.payload;
+  await openShiftOf(db, ctx, p.shift);
+  const counted = denominations.reduce(
+    (n, d) => n + Number(d) * Number((p.counted as Partial<Record<string, string>>)[d] ?? '0'),
+    0,
+  );
+  if (String(counted) !== p.countedTotal)
+    fail('SALES_COUNT_MISMATCH', 'Jumlah per pecahan tidak sama dengan total fisik.');
+  const expected = await hooks.drawerExpected(p.shift);
+  await db.query(
+    `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=$3,counted=$4,counted_total=$5,expected=$6 WHERE id=$1`,
+    [p.shift, ctx.mid, e.occurredAt, JSON.stringify(p.counted), p.countedTotal, expected],
+  );
+  return { expected };
+}

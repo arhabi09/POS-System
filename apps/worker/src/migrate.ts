@@ -10,7 +10,11 @@ import {
   AccountsTemplate1797562806000,
 } from '@pos/backend-accounting';
 import { Trials1797562805000 } from '@pos/backend-subscription';
-import { Stock1797562811000, Locations1797562804000 } from '@pos/backend-inventory';
+import {
+  SaleStock1797562818000,
+  Stock1797562811000,
+  Locations1797562804000,
+} from '@pos/backend-inventory';
 import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization';
 import { Registers1797562807000, Workspaces1797562802000 } from '@pos/backend-core';
 import { Devices1797562808000, Accounts1797562801000 } from '@pos/backend-identity';
@@ -63,6 +67,7 @@ export async function migrate(
       Drawer1797562815000,
       SalesAccounts1797562816000,
       Push1797562817000,
+      SaleStock1797562818000,
     ],
   });
   await db.initialize();

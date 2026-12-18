@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { AuthorizationError, ConflictError } from '@pos/backend-shared-kernel';
 import type { EntityManager } from 'typeorm';
-import type { StockAction, Place } from '@pos/contracts';
-import { decimal, fixed, movement, required, type Doc } from '../domain/stock.js';
+import type { Place } from '@pos/contracts';
+import { decimal, fixed, movement, required, type AnyAction, type Doc } from '../domain/stock.js';
 
 export type Operator = {
   tid: string;
@@ -18,7 +18,11 @@ export function allow(actor: Operator, permission: string) {
       'Tidak memiliki akses untuk tindakan stok ini.',
     );
 }
-function authorize(actor: Operator, a: StockAction) {
+function authorize(actor: Operator, a: AnyAction) {
+  if (a.kind === 'sale') {
+    allow(actor, 'sales.create');
+    return;
+  }
   allow(actor, 'inventory.read');
   switch (a.kind) {
     case 'receive':
@@ -55,10 +59,12 @@ async function warehouse(db: EntityManager, actor: Operator) {
 export async function applyStock(
   db: EntityManager,
   actor: Operator,
-  actions: StockAction[],
+  actions: AnyAction[],
   markUsed: (v: string) => Promise<void>,
   journal: (id: string) => Promise<boolean>,
+  options: { businessDate?: string } = {},
 ) {
+  const short: string[] = [];
   const wid = await warehouse(db, actor);
   const { tid, mid } = actor;
   for (const a of [...actions].sort((l, r) => l.variant.localeCompare(r.variant))) {
@@ -82,9 +88,12 @@ export async function applyStock(
  WHERE v.id=$1 AND p.is_stock_tracked FOR UPDATE OF v`,
       [a.variant],
     );
+    if (!variant && a.kind === 'sale') continue;
     required(variant, 'Varian tidak memiliki stok.');
     required(
-      variant.active || 'reference' in a || ['out', 'count', 'restore', 'damage'].includes(a.kind),
+      variant.active ||
+        'reference' in a ||
+        ['out', 'sale', 'count', 'restore', 'damage'].includes(a.kind),
       'Varian sudah nonaktif.',
     );
     await db.query(
@@ -136,6 +145,7 @@ export async function applyStock(
       required(!used.length, 'Saldo awal hanya dapat dicatat sebelum mutasi pertama di lokasi.');
     }
     const m = movement(a, before, total, fixed(asset.amount), doc);
+    if (m.short) short.push(a.requestId);
     const loc = [...keys, a.location];
     const reason = 'reason' in a ? a.reason : (doc?.reason ?? 'Aturan stok');
     if (a.kind === 'rules') {
@@ -186,7 +196,7 @@ export async function applyStock(
     );
     await db.query(
       `INSERT INTO inventory.stock_movements(tenant_id,warehouse_id,variant_id,location,id,fingerprint,kind,reference,actor,reason,business_date,before_qty,delta,reserved,damaged,transit,amount)
- SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,(clock_timestamp() AT TIME ZONE timezone)::date,$11,$12,$13,$14,$15,$16 FROM core.tenants WHERE id=$1`,
+ SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($17::date,(clock_timestamp() AT TIME ZONE timezone)::date),$11,$12,$13,$14,$15,$16 FROM core.tenants WHERE id=$1`,
       [
         ...loc,
         a.requestId,
@@ -197,9 +207,10 @@ export async function applyStock(
         reason,
         row.physical,
         ...[m.delta, m.reserved, m.damaged, m.transit, m.amount].map(decimal),
+        options.businessDate ?? null,
       ],
     );
     if (m.amount !== 0n) required(await journal(a.requestId), 'Periode terkunci.');
   }
-  return { ids: actions.map((a) => a.requestId) };
+  return { ids: actions.map((a) => a.requestId), short };
 }
