@@ -236,6 +236,7 @@ export function useRegister({
   };
 
   return {
+    tr,
     did,
     token,
     db,

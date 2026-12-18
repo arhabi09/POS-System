@@ -22,7 +22,9 @@ import { request, type Binding, type Cashier } from '../terminal';
 import { useRegister, jakartaDate } from '../sales/register';
 import { pendingTotal } from '../sales/db';
 import { canSell } from '../sales/offline';
-import { SalesHome } from '../sales/SalesHome';
+import { useSale } from '../sales/sale';
+import { SellScreen } from '../sell/SellScreen';
+import { PayScreen, PaidScreen } from '../sell/PayScreen';
 import { Approval } from '../sales/Approval';
 import { Refund } from '../sales/Refund';
 import { PriceLookup } from '../PriceLookup';
@@ -64,6 +66,8 @@ export function CashierApp({
     tr,
     onDenied: onLock,
   });
+  const sale = useSale(reg, binding, cashier.accessToken ? undefined : cashier.validUntil);
+  const [step, setStep] = useState<'catalog' | 'pay'>('catalog');
   const [route, setRoute] = useState<Route>('sell');
   const [menu, setMenu] = useState(false);
   const [stockVariant, setStockVariant] = useState<string>();
@@ -172,7 +176,7 @@ export function CashierApp({
         {route === 'handover' && (
           <Handover reg={reg} cashier={first} onBack={back} onDone={onLock} />
         )}
-        <ApprovalSheet reg={reg} />
+        <ApprovalSheet reg={reg} requester={first} />
       </>
     );
 
@@ -225,22 +229,36 @@ export function CashierApp({
         }}
       />
       <View style={{ flex: 1 }}>
-        {route === 'sell' && (
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 16, gap: 12 }}
-          >
-            <SalesHome
+        {route === 'sell' &&
+          (sale.receipt ? (
+            <PaidScreen
               reg={reg}
-              binding={binding}
-              validUntil={validUntil}
-              colors={c}
-              tr={tr}
-              onDenied={onLock}
-              permissionPrompt={permissionPrompt}
+              sale={sale}
+              onNew={() => {
+                sale.setReceipt(undefined);
+                setStep('catalog');
+              }}
             />
-          </ScrollView>
-        )}
+          ) : step === 'pay' && sale.totals ? (
+            <PayScreen
+              reg={reg}
+              sale={sale}
+              onBack={() => {
+                setStep('catalog');
+              }}
+            />
+          ) : (
+            <SellScreen
+              reg={reg}
+              sale={sale}
+              outlet={binding.oid}
+              permissionPrompt={permissionPrompt}
+              onPay={() => {
+                reg.setMessage('');
+                setStep('pay');
+              }}
+            />
+          ))}
         {route === 'refund' &&
           page(
             tr('Refund & tukar', 'Refund & exchange'),
@@ -353,29 +371,30 @@ export function CashierApp({
           </View>
         }
       />
-      <ApprovalSheet reg={reg} />
+      <ApprovalSheet reg={reg} requester={first} />
     </>
   );
 }
 
-function ApprovalSheet({ reg }: { reg: ReturnType<typeof useRegister> }) {
-  const { c, tr } = useUi();
+function ApprovalSheet({
+  reg,
+  requester,
+}: {
+  reg: ReturnType<typeof useRegister>;
+  requester: string;
+}) {
+  const { tr } = useUi();
   const close = () => {
     reg.setAsk(null);
   };
   return (
-    <Sheet
-      open={!!reg.ask}
-      onClose={close}
-      title={tr('Persetujuan supervisor', 'Supervisor approval')}
-    >
+    <Sheet open={!!reg.ask} onClose={close} title={tr('Butuh persetujuan', 'Approval needed')}>
       {reg.ask && (
         <Approval
           ask={reg.ask}
           token={reg.token ?? ''}
           device={reg.did}
-          colors={c}
-          tr={tr}
+          requester={requester}
           onCancel={close}
         />
       )}

@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -59,19 +59,19 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ✅ ponsel | `apps/mobile/src/device/PinLogin.tsx`; "Minta Owner membuka kunci" segera hadir |
 | POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
 | POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; alasan selisih dan foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
-| Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ⚠️ | Cari dan pindai ada; belum katalog grid, Cart Bar dan Top bar dengan strip offline |
-| Jual | Sheet keranjang | ✅ | ⚠️ | Keranjang berupa kartu dalam layar, bukan sheet |
+| Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ✅ ponsel | `apps/mobile/src/sell/SellScreen.tsx`; grid dari katalog lokal, ikon produk generik karena katalog belum menyimpan gambar |
+| Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
 | Jual | Modifier / Modifier F&B | ❌ | ❌ | Modul 6 |
-| Jual | Persetujuan supervisor / Stok habis, butuh persetujuan | ✅ | ⚠️ | PR #15, #17, `apps/mobile/src/sales/Approval.tsx` |
+| Jual | Persetujuan supervisor / Stok habis, butuh persetujuan | ✅ | ✅ ponsel | `apps/mobile/src/sales/Approval.tsx`; supervisor mengetik kode karena daftar penyetuju belum tersedia di perangkat |
 | Jual (Tablet) | Stok Toko menipis, minta dari Gudang | ✅ | ⚠️ | PR #13, #15 |
 | Jual (Tablet) | Harga manual & item bebas | 🟡 | ⚠️ | Ubah harga berizin ada; item bebas modul 3 |
 | Jual (Tablet) | Diskon transaksi & pelanggan | 🟡 | ❌ | Diskon transaksi ada di logika tanpa layar; pelanggan belum |
 | Jual (Tablet) | Parkir keranjang | ✅ | ⚠️ | PR #15 |
 | Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ❌ | ❌ | Modul 6 |
-| Jual | Bayar — Tunai | ✅ | ⚠️ | Belum layar bayar terpisah |
+| Jual | Bayar — Tunai | ✅ | ✅ ponsel | `apps/mobile/src/sell/PayScreen.tsx`; QRIS, EDC dan lain segera hadir |
 | Jual | Bayar — QRIS statis, Campuran, Tempo, Transfer & uang muka | ❌ | ❌ | Modul 3 |
-| Jual | Bayar — Berhasil (printer gagal) | 🟡 | ⚠️ | Nomor struk dan bagikan teks; printer belum |
+| Jual | Bayar — Berhasil (printer gagal) | 🟡 | ✅ ponsel | Bagikan struk lewat share sheet; Cetak segera hadir |
 | Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ❌ | Struk teks saja; cetak thermal menunggu printer uji |
 | Lainnya | Riwayat transaksi shift | 🟡 | ⚠️ | Daftar struk shift untuk dibagikan ulang |
 | Lainnya | Refund & tukar | 🟡 | ⚠️ | Refund ada (PR #15); tukar modul 3 |
@@ -106,3 +106,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Petakan semua frame POS.pen ke status fitur dan UI setelah PR #17. |
 | 0.2 | 18 Desember 2026 | Kerangka kasir, daftar perangkat, login PIN, kunci offline, layar shift dan pengaturan ponsel sesuai frame. |
+| 0.3 | 18 Desember 2026 | Layar Jual, sheet keranjang, persetujuan supervisor, bayar tunai dan berhasil ponsel sesuai frame. |

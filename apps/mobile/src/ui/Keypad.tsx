@@ -25,7 +25,7 @@ export function Keypad({
   keyHeight?: number;
   disabled?: boolean;
   /** Tombol kiri bawah pada mode PIN, misalnya "Lupa PIN". */
-  extra?: { label: string; onPress: () => void };
+  extra?: { label: string; onPress: () => void; danger?: boolean };
 }) {
   const { c, tr } = useUi();
   const rows: (Key | 'extra')[][] = [
@@ -55,7 +55,11 @@ export function Keypad({
                   }}
                 >
                   {extra && (
-                    <T size={14} weight={600} color="action.primary">
+                    <T
+                      size={14}
+                      weight={600}
+                      color={extra.danger ? 'status.danger' : 'action.primary'}
+                    >
                       {extra.label}
                     </T>
                   )}

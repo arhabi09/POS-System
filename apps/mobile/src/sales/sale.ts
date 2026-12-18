@@ -1,0 +1,345 @@
+import { useState } from 'react';
+import { calculateCart, searchItems, type CartTotals } from '@pos/business-logic';
+import { inventorySchema, offerSchema, type Offer } from '@pos/contracts';
+import { request, Unreachable, type Binding } from '../terminal';
+import { toCartInput, type Cart } from './cart';
+import { formatReceipt, nextQueue } from './receipt';
+import { requestStock } from '../stock';
+import {
+  nextReceipt,
+  parkCart,
+  parkedCarts,
+  pendingSales,
+  record,
+  shiftEvent,
+  takeParked,
+} from './db';
+import { uuidv7 } from './uuid';
+import { canSell, localAvailable, stockDecision } from './offline';
+import { jakartaDate, type Register } from './register';
+import { money } from '../ui/format';
+
+const digits = (v: string) => v.replace(/\D/g, '');
+export type Paid = { number: string; totals: CartTotals; change: string; printout: string };
+export type Shortage = { variant: string; quantity: string; name: string };
+
+/**
+ * Aksi penjualan di atas keranjang bersama: harga ulang, cek stok, bayar tunai, parkir, batal,
+ * ubah harga berizin dan permintaan Gudang. Tampilan ada di layar Jual dan Bayar.
+ */
+export function useSale(reg: Register, binding: Binding, validUntil: number | undefined) {
+  const { db, server, settings, shift, catalog, run, sync, fail, approve, parked, setParked } = reg;
+  const { cart, dispatch, token, did } = reg;
+  const tr = reg.tr;
+  const [shortage, setShortage] = useState<Shortage>();
+  const [tendered, setTendered] = useState('');
+  const [receipt, setReceipt] = useState<Paid>();
+  let totals: CartTotals | undefined;
+  let invalid = '';
+  if (settings && cart.lines.length)
+    try {
+      totals = calculateCart(toCartInput(cart, settings));
+    } catch {
+      invalid = tr('Diskon melebihi total.', 'Discount exceeds total.');
+    }
+  const change = totals ? Number(digits(tendered) || '0') - Number(totals.total) : 0;
+  const today = jakartaDate();
+  const local = (query: string, quantity: string) =>
+    catalog ? searchItems(catalog.items, query, quantity, binding.oid, today) : [];
+  async function requote(id: string, quantity: string) {
+    const line = cart.lines.find((l) => l.id === id);
+    if (!line || !(Number(quantity) > 0)) return;
+    let offers;
+    try {
+      if (!token) throw new Unreachable('offline');
+      offers = offerSchema
+        .array()
+        .parse(
+          await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did),
+        );
+    } catch (err) {
+      if (!(err instanceof Unreachable)) throw err;
+      offers = local(line.sku, quantity);
+    }
+    const hit = offers.find((o) => o.variantId === line.variant && o.unitId === line.unit);
+    if (!hit) throw new Error(tr('Harga tidak ditemukan.', 'Price not found.'));
+    dispatch({ type: 'quantity', id, quantity, price: line.override ? line.price : hit.price });
+  }
+
+  /** INV-05: blokir penjualan bila stok Toko kurang, selama server dapat dihubungi. */
+  /** True bila ada baris yang melebihi stok Toko; kekurangannya ditawarkan untuk diminta. */
+  async function checkStock(): Promise<boolean> {
+    const need = new Map<string, number>();
+    for (const l of cart.lines)
+      need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
+    for (const [variant, qty] of need) {
+      let item: { name: string; store: { available: string } } | undefined;
+      try {
+        if (!token) throw new Unreachable('offline');
+        item = inventorySchema.parse(
+          await request('identity/cashier/inventory', { variant }, token, did),
+        ).items[0];
+      } catch (err) {
+        if (!(err instanceof Unreachable) || !db || !catalog) throw err;
+        // Offline: saldo snapshot dikurangi penjualan lokal yang belum terkirim.
+        const left = localAvailable(catalog.stock, await pendingSales(db))(variant);
+        const name = catalog.items.find((x) => x.variantId === variant)?.name ?? '';
+        item = left === undefined ? undefined : { name, store: { available: String(left) } };
+      }
+      if (item && Number(item.store.available) < qty) {
+        setShortage({
+          variant,
+          quantity: String(qty - Math.max(Number(item.store.available), 0)),
+          name: item.name,
+        });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function pay(approved?: { id: string; approval: string }) {
+    run(async (d) => {
+      if (!shift || !server || !settings || !totals) return;
+      if (change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
+      if (!canSell(validUntil, Date.now()))
+        throw new Error(
+          tr(
+            'Sesi offline sudah lewat 24 jam. Masuk online untuk berjualan lagi.',
+            'Offline session expired after 24 hours. Sign in online to sell again.',
+          ),
+        );
+      const decision = approved ? 'allow' : stockDecision(settings.stockPolicy, await checkStock());
+      if (decision === 'block')
+        throw new Error(
+          tr(
+            'Stok Toko tidak cukup. Minta dari Gudang dulu.',
+            'Not enough store stock. Request from warehouse first.',
+          ),
+        );
+      if (decision === 'approve') {
+        const saleId = uuidv7();
+        approve({
+          action: 'stock',
+          reference: saleId,
+          amount: totals.total,
+          title: tr('Jual melebihi stok Toko', 'Sell beyond store stock'),
+          done: (approval) => {
+            pay({ id: saleId, approval });
+          },
+        });
+        return;
+      }
+      const date = shift.businessDate;
+      let seq = 0;
+      await d.withExclusiveTransactionAsync(async (tx) => {
+        seq = await nextReceipt(tx, date, server.lastReceipt);
+      });
+      const number = `${settings.outletCode}-${settings.registerCode}-${date.slice(2).replace(/-/g, '')}-${String(seq).padStart(4, '0')}`;
+      const id = approved?.id ?? uuidv7();
+      const paid = { tendered: digits(tendered), change: String(change) };
+      const opened = await shiftEvent(d, shift.id);
+      const printout = formatReceipt({
+        business: binding.business,
+        outlet: binding.outlet,
+        number,
+        time: new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' }),
+        lines: cart.lines.map((l, i) => ({
+          name: l.name,
+          unit: l.unitCode,
+          quantity: l.quantity,
+          price: l.price,
+          total: totals.lines[i]?.total ?? '0',
+          discount: String(
+            Number(totals.lines[i]?.lineDiscount ?? '0') +
+              Number(totals.lines[i]?.orderDiscount ?? '0'),
+          ),
+        })),
+        subtotal: totals.subtotal,
+        discount: String(Number(totals.lineDiscount) + Number(totals.orderDiscount)),
+        service: totals.service,
+        tax: totals.tax,
+        total: totals.total,
+        tendered: paid.tendered,
+        change: paid.change,
+      });
+      await record(
+        d,
+        'sales.order.completed',
+        {
+          id,
+          shift: shift.id,
+          receipt: number,
+          cashier: server.cashier,
+          lines: cart.lines.map(
+            ({ id: lid, variant, unit, factor, quantity, price, discount, override }) => ({
+              id: lid,
+              variant,
+              unit,
+              factor,
+              quantity,
+              price,
+              discount,
+              ...(override ? { override } : {}),
+            }),
+          ),
+          discount: cart.discount,
+          serviceRate: settings.serviceRate,
+          taxRate: settings.taxRate,
+          taxIncluded: settings.taxIncluded,
+          totals,
+          payment: paid,
+          ...(approved ? { stockApproval: approved.approval } : {}),
+        },
+        date,
+        opened ? [opened] : [],
+        async (tx) => {
+          await tx.runAsync(
+            'INSERT INTO sales(id,shift,receipt,total,payload,created,printout) VALUES(?,?,?,?,?,?,?)',
+            id,
+            shift.id,
+            number,
+            totals.total,
+            JSON.stringify(cart),
+            new Date().toISOString(),
+            printout,
+          );
+        },
+      );
+      setReceipt({ number, totals, change: paid.change, printout });
+      await reg.refreshReceipts(d, shift);
+      setShortage(undefined);
+      dispatch({ type: 'clear' });
+      setTendered('');
+      await sync(d).catch(fail);
+    });
+  }
+
+  /** Ubah jumlah baris; harga dihitung ulang untuk jumlah baru (harga grosir). */
+  function setQuantity(id: string, quantity: string) {
+    run(async () => {
+      await requote(id, quantity);
+    });
+  }
+  function add(offer: Offer) {
+    setReceipt(undefined);
+    dispatch({ type: 'add', offer, id: uuidv7() });
+  }
+  function park(label: string) {
+    run(async (d) => {
+      const queue = nextQueue(parked.map((x) => x.queue));
+      await parkCart(d, label.trim() || `#${String(queue)}`, JSON.stringify(cart), queue);
+      setParked(await parkedCarts(d));
+      dispatch({ type: 'clear' });
+      reg.setMessage(`${tr('Diparkir nomor', 'Parked as')} ${String(queue)}`);
+    });
+  }
+  function resume(queue: number) {
+    run(async (d) => {
+      const row = await takeParked(d, queue);
+      if (row) dispatch({ type: 'restore', cart: JSON.parse(row.cart) as Cart });
+      setParked(await parkedCarts(d));
+    });
+  }
+  /** Batalkan keranjang yang belum dibayar: alasan dan persetujuan supervisor. */
+  function voidCart(reason: string, onDone: () => void) {
+    if (!totals || !shift) return;
+    const total = totals.total;
+    const id = uuidv7();
+    const lines = cart.lines.map(
+      ({ id: lid, variant, unit, factor, quantity, price, discount }) => ({
+        id: lid,
+        variant,
+        unit,
+        factor,
+        quantity,
+        price,
+        discount,
+      }),
+    );
+    approve({
+      action: 'void',
+      reference: id,
+      amount: total,
+      title: `${tr('Batal', 'Void')} ${money(total)}`,
+      done: (approval) => {
+        run(async (d) => {
+          const opened = await shiftEvent(d, shift.id);
+          await record(
+            d,
+            'sales.cart.voided',
+            { id, shift: shift.id, lines, total, reason, approval },
+            shift.businessDate,
+            opened ? [opened] : [],
+            async () => {
+              await Promise.resolve();
+            },
+          );
+          dispatch({ type: 'clear' });
+          onDone();
+          await sync(d).catch(fail);
+        });
+      },
+    });
+  }
+  function overridePrice(id: string, name: string, price: string) {
+    approve({
+      action: 'price',
+      reference: id,
+      amount: price,
+      title: `${name} ${money(price)}`,
+      done: (approval) => {
+        dispatch({ type: 'override', id, price, approval });
+      },
+    });
+  }
+  function requestShortage() {
+    if (!shortage) return;
+    run(async () => {
+      await request(
+        'identity/cashier/inventory',
+        {
+          variant: shortage.variant,
+          action: requestStock(
+            uuidv7(),
+            shortage.variant,
+            shortage.quantity,
+            tr('Untuk keranjang', 'For a cart'),
+          ),
+        },
+        token,
+        did,
+      );
+      setShortage(undefined);
+      reg.setMessage(
+        tr(
+          'Permintaan terkirim. Parkir keranjang sambil menunggu.',
+          'Requested. Park the cart while waiting.',
+        ),
+      );
+    });
+  }
+  return {
+    cart,
+    dispatch,
+    totals,
+    invalid,
+    change,
+    tendered,
+    setTendered,
+    receipt,
+    setReceipt,
+    shortage,
+    local,
+    add,
+    setQuantity,
+    pay,
+    park,
+    resume,
+    voidCart,
+    overridePrice,
+    requestShortage,
+    ready: !!db && !!server && !!shift,
+  };
+}
+export type Sale = ReturnType<typeof useSale>;
