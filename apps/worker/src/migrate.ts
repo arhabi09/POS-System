@@ -1,6 +1,14 @@
 import { Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
-import { StockJournal1797562812000, AccountsTemplate1797562806000 } from '@pos/backend-accounting';
+import { Sales1797562813000 } from '@pos/backend-sales';
+import { Payments1797562814000 } from '@pos/backend-payment';
+import { Drawer1797562815000 } from '@pos/backend-cash-management';
+import { Push1797562817000 } from '@pos/backend-sync';
+import {
+  SalesAccounts1797562816000,
+  StockJournal1797562812000,
+  AccountsTemplate1797562806000,
+} from '@pos/backend-accounting';
 import { Trials1797562805000 } from '@pos/backend-subscription';
 import { Stock1797562811000, Locations1797562804000 } from '@pos/backend-inventory';
 import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization';
@@ -50,6 +58,11 @@ export async function migrate(
       Prices1797562810000,
       Stock1797562811000,
       StockJournal1797562812000,
+      Sales1797562813000,
+      Payments1797562814000,
+      Drawer1797562815000,
+      SalesAccounts1797562816000,
+      Push1797562817000,
     ],
   });
   await db.initialize();

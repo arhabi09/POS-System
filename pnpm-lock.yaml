@@ -905,6 +905,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1266,6 +1269,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1420,6 +1426,18 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/backend-pricing':
+        specifier: workspace:*
+        version: link:../pricing
+      '@pos/backend-shared-kernel':
+        specifier: workspace:*
+        version: link:../shared-kernel
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../business-logic
+      '@pos/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -1442,6 +1460,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1559,6 +1580,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
