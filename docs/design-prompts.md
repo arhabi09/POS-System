@@ -1,6 +1,6 @@
 # Prompt desain UI — POS UMKM
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 19 Desember 2026
 
 Dokumen ini berisi prompt untuk alat desain berbasis AI, seperti pen.dev, agar menghasilkan desain dashboard web dan aplikasi kasir Android. Isi prompt merangkum [PRD](prd.md), [sistem desain](technical/13-design-system.md), [arsitektur web](technical/11-web.md) dan [arsitektur mobile](technical/12-mobile.md). Jika dokumen sumber berubah, perbarui prompt ini.
 
@@ -9,7 +9,8 @@ Dokumen ini berisi prompt untuk alat desain berbasis AI, seperti pen.dev, agar m
 1. Jalankan prompt 0 lebih dulu untuk membentuk konteks produk dan sistem desain.
 2. Jalankan prompt 1A sampai 1D untuk dashboard web, lalu prompt 2A sampai 2C untuk aplikasi kasir. Satu prompt per sesi atau halaman kerja agar hasil tetap fokus.
 3. Jalankan prompt 3 untuk memeriksa tema gelap, bahasa Inggris dan kondisi layar.
-4. Prompt ditulis dalam bahasa Inggris agar instruksi lebih stabil di alat desain. Teks di layar tetap memakai bahasa Indonesia sebagai default.
+4. Jalankan prompt 4 pada berkas yang sudah ada untuk pembayaran QRIS milik merchant, transfer, tempo, kasbon dan pelanggan. Prompt ini menggantikan aturan QRIS di prompt 2B dan baris QRIS di pengaturan pembayaran.
+5. Prompt ditulis dalam bahasa Inggris agar instruksi lebih stabil di alat desain. Teks di layar tetap memakai bahasa Indonesia sebagai default.
 
 ## Prompt 0 — Konteks produk dan sistem desain
 
@@ -244,12 +245,56 @@ Review every screen produced for POS UMKM and fix gaps:
 Produce a short checklist of the fixes you made.
 ```
 
+## Prompt 4 — Pembayaran QRIS merchant, transfer, tempo, kasbon dan pelanggan
+
+Jalankan pada berkas POS.pen yang sudah ada. Prompt ini merevisi frame QRIS statis dan baris "QRIS dinamis · Via penyedia QRIS · Otomatis (callback)" di Pengaturan, lalu menambah layar untuk [PAY-01, PAY-08, POS-07, POS-11 dan POS-15](prd.md#3-kebutuhan-mvp-dan-kriteria-penerimaan).
+
+```text
+Using the existing POS UMKM design system and components in this file (Sidebar, TopBar, Cart Bar, sheets, StatusBadge, SyncStatusBar, approval modal), add and revise screens for merchant-owned QRIS, bank transfer, credit sales (tempo), store credit (kasbon) and customers. Keep every existing frame name pattern. Produce each new screen for phone portrait and tablet landscape (cashier app) or desktop and mobile (web dashboard), in light and dark, with loading, empty, error and offline states. Indonesian copy by default; English must fit.
+
+PRODUCT RULES (do not design around them)
+- No payment gateway or aggregator. The merchant uses its own QRIS. The app turns the merchant's static QRIS into a dynamic QR with the bill amount filled in, generated on the device, also offline. There is no automatic paid notification: a QRIS or transfer payment stays "Menunggu konfirmasi" until confirmed by the cashier or verified by Owner/Admin, depending on the per-method rule.
+- One active QR per bill, with an expiry. Late, duplicate or post-cancel payments become an overpayment item in the review queue for refund or deposit.
+- Kasbon online: exceeding the customer limit needs supervisor approval. Kasbon offline: allowed without a limit check; after sync, over-limit kasbon is flagged in the review queue without cancelling the sale.
+- Tempo and kasbon always require a customer.
+
+1. WEB · PENGATURAN · PAJAK & PEMBAYARAN (revise)
+- Replace the "QRIS dinamis · Via penyedia QRIS · Otomatis (callback)" row with "QRIS merchant · <nama merchant> · Konfirmasi kasir / Verifikasi Owner".
+- "Daftarkan QRIS" flow: upload or scan the merchant's static QRIS image; validation result showing merchant name, NMID, city and acquirer; reject states for "Bukan QRIS valid" and "QR ini sudah dinamis"; confirm with Owner PIN; audit note "Perubahan QRIS tercatat di log". Allow several QRIS methods, each with its own receiving account and verification rule.
+- Kasbon settings: default limit per customer, who can change limits (online only).
+
+2. KASIR · BAYAR — QRIS (revise "Bayar — QRIS statis", phone and tablet)
+- Large dynamic QR with the amount, merchant name and NMID under it, "Nominal sudah terisi otomatis" helper, countdown to expiry, "Buat ulang QR" after expiry (old QR marked invalid).
+- Primary actions per rule: "Sudah dibayar — konfirmasi" (cashier confirmation, optional reference or photo) or "Tandai menunggu verifikasi" (Owner/Admin rule). Struk shows "BELUM LUNAS" while pending.
+- States: offline (QR still shown, banner "Offline — QR tetap bisa dipindai, konfirmasi akan dikirim saat online"), expired, cancelled cart with a pending QR, payment confirmed.
+
+3. KASIR · BAYAR — TRANSFER, TEMPO, CAMPURAN (phone versions)
+- Phone portrait versions of the existing tablet frames "Bayar — Tempo", "Bayar — Transfer & uang muka" and "Bayar — Campuran (split)".
+
+4. KASIR · KASBON
+- Kasbon payment screen: customer, limit, current balance, balance after this sale, due date.
+- Over-limit state online: opens the supervisor approval modal with the excess amount.
+- Offline state: notice "Limit tidak dicek saat offline · akan ditinjau setelah sinkron".
+
+5. KASIR · PILIH / TAMBAH PELANGGAN (phone sheet and tablet panel)
+- Search by name or phone, recent customers, balance and limit chips; "Tambah pelanggan" form (name, optional phone); offline-created customer badge "Belum tersinkron".
+
+6. WEB · PELANGGAN (new page under the existing "Pelanggan" sidebar item)
+- List: name, phone, limit, piutang balance, overdue amount, last visit; filters and search; "Kemungkinan duplikat" badge for customers with the same phone, with a merge review action.
+- Detail: profile, limit editing (permission, online), open invoices (tempo and kasbon) with aging, payment history, "Catat pembayaran" linking to the existing receivables allocation sheet. Delete disabled while a balance remains.
+- Due date list per customer; leave a disabled "Kirim pengingat · segera hadir" button (the channel is still undecided).
+
+7. WEB · ANTREAN TINJAU (extend the existing review queue)
+- New item types: "Kelebihan bayar QRIS" (late or duplicate payment: refund or move to deposit) and "Kasbon melebihi limit" (created offline: accept, contact customer, or adjust limit), each with the original receipt, cashier, device and amounts.
+```
+
 ## Di luar cakupan desain MVP
 
-Multi-outlet, gudang pusat, purchase order, layar dapur digital, loyalitas, QRIS dinamis, payment gateway, integrasi marketplace dan ojol, payroll, aplikasi iOS dan konsol superadmin mengikuti batas rilis di [PRD](prd.md#6-batas-rilis-dan-kelulusan-pilot).
+Multi-outlet, gudang pusat, purchase order, layar dapur digital, loyalitas, QRIS yang diterbitkan bank atau aggregator dengan konfirmasi otomatis, payment gateway, integrasi marketplace dan ojol, payroll, aplikasi iOS dan konsol superadmin mengikuti batas rilis di [PRD](prd.md#6-batas-rilis-dan-kelulusan-pilot).
 
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Susun prompt desain untuk sistem desain, dashboard web, aplikasi kasir, tema gelap dan dua bahasa. |
+| 0.2 | 19 Desember 2026 | Tambahkan prompt 4 untuk QRIS milik merchant, transfer, tempo, kasbon dan pelanggan sesuai PRD v0.18. |
