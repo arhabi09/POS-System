@@ -10,6 +10,7 @@ const needed: Record<Action, string> = {
   refund: 'sales.refund.approve',
   price: 'sales.price.approve',
   handover: 'sales.price.approve',
+  stock: 'sales.price.approve',
 };
 
 /** Persetujuan sekali pakai dari supervisor yang memasukkan PIN di perangkat kasir. */

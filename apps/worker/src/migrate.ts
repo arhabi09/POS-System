@@ -1,9 +1,13 @@
 import { Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
-import { Sales1797562813000, SalesB1797562819000 } from '@pos/backend-sales';
+import {
+  Sales1797562813000,
+  SalesB1797562819000,
+  SalesReview1797562821000,
+} from '@pos/backend-sales';
 import { Payments1797562814000 } from '@pos/backend-payment';
 import { Drawer1797562815000, DrawerRefund1797562820000 } from '@pos/backend-cash-management';
-import { Push1797562817000 } from '@pos/backend-sync';
+import { DeviceStatus1797562822000, Push1797562817000 } from '@pos/backend-sync';
 import {
   SalesAccounts1797562816000,
   StockJournal1797562812000,
@@ -70,6 +74,8 @@ export async function migrate(
       SaleStock1797562818000,
       SalesB1797562819000,
       DrawerRefund1797562820000,
+      SalesReview1797562821000,
+      DeviceStatus1797562822000,
     ],
   });
   await db.initialize();

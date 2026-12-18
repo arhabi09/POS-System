@@ -44,7 +44,7 @@ import {
 } from './db';
 import { pushOutbox } from './outbox';
 import { uuidv7 } from './uuid';
-import { canSell, localAvailable } from './offline';
+import { canSell, localAvailable, stockDecision } from './offline';
 
 type Props = {
   binding: Binding;
@@ -169,7 +169,15 @@ export function SalesHome({
         ),
       ),
     );
-    setCounts(await outboxCounts(d));
+    const counts = await outboxCounts(d);
+    setCounts(counts);
+    const now = new Date().toISOString();
+    await request(
+      'sync/status',
+      { ...counts, lastSync: now, deviceTime: now, appVersion: '1.0.0' },
+      token,
+      did,
+    ).catch(() => undefined);
     try {
       const last = await loadSnapshot(d);
       await saveSnapshot(
@@ -307,7 +315,8 @@ export function SalesHome({
   }
 
   /** INV-05: blokir penjualan bila stok Toko kurang, selama server dapat dihubungi. */
-  async function checkStock() {
+  /** True bila ada baris yang melebihi stok Toko; kekurangannya ditawarkan untuk diminta. */
+  async function checkStock(): Promise<boolean> {
     const need = new Map<string, number>();
     for (const l of cart.lines)
       need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
@@ -331,17 +340,13 @@ export function SalesHome({
           quantity: String(qty - Math.max(Number(item.store.available), 0)),
           name: item.name,
         });
-        throw new Error(
-          tr(
-            `Stok Toko ${item.name} tinggal ${item.store.available}. Minta dari Gudang dulu.`,
-            `Only ${item.store.available} of ${item.name} in store. Request from warehouse first.`,
-          ),
-        );
+        return true;
       }
     }
+    return false;
   }
 
-  function pay() {
+  function pay(approved?: { id: string; approval: string }) {
     run(async (d) => {
       if (!shift || !server || !settings || !totals) return;
       if (change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
@@ -352,14 +357,34 @@ export function SalesHome({
             'Offline session expired after 24 hours. Sign in online to sell again.',
           ),
         );
-      await checkStock();
+      const decision = approved ? 'allow' : stockDecision(settings.stockPolicy, await checkStock());
+      if (decision === 'block')
+        throw new Error(
+          tr(
+            'Stok Toko tidak cukup. Minta dari Gudang dulu.',
+            'Not enough store stock. Request from warehouse first.',
+          ),
+        );
+      if (decision === 'approve') {
+        const saleId = uuidv7();
+        approve({
+          action: 'stock',
+          reference: saleId,
+          amount: totals.total,
+          title: tr('Jual melebihi stok Toko', 'Sell beyond store stock'),
+          done: (approval) => {
+            pay({ id: saleId, approval });
+          },
+        });
+        return;
+      }
       const date = shift.businessDate;
       let seq = 0;
       await d.withExclusiveTransactionAsync(async (tx) => {
         seq = await nextReceipt(tx, date, server.lastReceipt);
       });
       const number = `${settings.outletCode}-${settings.registerCode}-${date.slice(2).replace(/-/g, '')}-${String(seq).padStart(4, '0')}`;
-      const id = uuidv7();
+      const id = approved?.id ?? uuidv7();
       const paid = { tendered: digits(tendered), change: String(change) };
       const opened = await shiftEvent(d, shift.id);
       const printout = formatReceipt({
@@ -412,6 +437,7 @@ export function SalesHome({
           taxIncluded: settings.taxIncluded,
           totals,
           payment: paid,
+          ...(approved ? { stockApproval: approved.approval } : {}),
         },
         date,
         opened ? [opened] : [],
@@ -1006,7 +1032,13 @@ export function SalesHome({
           <Text style={styles.label}>
             {tr('Kembalian', 'Change')} {change >= 0 ? money(change) : '—'}
           </Text>
-          {button(tr('Bayar tunai', 'Pay cash'), pay, true)}
+          {button(
+            tr('Bayar tunai', 'Pay cash'),
+            () => {
+              pay();
+            },
+            true,
+          )}
         </View>
       )}
       {!!invalid && <Text style={styles.note}>{invalid}</Text>}

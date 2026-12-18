@@ -16,3 +16,12 @@ export function localAvailable(
 export function canSell(validUntil: number | undefined, now: number) {
   return validUntil === undefined || now < validUntil;
 }
+
+/** INV-05: keputusan saat bayar menurut kebijakan stok minus outlet. */
+export function stockDecision(
+  policy: 'block' | 'allow' | 'allow_with_approval',
+  short: boolean,
+): 'allow' | 'block' | 'approve' {
+  if (!short || policy === 'allow') return 'allow';
+  return policy === 'block' ? 'block' : 'approve';
+}

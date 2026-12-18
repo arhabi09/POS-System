@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pushRequest, refundRequest, syncEvent } from './sales';
+import { deviceStatus, pushRequest, refundRequest, salesSettingsSchema, syncEvent } from './sales';
 
 const id = (n: number) => `0193b2c0-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const totals = {
@@ -123,6 +123,38 @@ describe('sales sync contracts', () => {
         approval: id(3),
       }).lines,
     ).toHaveLength(1);
+  });
+  it('parses a device status report', () => {
+    expect(
+      deviceStatus.parse({
+        pending: 2,
+        failed: 0,
+        lastSync: sale.occurredAt,
+        deviceTime: sale.occurredAt,
+        appVersion: '1.0.0',
+      }).pending,
+    ).toBe(2);
+  });
+  it('accepts a stock policy and a stock approval on a sale', () => {
+    expect(salesSettingsSchema.shape.stockPolicy.parse('allow_with_approval')).toBe(
+      'allow_with_approval',
+    );
+    expect(
+      syncEvent.parse({ ...sale, payload: { ...sale.payload, stockApproval: id(7) } }).type,
+    ).toBe('sales.order.completed');
+  });
+  it('defaults the stock policy for state cached before it existed', () => {
+    expect(
+      salesSettingsSchema.parse({
+        serviceRate: '0',
+        taxRate: '0',
+        taxIncluded: false,
+        maxDiscount: '0',
+        tolerance: '0',
+        outletCode: 'O1',
+        registerCode: 'K1',
+      }).stockPolicy,
+    ).toBe('block');
   });
   it('limits a push to 100 events', () => {
     const events = Array.from({ length: 101 }, () => sale);

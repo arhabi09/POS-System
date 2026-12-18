@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.6 · 18 Desember 2026
+Aktif v1.7 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -28,7 +28,7 @@ Dengan `inventory.request`, kasir meminta stok dari Gudang beserta alasan atau m
 - Tabel lokal `shifts`, `cash_movements`, `sales`, `meta` dan `local_outbox`. Baris bisnis dan event outbox ditulis dalam satu transaksi. ID memakai UUID v7 buatan perangkat.
 - Layar kasir: buka shift dengan kas awal, cari atau pindai lalu **Tambah ke keranjang**, ubah jumlah (harga grosir dihitung ulang dari server), diskon persen per baris dalam batas outlet, bayar tunai dengan uang pas atau pecahan, lalu nomor struk tampil. Tab **Kas & shift** mencatat kas masuk dan keluar serta tutup shift per pecahan. Indikator menampilkan event tertunda dan gagal.
 - PR B: persetujuan supervisor tampil sebagai formulir kode dan PIN. Keranjang dapat diparkir (tabel lokal `parked_carts`), dibatalkan dengan alasan, dan harganya diubah per baris setelah disetujui. Tab **Refund** mencari struk lalu mengirim refund online. Serah terima memakai hitungan pecahan yang sama lalu mengunci perangkat untuk kasir pengganti. Struk teks disimpan (`sales.printout`) dan dibagikan lewat `Share`. Kekurangan stok saat bayar menawarkan permintaan dari Gudang.
-- Jualan offline: snapshot disimpan di tabel lokal `snapshot`, state kasir terakhir di `meta`. Saat server tidak terjangkau atau kasir masuk dengan paket PIN offline, pencarian dan harga memakai `searchItems` dan `quote` dari `@pos/business-logic`, stok memakai saldo snapshot dikurangi penjualan lokal yang belum terkirim. Penjualan baru ditolak setelah `validUntil` paket PIN. Persetujuan, refund dan permintaan Gudang menampilkan pesan perlu koneksi. Indikator offline menampilkan waktu sinkron terakhir. Saat sesi terkunci (batas offline atau validasi ulang online), keranjang yang masih terisi diparkir otomatis dengan nama `Otomatis`. Sinkron mengirim outbox lebih dulu, lalu mengambil snapshot.
+- Jualan offline: snapshot disimpan di tabel lokal `snapshot`, state kasir terakhir di `meta`. Saat server tidak terjangkau atau kasir masuk dengan paket PIN offline, pencarian dan harga memakai `searchItems` dan `quote` dari `@pos/business-logic`, stok memakai saldo snapshot dikurangi penjualan lokal yang belum terkirim. Penjualan baru ditolak setelah `validUntil` paket PIN. Persetujuan, refund dan permintaan Gudang menampilkan pesan perlu koneksi. Indikator offline menampilkan waktu sinkron terakhir. Saat sesi terkunci (batas offline atau validasi ulang online), keranjang yang masih terisi diparkir otomatis dengan nama `Otomatis`. Sinkron mengirim outbox lebih dulu, melaporkan status perangkat, lalu mengambil snapshot. Saat stok Toko kurang, pembayaran mengikuti kebijakan outlet: ditolak, dilanjutkan, atau meminta persetujuan supervisor.
 
 ## Platform
 
@@ -119,3 +119,4 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 | 1.4 | 18 Desember 2026 | Catat basis data penjualan lokal, layar shift dan keranjang tunai. |
 | 1.5 | 18 Desember 2026 | Catat persetujuan, refund, parkir, void, ubah harga, serah terima dan struk bagikan. |
 | 1.6 | 18 Desember 2026 | Catat jualan offline 24 jam dengan katalog dan stok lokal. |
+| 1.7 | 18 Desember 2026 | Catat kebijakan stok minus saat bayar dan laporan status. |

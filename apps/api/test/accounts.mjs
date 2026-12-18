@@ -1,3 +1,4 @@
+import { reviewTests } from './review.mjs';
 import { offlineTests } from './offline.mjs';
 import { approvalTests, refundTests, shiftControlTests } from './sales-b.mjs';
 import { salesTests } from './sales.mjs';
@@ -248,6 +249,7 @@ try {
   await refundTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   await shiftControlTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   await offlineTests(call, session, deviceHeader, active, app, salesHelpers);
+  await reviewTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   const { data: scan } = await call(
     'identity/cashier/catalog',
     { query: '0000123', quantity: '10' },
