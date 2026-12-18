@@ -16,6 +16,7 @@ import { NAV } from './app/nav';
 import { CatalogPage, ComingSoon, InventoryPage, SettingsPage, TeamPage } from './app/pages';
 import { Home } from './app/home';
 import { SalesPage } from './sales/Sales';
+import { OrderPage } from './sales/Detail';
 import { DevicesPage } from './devices/Devices';
 import { ChooseBusiness, Invite, Register, RETURN_TO, SignIn, Verify } from './auth/pages';
 import { Wizard } from './onboarding/Wizard';
@@ -77,6 +78,7 @@ const router = createRouter({
     dashboard.addChildren([
       page('/', Home),
       page('/penjualan', SalesPage),
+      page('/penjualan/$id', OrderPage),
       page('/katalog', CatalogPage),
       page('/persediaan', InventoryPage),
       page('/perangkat', DevicesPage),

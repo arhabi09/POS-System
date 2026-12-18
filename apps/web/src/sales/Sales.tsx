@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, Lock, Printer, Search, TriangleAlert, Check } from 'lucide-react';
 import { salesDaySchema, type SalesDay } from '@pos/contracts';
+import { useNavigate } from '@tanstack/react-router';
 import { useApp } from '../app/session';
 import { Alert, Button, Card, cx } from '../ui/kit';
 import { Badge, Confirm, Table } from '../ui/dialog';
@@ -20,6 +21,10 @@ export function SalesPage() {
   const [cashier, setCashier] = useState('');
   const [query, setQuery] = useState('');
   const [closing, setClosing] = useState<string>();
+  const navigate = useNavigate();
+  const openDetail = (id: string) => {
+    void navigate({ to: '/penjualan/$id', params: { id } });
+  };
   const [failedState, setFailedState] = useState({ key: '', message: '' });
   const key = `${outlet}|${day}`;
   // Hanya balasan untuk filter terbaru yang dipakai; balasan lama yang datang belakangan diabaikan.
@@ -242,8 +247,22 @@ export function SalesPage() {
           ]}
         >
           {shown.map((o) => (
-            <tr key={o.id}>
-              <td className="font-semibold">{o.receipt}</td>
+            <tr
+              key={o.id}
+              onClick={() => {
+                openDetail(o.id);
+              }}
+              className="cursor-pointer hover:bg-[var(--pos-bg-subtle)]"
+            >
+              <td className="font-semibold">
+                <button
+                  type="button"
+                  className="hover:underline"
+                  aria-label={`${o.receipt}, ${tr('lihat detail', 'view detail')}`}
+                >
+                  {o.receipt}
+                </button>
+              </td>
               <td className="font-medium">{time(o.occurredAt)}</td>
               <td className="font-medium">{o.cashier}</td>
               <td className="text-right font-bold">{rupiah(o.total)}</td>

@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.9 · 18 Desember 2026
+Draft v0.10 · 19 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -20,10 +20,10 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ⚠️ | Langkah tampil sebagai segera hadir dan bisa dilewati; modul 5 |
 | Web Dashboard | Onboarding 6 Impor produk | ✅ | ✅ | Mengarah ke impor Excel di Katalog |
 | Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
-| Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba, gross margin, piutang, utang dan produk terlaris segera hadir |
+| Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba kotor, gross margin dan produk terlaris dari ringkasan server; laba bersih, piutang dan utang segera hadir |
 | Web Dashboard | Executive Dashboard, Pusat notifikasi | ❌ | ❌ | Modul 7 |
 | Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift dan tutup paksa di halaman yang sama |
-| Penjualan | Detail transaksi | 🟡 | ❌ | Data pesanan, baris, refund ada di backend |
+| Penjualan | Detail transaksi | ✅ | ✅ | Halaman `/penjualan/:id` (`apps/web/src/sales/Detail.tsx`); kartu Stok dan Jurnal belum ada, Kirim WhatsApp dan Cetak ulang segera hadir, Refund dari aplikasi kasir |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
 | Penjualan | Verifikasi pembayaran, Piutang tempo | ❌ | ❌ | Modul 3 |
 | Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |
@@ -37,7 +37,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Pembukuan | Semua 13 frame | 🟡 | ❌ | Jurnal stok, penjualan, refund dan kas ada di backend tanpa layar; modul 5 |
 | Laporan | Katalog, Penampil, Laporan terjadwal | ❌ | ❌ | Modul 7 |
 | Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
-| Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi belum dikirim API; cabut perangkat dengan dialog konfirmasi |
+| Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
 | Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat, catatan lewat dialog |
 | Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email, jenis akun, login terakhir dan daftar undangan menunggu data API |
@@ -114,3 +114,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.7 | 18 Desember 2026 | Transaksi, shift, perangkat dan antrean tinjau web sesuai frame; pengaturan kasir pindah ke Pengaturan. |
 | 0.8 | 18 Desember 2026 | Katalog dan Persediaan memakai gaya desain di dalam shell. |
 | 0.9 | 18 Desember 2026 | Staf & Akses, Tampilan dan dialog konfirmasi web sesuai frame. |
+| 0.10 | 19 Desember 2026 | Detail transaksi, laba kotor, produk terlaris dan versi aplikasi perangkat tersambung ke API. |

@@ -237,7 +237,48 @@ export const salesDaySchema = z.object({
   settings: salesSettingsSchema.omit({ registerCode: true }).extend({
     registers: z.array(z.object({ id: z.uuid(), name: z.string(), code: z.string() })),
   }),
+  summary: z.object({
+    /** Pendapatan bersih tanpa layanan dan pajak, setelah refund; null tanpa izin laba. */
+    revenue: z.string().nullable(),
+    /** HPP barang terjual (dari mutasi stok jual) dikurangi HPP refund; null tanpa izin laba. */
+    cost: z.string().nullable(),
+    /** Lima produk terlaris hari itu menurut nilai penjualan. */
+    products: z.array(
+      z.object({ variant: z.uuid(), name: z.string(), quantity: z.string(), total: z.string() }),
+    ),
+  }),
 });
+/** Detail satu transaksi untuk dashboard: baris, pembayaran dan refund. */
+export const orderDetailSchema = z.object({
+  id: z.uuid(),
+  receipt: z.string(),
+  cashier: z.string(),
+  register: z.string(),
+  occurredAt: z.string(),
+  subtotal: z.string(),
+  discount: z.string(),
+  service: z.string(),
+  tax: z.string(),
+  total: z.string(),
+  tendered: z.string(),
+  change: z.string(),
+  flags: z.array(z.string()),
+  lines: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      unit: z.string(),
+      quantity: z.string(),
+      price: z.string(),
+      total: z.string(),
+      refunded: z.string(),
+    }),
+  ),
+  refunds: z.array(
+    z.object({ id: z.uuid(), amount: z.string(), reason: z.string(), created: z.string() }),
+  ),
+});
+export type OrderDetail = z.infer<typeof orderDetailSchema>;
 
 export type SyncEvent = z.infer<typeof syncEvent>;
 export type PushRequest = z.infer<typeof pushRequest>;
@@ -307,6 +348,8 @@ export const devicesSchema = z.array(
     reportedAt: z.string().nullable(),
     stale: z.boolean(),
     clockSkew: z.boolean(),
+    /** Versi aplikasi kasir dari laporan status terakhir. */
+    appVersion: z.string().nullable(),
   }),
 );
 export const reviewQueueSchema = z.object({

@@ -46,7 +46,7 @@ const isoDay = (offset: number) =>
     new Date(Date.now() + offset * 86400000),
   );
 type Devices = z.infer<typeof devicesSchema>;
-type Day = Pick<SalesDay, 'orders' | 'shifts'>;
+type Day = Pick<SalesDay, 'orders' | 'shifts' | 'summary'>;
 /** Data Beranda untuk satu outlet; tiap sumber bisa gagal sendiri tanpa menyembunyikan yang lain. */
 type Data = {
   outlet: string;
@@ -167,6 +167,15 @@ export function Home() {
   const sameTime = yesterday ? untilHour(yesterday, hour) : { count: 0, total: 0 };
   const refundsY = yesterday ? netSales({ orders: [], shifts: yesterday.shifts }) : 0;
   const netY = sameTime.total + refundsY;
+  // Laba kotor dari ringkasan server: pendapatan tanpa layanan/pajak dikurangi HPP, setelah refund.
+  const profitOf = (d: Day | undefined) =>
+    d?.summary.revenue != null && d.summary.cost != null
+      ? Number(d.summary.revenue) - Number(d.summary.cost)
+      : undefined;
+  const profit = profitOf(today);
+  const revenue = Number(today?.summary.revenue ?? 0);
+  const margin = profit !== undefined && revenue > 0 ? (profit / revenue) * 100 : undefined;
+  const top = today?.summary.products ?? [];
   const count = today?.orders.length ?? 0;
   const countY = sameTime.count;
   const avg = count ? net / count : 0;
@@ -224,7 +233,14 @@ export function Home() {
               fresh={fresh}
               live
             />
-            {canProfit && <Kpi label={tr('Laba Kotor', 'Gross Profit')} soon />}
+            {canProfit && (
+              <Kpi
+                label={tr('Laba Kotor', 'Gross Profit')}
+                value={profit === undefined ? '—' : rupiah(profit)}
+                fresh={fresh}
+                provisional
+              />
+            )}
             {canProfit && <Kpi label={tr('Laba Bersih', 'Net Profit')} soon />}
             <Kpi
               label={tr('Jumlah Transaksi', 'Transactions')}
@@ -240,7 +256,14 @@ export function Home() {
               fresh={fresh}
               live
             />
-            {canProfit && <Kpi label="Gross Margin" soon />}
+            {canProfit && (
+              <Kpi
+                label="Gross Margin"
+                value={margin === undefined ? '—' : `${margin.toFixed(1).replace('.', ',')}%`}
+                fresh={fresh}
+                provisional
+              />
+            )}
           </div>
         )}
         <div className="grid gap-4 md:grid-cols-3">
@@ -311,16 +334,35 @@ export function Home() {
         )}
         {canSales && (
           <Card className="grid gap-3 p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold">{tr('Produk Terlaris', 'Top Products')}</h2>
-              <Soon />
-            </div>
-            <p className="text-sm text-[var(--pos-text-secondary)]">
-              {tr(
-                'Peringkat produk per hari tampil setelah ringkasan penjualan per barang tersedia.',
-                'Product ranking appears once per-item sales summaries are available.',
-              )}
-            </p>
+            <h2 className="text-base font-semibold">{tr('Produk Terlaris', 'Top Products')}</h2>
+            {top.length ? (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-xs text-[var(--pos-text-secondary)]">
+                    <th className="w-8 py-2 font-semibold">#</th>
+                    <th className="py-2 font-semibold">{tr('Produk', 'Product')}</th>
+                    <th className="py-2 text-right font-semibold">{tr('Terjual', 'Sold')}</th>
+                    <th className="py-2 text-right font-semibold">{tr('Penjualan', 'Sales')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {top.map((p, i) => (
+                    <tr key={p.variant} className="border-t border-[var(--pos-border-default)]">
+                      <td className="py-2.5 text-[var(--pos-text-muted)]">{i + 1}</td>
+                      <td className="py-2.5 font-medium">{p.name}</td>
+                      <td className="py-2.5 text-right">
+                        {Number(p.quantity).toLocaleString('id-ID')}
+                      </td>
+                      <td className="py-2.5 text-right font-semibold">{rupiah(Number(p.total))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="text-sm text-[var(--pos-text-secondary)]">
+                {tr('Belum ada produk terjual hari ini.', 'No products sold today.')}
+              </p>
+            )}
           </Card>
         )}
       </div>
@@ -347,6 +389,7 @@ function Kpi({
   fresh,
   live,
   soon,
+  provisional,
 }: {
   label: string;
   value?: string;
@@ -355,6 +398,7 @@ function Kpi({
   fresh?: string;
   live?: boolean;
   soon?: boolean;
+  provisional?: boolean;
 }) {
   const { tr } = useApp();
   const shown = absolute !== undefined ? absolute : change;
@@ -363,7 +407,19 @@ function Kpi({
     <Card className="grid content-start gap-2.5 p-5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium text-[var(--pos-text-secondary)]">{label}</span>
-        {soon ? <Soon /> : live && <Live />}
+        {soon ? (
+          <Soon />
+        ) : provisional ? (
+          <span
+            title={tr('Belum termasuk biaya operasional', 'Excludes operating expenses')}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--pos-status-pending-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--pos-status-pending)]"
+          >
+            <Hourglass size={14} />
+            {tr('Sementara', 'Provisional')}
+          </span>
+        ) : (
+          live && <Live />
+        )}
       </div>
       <span className="text-[30px] leading-tight font-bold">{soon ? '—' : value}</span>
       {!soon && shown !== undefined && (

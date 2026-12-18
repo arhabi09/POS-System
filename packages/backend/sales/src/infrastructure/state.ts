@@ -1,4 +1,4 @@
-import type { SalesDay, SalesState } from '@pos/contracts';
+import type { OrderDetail, SalesDay, SalesState } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
 import type { SalesContext } from './context.js';
@@ -61,7 +61,78 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
   };
 }
 
-export async function salesDay(db: EntityManager, oid: string, date: string): Promise<SalesDay> {
+/**
+ * Ringkasan hari itu: pendapatan bersih tanpa layanan dan pajak, HPP dari mutasi stok jual (ID mutasi
+ * sama dengan ID baris pesanan) dikurangi bagian yang direfund, dan lima produk terlaris menurut nilai
+ * jual kotor (tanpa dikurangi refund). Penjualan stok minus bisa ber-HPP nol, sehingga laba bersifat sementara.
+ */
+async function summary(db: EntityManager, oid: string, date: string, withCost: boolean) {
+  const [money] = await db.query<{ revenue: string; cost: string }[]>(
+    `WITH sold AS (
+   SELECT i.id,i.quantity,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.order_items i
+   JOIN sales.orders o ON o.id=i.order_id LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'
+   WHERE o.outlet_id=$1 AND o.business_date=$2),
+ back AS (
+   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.refund_items ri
+   JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
+   JOIN sales.order_items i ON i.id=ri.item_id LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'
+   WHERE o.outlet_id=$1 AND f.business_date=$2)
+ SELECT trim_scale(round(coalesce((SELECT sum(net) FROM sold),0)-coalesce((SELECT sum(share*net) FROM back),0),0))::text revenue,
+ trim_scale(round(coalesce((SELECT sum(cost) FROM sold),0)-coalesce((SELECT sum(share*cost) FROM back),0),0))::text cost`,
+    [oid, date],
+  );
+  const products = await db.query<SalesDay['summary']['products']>(
+    `SELECT v.id variant,CASE WHEN v.name='Default' THEN p.name ELSE p.name||' · '||v.name END name,
+ trim_scale(sum(i.quantity*i.factor))::text quantity,trim_scale(sum(i.total))::text total
+ FROM sales.order_items i JOIN sales.orders o ON o.id=i.order_id JOIN catalog.product_variants v ON v.id=i.variant_id
+ JOIN catalog.products p ON p.id=v.product_id WHERE o.outlet_id=$1 AND o.business_date=$2
+ GROUP BY v.id,p.name,v.name ORDER BY sum(i.total) DESC,v.id LIMIT 5`,
+    [oid, date],
+  );
+  return {
+    revenue: withCost ? (money?.revenue ?? '0') : null,
+    cost: withCost ? (money?.cost ?? '0') : null,
+    products,
+  };
+}
+
+/** Detail satu transaksi outlet: baris dengan jumlah yang sudah direfund, pembayaran dan refund. */
+export async function orderDetail(
+  db: EntityManager,
+  oid: string,
+  id: string,
+): Promise<OrderDetail | undefined> {
+  const [order] = await db.query<Omit<OrderDetail, 'lines' | 'refunds'>[]>(
+    `SELECT o.id,o.receipt,m.display_name cashier,r.name register,o.occurred_at::text "occurredAt",
+ trim_scale(o.subtotal)::text subtotal,trim_scale(o.line_discount+o.order_discount)::text discount,
+ trim_scale(o.service)::text service,trim_scale(o.tax)::text tax,trim_scale(o.total)::text total,
+ coalesce(o.payload#>>'{payment,tendered}',trim_scale(o.total)::text) tendered,coalesce(o.payload#>>'{payment,change}','0') change,o.flags
+ FROM sales.orders o JOIN core.tenant_memberships m ON m.id=o.cashier JOIN sales.shifts s ON s.id=o.shift_id
+ JOIN core.registers r ON r.id=s.register_id WHERE o.outlet_id=$1 AND o.id=$2`,
+    [oid, id],
+  );
+  if (!order) return undefined;
+  const lines = await db.query<OrderDetail['lines']>(
+    `SELECT i.id,CASE WHEN v.name='Default' THEN p.name ELSE p.name||' · '||v.name END name,u.code unit,
+ trim_scale(i.quantity)::text quantity,trim_scale(i.price)::text price,trim_scale(i.total)::text total,
+ trim_scale(coalesce((SELECT sum(ri.quantity) FROM sales.refund_items ri WHERE ri.item_id=i.id),0))::text refunded
+ FROM sales.order_items i JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id
+ JOIN catalog.units u ON u.id=i.unit_id WHERE i.order_id=$1 ORDER BY i.id`,
+    [id],
+  );
+  const refunds = await db.query<OrderDetail['refunds']>(
+    `SELECT id,trim_scale(amount)::text amount,reason,created::text created FROM sales.refunds WHERE order_id=$1 ORDER BY created`,
+    [id],
+  );
+  return { ...order, lines, refunds };
+}
+
+export async function salesDay(
+  db: EntityManager,
+  oid: string,
+  date: string,
+  withCost = false,
+): Promise<SalesDay> {
   const shifts = await db.query<SalesDay['shifts']>(
     `SELECT s.id,r.name register,s.status,m.display_name "openedBy",trim_scale(s.opening_cash)::text "openingCash",
  trim_scale(s.expected)::text expected,trim_scale(s.counted_total)::text "countedTotal",
@@ -89,6 +160,7 @@ export async function salesDay(db: EntityManager, oid: string, date: string): Pr
   return {
     shifts,
     orders,
+    summary: await summary(db, oid, date, withCost),
     settings: {
       serviceRate,
       taxRate,

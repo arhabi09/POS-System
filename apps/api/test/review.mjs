@@ -19,6 +19,7 @@ export async function reviewTests(call, session, header, owner, app, approve, he
   const { data: devices } = await call(`sales/${outlet}/devices`, undefined, owner);
   const me = devices.find((d) => d.device === header['x-device-id']);
   assert.equal(me.pending, 2);
+  assert.equal(me.appVersion, '1.0.0');
   assert.equal(me.stale, false);
 
   const { data: state } = await call('identity/cashier/sales', undefined, session, 200, header);
@@ -50,6 +51,24 @@ export async function reviewTests(call, session, header, owner, app, approve, he
   assert.deepEqual(await push([conflict]), ['conflict']);
   assert.deepEqual(await push([conflict]), ['conflict']);
 
+  // Ringkasan hari dan detail transaksi untuk dashboard.
+  const { data: day } = await call(
+    `sales/${outlet}?date=${state.shift.businessDate}`,
+    undefined,
+    owner,
+  );
+  assert.ok(day.summary.products.length > 0);
+  assert.ok(Number(day.summary.revenue) > 0);
+  assert.ok(Number(day.summary.cost) >= 0);
+  const { data: detail } = await call(
+    `sales/${outlet}/orders/${sale.payload.id}`,
+    undefined,
+    owner,
+  );
+  assert.equal(detail.lines.length, sale.payload.lines.length);
+  assert.equal(detail.total, sale.payload.totals.total);
+  assert.equal(detail.lines[0].refunded, '0');
+  await call(`sales/${outlet}/orders/0193b2c0-0000-7000-8000-000000000099`, undefined, owner, 404);
   const { data: queue } = await call(`sales/${outlet}/review`, undefined, owner);
   assert.equal(queue.conflicts.filter((c) => c.eventId === sale.eventId).length, 1);
   const flagged = queue.orders[0];
