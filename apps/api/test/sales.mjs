@@ -105,7 +105,7 @@ export async function salesTests(call, session, header, owner, app) {
     id: randomUUID(),
     shift,
     receipt,
-    cashier: randomUUID(),
+    cashier: state.cashier,
     lines,
     discount: cart.discount,
     serviceRate: '0',

@@ -14,6 +14,7 @@ type Props = {
   onDenied: () => void;
   selected?: string | undefined;
   onSelect?: ((variantId: string) => void) | undefined;
+  onAdd?: ((offer: Offer, quantity: string) => void) | undefined;
 };
 export function PriceLookup({
   permissionPrompt,
@@ -24,6 +25,7 @@ export function PriceLookup({
   onDenied,
   selected,
   onSelect,
+  onAdd,
 }: Props) {
   const [permission, ask] = useCameraPermissions();
   const [scanning, scan] = useState(false);
@@ -212,6 +214,17 @@ export function PriceLookup({
           <Text style={styles.price}>{money(o.total)}</Text>
           {onSelect && (
             <Text style={styles.note}>{tr('Ketuk untuk cek stok', 'Tap to check stock')}</Text>
+          )}
+          {onAdd && (
+            <Pressable
+              accessibilityRole="button"
+              style={styles.action}
+              onPress={() => {
+                onAdd(o, quantity.replace(',', '.'));
+              }}
+            >
+              <Text style={styles.label}>{tr('Tambah ke keranjang', 'Add to cart')}</Text>
+            </Pressable>
           )}
         </Pressable>
       ))}

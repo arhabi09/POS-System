@@ -127,6 +127,7 @@ export const salesSettingsSchema = z.object({
   registerCode: codeSchema,
 });
 export const salesState = z.object({
+  cashier: z.uuid(),
   shift: z.object({ id: z.uuid(), businessDate: date, openingCash: rupiahSchema }).nullable(),
   lastReceipt: z.number().int().nonnegative(),
   settings: salesSettingsSchema,

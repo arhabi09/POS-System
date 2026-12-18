@@ -45,6 +45,7 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
     [ctx.register, shift?.business_date ?? null],
   );
   return {
+    cashier: ctx.mid,
     shift: shift
       ? { id: shift.id, businessDate: shift.business_date, openingCash: shift.opening_cash }
       : null,
