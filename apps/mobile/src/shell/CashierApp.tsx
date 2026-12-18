@@ -253,6 +253,9 @@ export function CashierApp({
               sale={sale}
               outlet={binding.oid}
               permissionPrompt={permissionPrompt}
+              onBrowse={() => {
+                setStep('catalog');
+              }}
               onPay={() => {
                 reg.setMessage('');
                 setStep('pay');

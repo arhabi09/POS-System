@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { radius } from '@pos/design-tokens';
@@ -8,7 +8,7 @@ import { Icon, Message, T } from '../ui/kit';
 import { OptionList, Sheet } from '../ui/overlays';
 import { font, useUi, type Color } from '../ui/theme';
 import { money } from '../ui/format';
-import { catalogView, type Tile } from '../sales/catalog';
+import { catalogView, findBarcode, type Tile } from '../sales/catalog';
 import { jakartaDate, type Register } from '../sales/register';
 import type { Sale } from '../sales/sale';
 import { CartSheet } from './CartSheet';
@@ -29,12 +29,15 @@ export function SellScreen({
   sale,
   outlet,
   onPay,
+  onBrowse,
   permissionPrompt,
 }: {
   reg: Register;
   sale: Sale;
   outlet: string;
   onPay: () => void;
+  /** Kembali ke mode katalog saat keranjang dibuka lagi. */
+  onBrowse: () => void;
   permissionPrompt: (open: boolean) => void;
 }) {
   const { c, tr } = useUi();
@@ -46,29 +49,36 @@ export function SellScreen({
   const [scanning, setScanning] = useState(false);
   const [permission, ask] = useCameraPermissions();
   const items = reg.catalog?.items ?? [];
-  const view = catalogView(items, reg.catalog?.stock ?? [], {
-    category,
-    query,
-    outlet,
-    date: jakartaDate(),
-  });
+  // Harga mengikuti tanggal usaha shift, sama dengan yang dipakai server.
+  const date = reg.shift?.businessDate ?? jakartaDate();
+  const view = catalogView(items, reg.catalog?.stock ?? [], { category, query, outlet, date });
   const pick = (tile: Tile) => {
     if (tile.offers.length > 1) setUnits(tile);
     else if (tile.offers[0]) sale.add(tile.offers[0]);
   };
+  /** Tambahkan satuan yang barcode-nya persis cocok; false bila kode tidak dikenal. */
+  const addCode = (code: string) => {
+    const hit = findBarcode(items, code);
+    if (!hit) return false;
+    const offer: Offer | undefined = catalogView([hit.item], [], {
+      category: null,
+      query: '',
+      outlet,
+      date,
+    }).tiles[0]?.offers[hit.unit];
+    if (offer) sale.add(offer);
+    return true;
+  };
+  const latch = useRef(false);
   const scanned = (code: string) => {
+    // Kamera memanggil berkali-kali untuk satu pindaian sebelum ditutup.
+    if (latch.current) return;
+    latch.current = true;
     setScanning(false);
-    const hit = catalogView(items, [], { category: null, query: code, outlet, date: jakartaDate() })
-      .tiles[0];
-    if (hit) {
-      const exact = hit.item.units.findIndex(
-        (u) => u.internal === code || u.supplier.includes(code),
-      );
-      const offer: Offer | undefined = hit.offers[Math.max(0, exact)];
-      if (offer) sale.add(offer);
-    } else reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
+    if (!addCode(code)) reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
   };
   const camera = () => {
+    latch.current = false;
     if (permission?.granted) {
       setScanning(true);
       return;
@@ -164,12 +174,8 @@ export function SellScreen({
               placeholder={tr('Cari produk atau pindai barcode', 'Search or scan a barcode')}
               placeholderTextColor={c['text.muted']}
               onSubmitEditing={() => {
-                // Pemindai USB mengetik barcode lalu Enter: tambahkan langsung bila persis.
-                const exact = view.tiles.length === 1 && view.tiles[0];
-                if (exact) {
-                  pick(exact);
-                  setQuery('');
-                }
+                // Pemindai USB mengetik barcode lalu Enter: tambahkan langsung bila barcode persis.
+                if (addCode(query)) setQuery('');
               }}
               style={{ flex: 1, fontFamily: font[400], fontSize: 16, color: c['text.primary'] }}
             />
@@ -296,6 +302,7 @@ export function SellScreen({
           accessibilityRole="button"
           disabled={count === 0}
           onPress={() => {
+            onBrowse();
             setCartOpen(true);
           }}
           style={{

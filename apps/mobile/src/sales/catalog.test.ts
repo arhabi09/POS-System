@@ -6,7 +6,7 @@ const unit = (code: string, price: string, factor = '1', internal = '') => ({
   unit: `u-${code}`,
   code,
   internal,
-  supplier: [],
+  supplier: [] as string[],
   factor,
   price,
   rules: [],
@@ -60,4 +60,16 @@ it('menyaring per kategori, kata kunci dan barcode persis', () => {
     catalogView(items, [], { ...base, query: '899001' }).tiles.map((t) => t.item.name),
   ).toEqual(['Kopi Sachet']);
   expect(catalogView(items, [], base).tiles[0]?.tone).toBe('none');
+});
+
+it('menemukan barcode internal dan pemasok', async () => {
+  const { findBarcode } = await import('./catalog');
+  const withSupplier = [
+    item('susu', 'Susu', 'Minuman', [{ ...unit('PCS', '7000'), supplier: ['8991002'] }]),
+    ...items,
+  ];
+  expect(findBarcode(withSupplier, '8991002')?.item.variantId).toBe('susu');
+  expect(findBarcode(withSupplier, ' 899001 ')).toMatchObject({ unit: 0 });
+  expect(findBarcode(withSupplier, '')).toBeUndefined();
+  expect(catalogView(withSupplier, [], { ...base, query: '8991002' }).tiles).toHaveLength(1);
 });

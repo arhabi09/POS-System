@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
-import { ArrowLeft, Check, MessageCircle, Plus, Printer } from 'lucide-react-native';
-import { Button, Choice, Icon, Message, MoneyBox, T } from '../ui/kit';
+import { ArrowLeft, Check, MessageCircle, PackagePlus, Plus, Printer } from 'lucide-react-native';
+import { Button, Choice, Icon, Message, MoneyBox, Note, T } from '../ui/kit';
 import { Keypad } from '../ui/Keypad';
 import { useUi } from '../ui/theme';
 import { amount, money, short } from '../ui/format';
@@ -106,6 +106,24 @@ export function PayScreen({
           {money(Math.abs(sale.change))}
         </T>
       </View>
+      {sale.shortage && (
+        <View style={{ gap: 8 }}>
+          <Note
+            icon={PackagePlus}
+            tint="status.warning.soft"
+            color="status.warning"
+            text={`${sale.shortage.name}: ${tr('stok Toko kurang', 'store stock short by')} ${sale.shortage.quantity}`}
+          />
+          <Button
+            label={tr('Minta dari Gudang', 'Request from warehouse')}
+            tone="secondary"
+            height={44}
+            size={14}
+            busy={reg.busy}
+            onPress={sale.requestShortage}
+          />
+        </View>
+      )}
       <View style={{ flex: 1 }} />
       <Keypad value={sale.tendered} onChange={sale.setTendered} max={10} keyHeight={50} />
       <Message text={reg.message} danger />

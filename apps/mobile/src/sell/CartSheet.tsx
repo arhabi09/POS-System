@@ -101,7 +101,7 @@ export function CartSheet({
           height={48}
           onPress={() => {
             const value = text.replace(',', '.') || '0';
-            if (Number(value) > Number(max)) {
+            if (Number.isNaN(Number(value)) || Number(value) < 0 || Number(value) > Number(max)) {
               reg.setMessage(tr('Diskon melebihi batas kasir.', 'Discount above cashier limit.'));
               return;
             }
@@ -158,7 +158,7 @@ export function CartSheet({
           height={48}
           onPress={() => {
             const value = text.replace(',', '.') || '0';
-            if (Number(value) > Number(max)) {
+            if (Number.isNaN(Number(value)) || Number(value) < 0 || Number(value) > Number(max)) {
               reg.setMessage(tr('Diskon melebihi batas kasir.', 'Discount above cashier limit.'));
               return;
             }
@@ -215,6 +215,13 @@ export function CartSheet({
             setEdit(null);
           }}
         />
+      </>
+    );
+  if (form)
+    form = (
+      <>
+        {form}
+        <Message text={reg.message} danger />
       </>
     );
   return (

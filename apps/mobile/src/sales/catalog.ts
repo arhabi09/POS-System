@@ -28,7 +28,7 @@ export function catalogView(
   const tiles: Tile[] = [];
   for (const item of items) {
     if (filter.category && item.category !== filter.category) continue;
-    const barcode = item.units.some((u) => u.internal === filter.query.trim());
+    const barcode = item.units.some((u) => isCode(u, filter.query.trim()));
     if (
       q &&
       !barcode &&
@@ -56,4 +56,17 @@ export function catalogView(
     });
   }
   return { categories, tiles };
+}
+
+const isCode = (u: SnapshotItem['units'][number], code: string) =>
+  !!code && (u.internal === code || u.supplier.includes(code));
+
+/** Cari barang dan satuan yang barcode internal atau pemasoknya persis sama dengan kode pindaian. */
+export function findBarcode(items: SnapshotItem[], code: string) {
+  const value = code.trim();
+  for (const item of items) {
+    const unit = item.units.findIndex((u) => isCode(u, value));
+    if (unit >= 0) return { item, unit };
+  }
+  return undefined;
 }

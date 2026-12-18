@@ -221,9 +221,43 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
       await requote(id, quantity);
     });
   }
+  /**
+   * Tambah dari grid atau pindaian. Baris yang sama dihitung ulang untuk jumlah baru (harga grosir);
+   * baris baru memakai harga server saat online dan harga snapshot saat offline.
+   */
   function add(offer: Offer) {
     setReceipt(undefined);
-    dispatch({ type: 'add', offer, id: uuidv7() });
+    const same = cart.lines.find((l) => l.variant === offer.variantId && l.unit === offer.unitId);
+    if (same) {
+      run(async () => {
+        await requote(same.id, String(Number(same.quantity) + 1));
+      });
+      return;
+    }
+    if (!token) {
+      dispatch({ type: 'add', offer, id: uuidv7() });
+      return;
+    }
+    run(async () => {
+      let fresh = offer;
+      try {
+        const offers = offerSchema
+          .array()
+          .parse(
+            await request(
+              'identity/cashier/catalog',
+              { query: offer.sku, quantity: '1' },
+              token,
+              did,
+            ),
+          );
+        fresh =
+          offers.find((o) => o.variantId === offer.variantId && o.unitId === offer.unitId) ?? offer;
+      } catch (err) {
+        if (!(err instanceof Unreachable)) throw err;
+      }
+      dispatch({ type: 'add', offer: fresh, id: uuidv7() });
+    });
   }
   function park(label: string) {
     run(async (d) => {
@@ -339,7 +373,6 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     voidCart,
     overridePrice,
     requestShortage,
-    ready: !!db && !!server && !!shift,
   };
 }
 export type Sale = ReturnType<typeof useSale>;
