@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.38 · 18 Desember 2026
+Aktif v0.39 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -92,6 +92,7 @@ Jalankan `pnpm db:migrate` lalu mulai ulang aplikasi. Hanya produk dengan pelaca
 ## Dokumen
 
 - [PRD MVP](docs/prd.md) memuat kebutuhan, kriteria penerimaan dan keputusan terbuka.
+- [Roadmap](docs/roadmap.md) mengatur urutan modul dan PR setelah basecode.
 - [Konsep produk](docs/konsep-produk.md) menjelaskan latar belakang, contoh HPP dan arah pengembangan.
 - [Stack teknologi](docs/tech-stack.md) mencatat pilihan teknologi dan tanggung jawab tiap komponen.
 - [Arsitektur backend](docs/architecture.md) menjelaskan batas dependensi Clean Architecture dan contoh alur penjualan.
@@ -211,3 +212,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.36 | 18 Desember 2026 | Jelaskan setup terminal, kasir lokal dan uji PIN offline. |
 | 0.37 | 18 Desember 2026 | Tambahkan panduan katalog, harga jual, Excel dan pemindaian Android. |
 | 0.38 | 18 Desember 2026 | Tambahkan panduan inventori, gudang, opname dan stok di kasir Android. |
+| 0.39 | 18 Desember 2026 | Tambahkan roadmap ke indeks dokumen. |
