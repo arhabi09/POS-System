@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { useNavigate } from '@tanstack/react-router';
-import { Construction, Plus, Store } from 'lucide-react';
+import { Check, Construction, Pencil, Plus, Store, X } from 'lucide-react';
 import { catalogSchema, inventorySchema, type Catalog, type Inventory } from '@pos/contracts';
 import { CatalogScreen } from '../catalog/catalog';
 import { InventoryScreen } from '../inventory/screen';
-import { Alert, Button, Card, Field } from '../ui/kit';
+import { Alert, Button, Card, Field, Soon } from '../ui/kit';
 import { NAV } from './nav';
 import { toSession, useApp } from './session';
 import { LangSwitch, ThemeSwitch } from './switches';
@@ -157,6 +157,7 @@ export function SettingsPage() {
         sub={tr('Outlet, kasir, tampilan dan keamanan', 'Outlets, checkout, display and security')}
       />
       <div className="grid gap-5">
+        <Profile />
         <Outlets />
         <CheckoutSettings />
         <Display />
@@ -209,14 +210,12 @@ function Outlets() {
       <h2 className="text-lg font-bold">Outlet</h2>
       <ul className="grid gap-2">
         {active.outlets.map((id, i) => (
-          <li
+          <OutletRow
             key={id}
-            className="flex items-center gap-3 rounded-[var(--pos-radius-md)] bg-[var(--pos-bg-subtle)] px-3 py-2.5 text-sm"
-          >
-            <Store size={16} className="text-[var(--pos-text-secondary)]" />
-            <span className="flex-1 font-semibold">{active.outletNames[i]}</span>
-            <span className="text-xs text-[var(--pos-text-muted)]">WIB</span>
-          </li>
+            id={id}
+            name={active.outletNames[i] ?? ''}
+            editable={active.is_owner}
+          />
         ))}
       </ul>
       {canAdd ? (
@@ -257,6 +256,153 @@ function Outlets() {
             : tr('Hanya pemilik yang dapat menambah outlet.', 'Only owners can add outlets.')}
         </p>
       )}
+    </Card>
+  );
+}
+
+/** Satu outlet: nama dapat diubah pemilik di tempat. */
+function OutletRow({ id, name, editable }: { id: string; name: string; editable: boolean }) {
+  const { tr, api, run, busy, enter, setNotice } = useApp();
+  const [draft, setDraft] = useState<string>();
+  if (draft !== undefined)
+    return (
+      <li>
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(async () => {
+              enter(toSession(await api('outlets/' + id, { name: draft.trim() })));
+              setDraft(undefined);
+              setNotice(tr('Nama outlet disimpan.', 'Outlet name saved.'));
+            });
+          }}
+        >
+          <div className="min-w-60 flex-1">
+            <Field
+              label={tr('Nama outlet', 'Outlet name')}
+              height={44}
+              required
+              maxLength={120}
+              autoFocus
+              value={draft}
+              onChange={(e) => {
+                setDraft(e.target.value);
+              }}
+            />
+          </div>
+          <Button size={44} icon={Check} busy={busy} disabled={!draft.trim()}>
+            {tr('Simpan', 'Save')}
+          </Button>
+          <Button
+            type="button"
+            size={44}
+            tone="ghost"
+            icon={X}
+            onClick={() => {
+              setDraft(undefined);
+            }}
+          >
+            {tr('Batal', 'Cancel')}
+          </Button>
+        </form>
+      </li>
+    );
+  return (
+    <li className="flex items-center gap-3 rounded-[var(--pos-radius-md)] bg-[var(--pos-bg-subtle)] px-3 py-2.5 text-sm">
+      <Store size={16} className="text-[var(--pos-text-secondary)]" />
+      <span className="flex-1 font-semibold">{name}</span>
+      <span className="text-xs text-[var(--pos-text-muted)]">WIB</span>
+      {editable && (
+        <button
+          type="button"
+          aria-label={`${tr('Ubah nama', 'Rename')} ${name}`}
+          className="grid size-8 place-items-center rounded-[var(--pos-radius-sm)] text-[var(--pos-text-secondary)] hover:bg-[var(--pos-bg-surface)]"
+          onClick={() => {
+            setDraft(name);
+          }}
+        >
+          <Pencil size={14} />
+        </button>
+      )}
+    </li>
+  );
+}
+
+const TYPES: Record<string, [string, string]> = {
+  retail: ['Ritel', 'Retail'],
+  fnb: ['F&B', 'F&B'],
+  hybrid: ['Ritel + F&B', 'Retail + F&B'],
+};
+/** Frame "Pengaturan · Profil usaha & outlet", kartu Profil usaha: nama usaha dapat diubah pemilik. */
+function Profile() {
+  const { tr, session, api, run, busy, enter, setNotice } = useApp();
+  const active = session?.active;
+  const [name, setName] = useState<{ id: string; value: string }>();
+  if (!active) return null;
+  const value = name?.id === active.id ? name.value : active.name;
+  const type = TYPES[active.business_type];
+  return (
+    <Card className="grid gap-4 p-5">
+      <div className="grid gap-1">
+        <h2 className="text-lg font-bold">{tr('Profil usaha', 'Business profile')}</h2>
+        <p className="text-[13px] text-[var(--pos-text-secondary)]">
+          {tr('Muncul di struk, laporan, dan faktur', 'Shown on receipts, reports and invoices')}
+        </p>
+      </div>
+      <form
+        className="grid gap-4 md:grid-cols-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(async () => {
+            enter(toSession(await api('workspace/profile', { name: value.trim() })));
+            setName(undefined);
+            setNotice(tr('Profil usaha disimpan.', 'Business profile saved.'));
+          });
+        }}
+      >
+        <Field
+          label={tr('Nama usaha', 'Business name')}
+          height={44}
+          required
+          maxLength={120}
+          disabled={!active.is_owner}
+          value={value}
+          onChange={(e) => {
+            setName({ id: active.id, value: e.target.value });
+          }}
+        />
+        <Field
+          label={tr('Jenis usaha', 'Business type')}
+          height={44}
+          disabled
+          value={type ? tr(...type) : active.business_type}
+        />
+        <Field label="NPWP" height={44} disabled placeholder={tr('Segera hadir', 'Coming soon')} />
+        <Field
+          label={tr('No. HP usaha', 'Business phone')}
+          height={44}
+          disabled
+          placeholder={tr('Segera hadir', 'Coming soon')}
+        />
+        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+          {active.is_owner ? (
+            <Button
+              size={44}
+              icon={Check}
+              busy={busy}
+              disabled={!value.trim() || value.trim() === active.name}
+            >
+              {tr('Simpan perubahan', 'Save changes')}
+            </Button>
+          ) : (
+            <p className="text-[13px] text-[var(--pos-text-muted)]">
+              {tr('Hanya pemilik yang dapat mengubah profil.', 'Only owners can edit the profile.')}
+            </p>
+          )}
+          <Soon label={tr('Logo usaha · segera hadir', 'Business logo · coming soon')} />
+        </div>
+      </form>
     </Card>
   );
 }

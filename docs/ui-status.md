@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.10 · 19 Desember 2026
+Draft v0.11 · 19 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -40,10 +40,10 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
 | Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat, catatan lewat dialog |
-| Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email, jenis akun, login terakhir dan daftar undangan menunggu data API |
+| Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email atau label kasir lokal di bawah nama; login terakhir dan daftar undangan menunggu data API |
 | Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
 | Staf & Akses | Editor peran kustom | ❌ | ❌ | |
-| Pengaturan | Profil usaha & outlet | 🟡 | ⚠️ | Daftar dan tambah outlet; ubah profil usaha dan outlet menunggu API (fase BE) |
+| Pengaturan | Profil usaha & outlet | 🟡 | ✅ | `apps/web/src/app/pages.tsx`; owner mengubah nama usaha dan nama outlet, tambah outlet; logo, NPWP, No. HP, alamat dan navigasi samping Pengaturan segera hadir |
 | Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Dipindah ke Pengaturan (`apps/web/src/settings/Checkout.tsx`); dirombak penuh di tahap Pengaturan |
 | Pengaturan | Tampilan | ✅ | ✅ | Kartu Tampilan dengan pengalih bahasa dan tema; `/preferences` dialihkan ke Pengaturan |
 | Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
@@ -59,7 +59,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ✅ ponsel | `apps/mobile/src/device/Register.tsx`; Masuk dengan Google "segera hadir", kode T-xx diturunkan dari urutan terminal |
 | POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ✅ ponsel | `apps/mobile/src/device/PinLogin.tsx`; "Minta Owner membuka kunci" segera hadir |
 | POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
-| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; alasan selisih dan foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
+| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; alasan selisih tersimpan di server, foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
 | Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ✅ ponsel | `apps/mobile/src/sell/SellScreen.tsx`; grid dari katalog lokal, ikon produk generik karena katalog belum menyimpan gambar |
 | Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
@@ -115,3 +115,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.8 | 18 Desember 2026 | Katalog dan Persediaan memakai gaya desain di dalam shell. |
 | 0.9 | 18 Desember 2026 | Staf & Akses, Tampilan dan dialog konfirmasi web sesuai frame. |
 | 0.10 | 19 Desember 2026 | Detail transaksi, laba kotor, produk terlaris dan versi aplikasi perangkat tersambung ke API. |
+| 0.11 | 19 Desember 2026 | Alasan selisih shift, ubah nama usaha dan outlet, serta email anggota tersambung ke API. |

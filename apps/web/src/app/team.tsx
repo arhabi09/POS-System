@@ -148,17 +148,22 @@ export function Team() {
             <td>
               <span className="flex items-center gap-3">
                 <Avatar name={m.display_name} />
-                {m.is_owner ? (
-                  <span className="font-semibold">{m.display_name}</span>
-                ) : (
-                  <button
-                    type="button"
-                    className="font-semibold hover:underline"
-                    aria-label={`${m.display_name}, ${tr('ubah akses', 'edit access')}`}
-                  >
-                    {m.display_name}
-                  </button>
-                )}
+                <span className="grid text-left">
+                  {m.is_owner ? (
+                    <span className="font-semibold">{m.display_name}</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="text-left font-semibold hover:underline"
+                      aria-label={`${m.display_name}, ${tr('ubah akses', 'edit access')}`}
+                    >
+                      {m.display_name}
+                    </button>
+                  )}
+                  <span className="text-xs text-[var(--pos-text-muted)]">
+                    {m.email ?? tr('Kasir lokal', 'Local cashier')}
+                  </span>
+                </span>
               </span>
             </td>
             <td>

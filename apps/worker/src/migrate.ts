@@ -4,6 +4,7 @@ import {
   Sales1797562813000,
   SalesB1797562819000,
   SalesReview1797562821000,
+  SalesReasons1797562823000,
 } from '@pos/backend-sales';
 import { Payments1797562814000 } from '@pos/backend-payment';
 import { Drawer1797562815000, DrawerRefund1797562820000 } from '@pos/backend-cash-management';
@@ -76,6 +77,7 @@ export async function migrate(
       DrawerRefund1797562820000,
       SalesReview1797562821000,
       DeviceStatus1797562822000,
+      SalesReasons1797562823000,
     ],
   });
   await db.initialize();

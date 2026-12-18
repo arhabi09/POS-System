@@ -328,6 +328,8 @@ export function SalesPage() {
               <span className="text-[var(--pos-text-muted)]">
                 Refund {rupiah(s.refunds)} · Void {s.voids}
                 {s.forcedReason && ` · ${tr('Ditutup paksa', 'Force closed')}: ${s.forcedReason}`}
+                {s.closeReason &&
+                  ` · ${tr('Alasan selisih', 'Difference reason')}: ${s.closeReason}`}
               </span>
               {s.status === 'open' && canClose && (
                 <div>

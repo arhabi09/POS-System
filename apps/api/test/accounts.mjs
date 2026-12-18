@@ -78,6 +78,17 @@ try {
   );
   const { data: other } = await call('outlets', { name: 'Dua' }, second);
   assert.equal(other.active.outlets.length, 2);
+  // Ubah nama usaha dan outlet: hanya pemilik, nama outlet unik, sesi baru membawa nama baru.
+  const [main, extra] = other.active.outlets;
+  await call(`outlets/${extra}`, { name: 'utama' }, other, 409);
+  await call(`outlets/${randomUUID()}`, { name: 'Tiga' }, other, 403);
+  await call(`outlets/${extra}`, { name: '' }, other, 400);
+  const { data: renamed } = await call(`outlets/${extra}`, { name: 'Cabang Dua' }, other);
+  assert.equal(renamed.active.outletNames[renamed.active.outlets.indexOf(extra)], 'Cabang Dua');
+  assert.ok(renamed.active.outlets.includes(main));
+  const { data: profiled } = await call('workspace/profile', { name: 'Toko Baru' }, renamed);
+  assert.equal(profiled.active.name, 'Toko Baru');
+  assert.ok(profiled.workspaces.some((w) => w.name === 'Toko Baru'));
   assert.equal(other.workspaces.length, 2);
   const { data: active } = await call('workspaces/select', { id: first.active.id }, other);
   const { data: staff } = await register();
@@ -137,6 +148,10 @@ try {
   const { data: local } = await call('identity/cashiers', employee, active);
   await call('identity/cashiers', employee, active, 409);
   await call('identity/cashiers', { ...employee, code: 'K02' }, active);
+  const { data: roster } = await call('team', undefined, active);
+  const emailOf = (id) => roster.members.find((m) => m.id === id)?.email;
+  assert.equal(emailOf(joined.active.mid), staff.profile.email);
+  assert.equal(emailOf(local.mid), null);
   const endpoint = 'identity/devices/' + did;
   const deviceHeader = { 'x-device-id': did };
   async function proof() {

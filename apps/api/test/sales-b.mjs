@@ -248,6 +248,7 @@ export async function shiftControlTests(call, session, header, owner, app, appro
       counted,
       countedTotal: String(short),
       expected: String(expected),
+      reason: 'Uang kertas robek',
       ...(approval ? { approval } : {}),
     });
   assert.deepEqual(await push([handover()]), ['rejected']);
@@ -265,6 +266,8 @@ export async function shiftControlTests(call, session, header, owner, app, appro
       [shift],
     );
     assert.equal(row.ok, true);
+    const [saved] = await tx.query('SELECT reason FROM sales.handovers WHERE shift_id=$1', [shift]);
+    assert.equal(saved.reason, 'Uang kertas robek');
   });
 
   await call(`sales/shifts/${shift}/close`, { reason: 'Kasir pulang mendadak' }, owner);
