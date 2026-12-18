@@ -1,3 +1,4 @@
+import { approvalTests } from './sales-b.mjs';
 import { salesTests } from './sales.mjs';
 import { inventoryTests } from './inventory.mjs';
 import { catalogTests } from './catalog.mjs';
@@ -242,6 +243,7 @@ try {
     deviceHeader,
   );
   await salesTests(call, session, deviceHeader, active, app);
+  await approvalTests(call, session, deviceHeader, active, app);
   const { data: scan } = await call(
     'identity/cashier/catalog',
     { query: '0000123', quantity: '10' },

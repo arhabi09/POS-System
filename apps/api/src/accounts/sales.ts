@@ -18,7 +18,13 @@ import { z } from 'zod';
 import { AppError } from '@pos/backend-shared-kernel';
 import { selectTenant } from '@pos/backend-core';
 import { canonicalJson } from '@pos/business-logic';
-import { pushRequest, salesSettingsInput, type PushStatus, type SyncEvent } from '@pos/contracts';
+import {
+  approveRequest,
+  pushRequest,
+  salesSettingsInput,
+  type PushStatus,
+  type SyncEvent,
+} from '@pos/contracts';
 import { applyStock, type SaleAction } from '@pos/backend-inventory';
 import { markVariantUsed } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
@@ -28,6 +34,7 @@ import { drawerExpected, recordDrawer } from '@pos/backend-cash-management';
 import {
   closeShift,
   completeSale,
+  createApproval,
   moveCash,
   openShift,
   salesDay,
@@ -39,7 +46,7 @@ import {
 } from '@pos/backend-sales';
 import { parse } from './security.js';
 import { Sessions } from './sessions.js';
-import { cashier } from './terminals.js';
+import { cashier, checkPin } from './terminals.js';
 
 type Verified = { tid: string; did: string; oid: string; sid: string; mid: string };
 
@@ -136,6 +143,35 @@ export class SalesController {
   async state(@Req() req: FastifyRequest) {
     const v = await this.sessions.security.verifyCashier(req);
     return this.sessions.transaction(async (db) => salesState(db, await scope(db, v)));
+  }
+
+  @Post('identity/cashier/approve')
+  async approve(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(approveRequest, body);
+    const result = await this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      const checked = await checkPin(db, input.code, input.pin, ctx.oid);
+      if ('error' in checked) return checked;
+      const [m] = await db.query<{ owner: boolean }[]>(
+        'SELECT is_owner owner FROM core.tenant_memberships WHERE id=$1',
+        [checked.mid],
+      );
+      const profile = await cashier(db, checked.mid, ctx.oid);
+      const approval = await createApproval(
+        db,
+        ctx,
+        { mid: checked.mid, permissions: profile.permissions, owner: m?.owner ?? false },
+        input,
+      );
+      return { approval };
+    });
+    if ('error' in result)
+      throw new HttpException(
+        result.error === 423 ? 'PIN terkunci selama 15 menit.' : 'Kode atau PIN salah.',
+        result.error,
+      );
+    return result;
   }
 
   @Post('sync/push')

@@ -40,6 +40,34 @@ function manager(actor: Actor, oid?: string) {
     throw new ForbiddenException();
   return a;
 }
+/** Periksa kode dan PIN karyawan di outlet. Lima kegagalan mengunci PIN selama 15 menit. */
+export async function checkPin(
+  db: EntityManager,
+  code: string,
+  pin: string,
+  oid: string,
+): Promise<{ mid: string } | { error: 401 | 423 }> {
+  const [record] = await db.query<{ mid: string; pin_hash: string; blocked: boolean }[]>(
+    `SELECT p.membership_id mid,p.pin_hash,p.locked_until>now() blocked
+     FROM identity.employee_pins p JOIN core.member_outlet_access a ON a.membership_id=p.membership_id
+     WHERE p.code=$1 AND a.outlet_id=$2 FOR UPDATE OF p`,
+    [code, oid],
+  );
+  if (record?.blocked) return { error: 423 };
+  if (!record || !(await checkPassword(pin, record.pin_hash))) {
+    if (record)
+      await db.query(
+        `UPDATE identity.employee_pins SET attempts=(attempts+1)%5,locked_until=CASE WHEN attempts>=4 THEN now()+interval '15 minutes' END WHERE membership_id=$1`,
+        [record.mid],
+      );
+    return { error: 401 };
+  }
+  await db.query(
+    'UPDATE identity.employee_pins SET attempts=0,locked_until=NULL WHERE membership_id=$1',
+    [record.mid],
+  );
+  return { mid: record.mid };
+}
 export async function cashier(db: EntityManager, mid: string, oid: string) {
   const [row] = await db.query<(Grants & { name: string })[]>(
     `SELECT m.display_name AS name,m.is_owner,g.roles,g.allowed,g.denied,ARRAY[a.outlet_id] outlets
@@ -199,29 +227,15 @@ export class Terminals {
       });
       if (!verify(null, Buffer.from(challenge), key, Buffer.from(signature, 'base64')))
         throw new UnauthorizedException();
-      const [record] = await db.query<{ mid: string; pin_hash: string; blocked: boolean }[]>(
-        `SELECT p.membership_id mid,p.pin_hash,p.locked_until>now() blocked
-         FROM identity.employee_pins p JOIN core.member_outlet_access a ON a.membership_id=p.membership_id
-         WHERE p.code=$1 AND a.outlet_id=$2 FOR UPDATE OF p`,
-        [input.code, device.oid],
-      );
-      if (record?.blocked) return { error: 423 };
-      if (!(await checkPassword(input.pin, record?.pin_hash)) || !record) {
-        if (record)
-          await db.query(
-            `UPDATE identity.employee_pins SET attempts=(attempts+1)%5,locked_until=CASE WHEN attempts>=4 THEN now()+interval '15 minutes' END WHERE membership_id=$1`,
-            [record.mid],
-          );
+      const checked = await checkPin(db, input.code, input.pin, device.oid);
+      if ('error' in checked) {
         await audit(db, 'cashier.failed', null, tid, did);
-        return { error: 401 };
+        return checked;
       }
+      const record = checked;
       const { mid } = record;
       const { oid } = device;
       const profile = await cashier(db, mid, oid);
-      await db.query(
-        'UPDATE identity.employee_pins SET attempts=0,locked_until=NULL WHERE membership_id=$1',
-        [mid],
-      );
       await db.query(
         'UPDATE identity.device_sessions SET ended_at=now() WHERE device_id=$1 AND ended_at IS NULL',
         [did],
