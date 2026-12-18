@@ -82,8 +82,8 @@ export async function openShift(
   if (busy) fail('SALES_SHIFT_OPEN', 'Terminal masih memiliki shift terbuka.');
   const p = e.payload;
   await db.query(
-    `INSERT INTO sales.shifts(tenant_id,id,outlet_id,register_id,device_id,business_date,opened_by,opened_at,opening_cash)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    `INSERT INTO sales.shifts(tenant_id,id,outlet_id,register_id,device_id,business_date,opened_by,opened_at,opening_cash,cashier)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$7)`,
     [
       ctx.tid,
       p.shift,

@@ -40,6 +40,7 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
         taxRate: text(f, 'tax') || '0',
         taxIncluded: f.get('included') === 'on',
         maxDiscount: text(f, 'discount') || '0',
+        tolerance: text(f, 'tolerance') || '0',
         outletCode: text(f, 'code').toUpperCase(),
         registers: data.settings.registers.map((r) => ({
           id: r.id,
@@ -171,6 +172,10 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
             <label>
               {tr('Diskon maksimal kasir (%)', 'Cashier max discount (%)')}
               <input name="discount" inputMode="decimal" defaultValue={data.settings.maxDiscount} />
+            </label>
+            <label>
+              {tr('Toleransi selisih kas (Rp)', 'Cash difference tolerance (Rp)')}
+              <input name="tolerance" inputMode="numeric" defaultValue={data.settings.tolerance} />
             </label>
             <button className="primary">{tr('Simpan', 'Save')}</button>
           </fieldset>

@@ -58,6 +58,7 @@ export const permissionCodes = Array.from(
     'devices.manage',
     'sales.refund.approve',
     'sales.void.approve',
+    'sales.price.approve',
     'accounting.post',
     'bank.reconcile',
     'suppliers.pay',

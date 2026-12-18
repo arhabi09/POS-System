@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { pushRequest, syncEvent } from './sales';
+import { pushRequest, refundRequest, syncEvent } from './sales';
 
 const id = (n: number) => `0193b2c0-0000-7000-8000-${String(n).padStart(12, '0')}`;
 const totals = {
@@ -80,6 +80,49 @@ describe('sales sync contracts', () => {
       },
     };
     expect(syncEvent.parse(close).type).toBe('shift.closed');
+  });
+  it('parses a voided cart and a shift handover', () => {
+    const voided = {
+      ...sale,
+      type: 'sales.cart.voided',
+      payload: {
+        id: id(4),
+        shift: id(5),
+        lines: sale.payload.lines,
+        total: '20000',
+        reason: 'Batal',
+        approval: id(6),
+      },
+    };
+    expect(syncEvent.parse(voided).type).toBe('sales.cart.voided');
+    const handover = {
+      ...sale,
+      type: 'shift.handover',
+      payload: {
+        shift: id(5),
+        to: 'K02',
+        counted: { '1000': '2' },
+        countedTotal: '2000',
+        expected: '2000',
+      },
+    };
+    expect(syncEvent.parse(handover).type).toBe('shift.handover');
+  });
+  it('requires an approval for a price override', () => {
+    const line = { ...sale.payload.lines[0], override: { price: '15000' } };
+    expect(() =>
+      syncEvent.parse({ ...sale, payload: { ...sale.payload, lines: [line] } }),
+    ).toThrow();
+  });
+  it('parses a refund request', () => {
+    expect(
+      refundRequest.parse({
+        order: id(1),
+        lines: [{ item: id(2), quantity: '1', condition: 'damaged' }],
+        reason: 'Cacat',
+        approval: id(3),
+      }).lines,
+    ).toHaveLength(1);
   });
   it('limits a push to 100 events', () => {
     const events = Array.from({ length: 101 }, () => sale);
