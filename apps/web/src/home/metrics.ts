@@ -1,17 +1,25 @@
-import type { SalesDay } from '@pos/contracts';
+type Orders = { orders: { occurredAt: string; total: string }[] };
+type Day = Orders & { shifts: { refunds: string }[] };
 
-/** Jam WIB (0–23) dari waktu ISO. */
-export const jakartaHour = (iso: string) =>
-  Number(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Jakarta',
-      hour: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date(iso)),
-  );
+/** Waktu dari API (ISO atau teks Postgres "2026-12-18 10:00:00+07") menjadi Date yang valid. */
+export function parseTime(value: string) {
+  const iso = value.includes('T') ? value : value.replace(' ', 'T');
+  return new Date(iso.replace(/([+-]\d{2})$/, '$1:00'));
+}
 
-/** Penjualan bersih hari itu: total struk dikurangi refund semua shift. */
-export function netSales(day: SalesDay) {
+const hourFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Jakarta',
+  hour: '2-digit',
+  hourCycle: 'h23',
+});
+/** Jam WIB (0–23); NaN bila waktu tidak terbaca. */
+export function jakartaHour(value: string) {
+  const d = parseTime(value);
+  return Number.isNaN(d.getTime()) ? NaN : Number(hourFormat.format(d));
+}
+
+/** Penjualan bersih hari itu: total struk dikurangi refund semua shift tanggal usaha itu. */
+export function netSales(day: Day) {
   const gross = day.orders.reduce((n, o) => n + Number(o.total), 0);
   const refunds = day.shifts.reduce((n, s) => n + Number(s.refunds), 0);
   return gross - refunds;
@@ -27,15 +35,24 @@ export function delta(now: number, before: number) {
 export const percent = (v: number) =>
   `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1).replace('.', ',')}%`;
 
-/** Total per jam 07.00–21.00 (jam di luar rentang digabung ke ujungnya). */
+/** Total per jam 07.00–21.00. Jam di luar rentang (shift lewat tengah malam) tidak digambar. */
 export const HOURS = Array.from({ length: 15 }, (_, i) => i + 7);
-export function hourly(day: SalesDay | undefined) {
+export function hourly(day: Orders | undefined) {
   const sums = HOURS.map(() => 0);
   for (const o of day?.orders ?? []) {
-    const h = Math.min(Math.max(jakartaHour(o.occurredAt), HOURS[0] ?? 7), HOURS.at(-1) ?? 21);
-    sums[h - 7] = (sums[h - 7] ?? 0) + Number(o.total);
+    const k = jakartaHour(o.occurredAt) - 7;
+    if (k >= 0 && k < sums.length) sums[k] = (sums[k] ?? 0) + Number(o.total);
   }
   return sums;
+}
+
+/** Transaksi kemarin sampai jam yang sama dengan sekarang, agar perbandingan adil. */
+export function untilHour(day: Orders, hour: number) {
+  const orders = day.orders.filter((o) => {
+    const h = jakartaHour(o.occurredAt);
+    return Number.isNaN(h) || h <= hour;
+  });
+  return { count: orders.length, total: orders.reduce((n, o) => n + Number(o.total), 0) };
 }
 
 /** Garis atas sumbu Y yang rapi (kelipatan 1–2–5) di atas nilai maksimum. */
@@ -53,13 +70,9 @@ export function axis(v: number) {
   return String(v);
 }
 
-/** Perangkat yang belum sinkron: ada event tertunda/gagal atau terakhir sinkron lebih dari 30 menit. */
-export function staleDevices(
-  devices: { register: string; pending: number; failed: number; lastSync: string | null }[],
-  now: number,
+/** Perangkat belum sinkron menurut server: tidak melapor 15 menit, atau ada event tertunda/gagal. */
+export function staleDevices<T extends { stale: boolean; pending: number; failed: number }>(
+  devices: T[],
 ) {
-  return devices.filter(
-    (d) =>
-      d.pending > 0 || d.failed > 0 || !d.lastSync || now - Date.parse(d.lastSync) > 30 * 60_000,
-  );
+  return devices.filter((d) => d.stale || d.pending > 0 || d.failed > 0);
 }

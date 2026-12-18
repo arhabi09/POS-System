@@ -22,6 +22,7 @@ import { Card, cx } from '../ui/kit';
 import { Live } from './Shell';
 import { useApp } from './session';
 import {
+  untilHour,
   HOURS,
   axis,
   delta,
@@ -45,7 +46,14 @@ const isoDay = (offset: number) =>
     new Date(Date.now() + offset * 86400000),
   );
 type Devices = z.infer<typeof devicesSchema>;
-type Data = { today: SalesDay; yesterday: SalesDay; low: number; out: number; devices: Devices };
+type Day = Pick<SalesDay, 'orders' | 'shifts'>;
+/** Data Beranda untuk satu outlet; tiap sumber bisa gagal sendiri tanpa menyembunyikan yang lain. */
+type Data = {
+  outlet: string;
+  sales: { today: Day; yesterday: Day } | undefined;
+  stock: { low: number; out: number } | undefined;
+  devices: Devices;
+};
 
 /** Frame "Beranda — Desktop/Mobile": KPI, peringatan, tren per jam dan metode bayar. */
 export function Home() {
@@ -61,34 +69,34 @@ export function Home() {
   useEffect(() => {
     if (!outlet) return;
     let live = true;
-    const empty = { shifts: [], orders: [], settings: undefined } as unknown as SalesDay;
-    Promise.all([
-      canSales
-        ? api(`sales/${outlet}?date=${isoDay(0)}`).then((d) => salesDaySchema.parse(d))
-        : empty,
-      canSales
-        ? api(`sales/${outlet}?date=${isoDay(-1)}`).then((d) => salesDaySchema.parse(d))
-        : empty,
-      canStock ? api(`inventory/${outlet}`).then((d) => inventorySchema.parse(d)) : undefined,
-      canSales ? api(`sales/${outlet}/devices`).then((d) => devicesSchema.parse(d)) : [],
-    ]).then(
-      ([today, yesterday, stock, devices]) => {
-        if (!live) return;
-        const items = stock?.items ?? [];
-        setData({
-          today,
-          yesterday,
-          devices,
+    const sales = canSales
+      ? Promise.all([
+          api(`sales/${outlet}?date=${isoDay(0)}`).then((d) => salesDaySchema.parse(d)),
+          api(`sales/${outlet}?date=${isoDay(-1)}`).then((d) => salesDaySchema.parse(d)),
+        ])
+      : Promise.reject(new Error('no access'));
+    const stock = canStock
+      ? api(`inventory/${outlet}`).then((d) => inventorySchema.parse(d))
+      : Promise.reject(new Error('no access'));
+    const devices = canSales
+      ? api(`sales/${outlet}/devices`).then((d) => devicesSchema.parse(d))
+      : Promise.resolve([]);
+    void Promise.allSettled([sales, stock, devices]).then(([s1, s2, s3]) => {
+      if (!live) return;
+      const items = s2.status === 'fulfilled' ? s2.value.items : undefined;
+      setData({
+        outlet,
+        sales:
+          s1.status === 'fulfilled' ? { today: s1.value[0], yesterday: s1.value[1] } : undefined,
+        stock: items && {
           low: items.filter((i) => i.store.low || Number(i.store.available) <= 0).length,
           out: items.filter((i) => Number(i.store.available) <= 0).length,
-        });
-        setFailed(false);
-        setAt(Date.now());
-      },
-      () => {
-        if (live) setFailed(true);
-      },
-    );
+        },
+        devices: s3.status === 'fulfilled' ? s3.value : [],
+      });
+      setFailed(canSales && s1.status === 'rejected');
+      setAt(Date.now());
+    });
     return () => {
       live = false;
     };
@@ -140,7 +148,9 @@ export function Home() {
       </button>
     </div>
   );
-  if (!data && !failed)
+  // Data outlet sebelumnya tidak ditampilkan di bawah nama outlet baru.
+  const current = data?.outlet === outlet ? data : undefined;
+  if (!current)
     return (
       <>
         {header}
@@ -150,23 +160,26 @@ export function Home() {
         </Card>
       </>
     );
-  const today = data?.today;
-  const yesterday = data?.yesterday;
+  const today = current.sales?.today;
+  const yesterday = current.sales?.yesterday;
   const net = today ? netSales(today) : 0;
-  const netY = yesterday ? netSales(yesterday) : 0;
+  // Pembanding adil: kemarin sampai jam yang sama dengan sekarang.
+  const sameTime = yesterday ? untilHour(yesterday, hour) : { count: 0, total: 0 };
+  const refundsY = yesterday ? netSales({ orders: [], shifts: yesterday.shifts }) : 0;
+  const netY = sameTime.total + refundsY;
   const count = today?.orders.length ?? 0;
-  const countY = yesterday?.orders.length ?? 0;
+  const countY = sameTime.count;
   const avg = count ? net / count : 0;
   const avgY = countY ? netY / countY : 0;
   // Usaha baru: belum ada transaksi kemarin maupun hari ini dan belum ada perangkat.
-  if (data && canSales && !count && !countY && !data.devices.length)
+  if (today && canSales && !count && !yesterday?.orders.length && !current.devices.length)
     return (
       <>
         {header}
         <Empty />
       </>
     );
-  const stale = data && at ? staleDevices(data.devices, at) : [];
+  const stale = staleDevices(current.devices);
   return (
     <>
       {header}
@@ -197,7 +210,12 @@ export function Home() {
         </div>
       )}
       <div className="grid gap-4">
-        {canSales && (
+        {canSales && failed && (
+          <Card className="p-6">
+            <Failed onRetry={refresh} />
+          </Card>
+        )}
+        {canSales && !failed && (
           <div className="grid gap-4 md:grid-cols-3">
             <Kpi
               label={tr('Penjualan Bersih', 'Net Sales')}
@@ -232,14 +250,21 @@ export function Home() {
               icon={PackageX}
               tone="warning"
               title={tr('Stok Menipis', 'Low Stock')}
-              value={data ? tr(`${String(data.low)} produk`, `${String(data.low)} products`) : '—'}
-              sub={
-                data
+              value={
+                current.stock
                   ? tr(
-                      `${String(data.out)} sudah habis di Toko`,
-                      `${String(data.out)} out of stock in store`,
+                      `${String(current.stock.low)} produk`,
+                      `${String(current.stock.low)} products`,
                     )
-                  : ''
+                  : '—'
+              }
+              sub={
+                current.stock
+                  ? tr(
+                      `${String(current.stock.out)} sudah habis di Toko`,
+                      `${String(current.stock.out)} out of stock in store`,
+                    )
+                  : tr('Stok gagal dimuat', 'Stock failed to load')
               }
               fresh={fresh}
             />
@@ -256,7 +281,7 @@ export function Home() {
             />
           )}
         </div>
-        {canSales && (
+        {canSales && !failed && (
           <div className="grid gap-4 xl:grid-cols-[1fr_380px]">
             <Card className="grid gap-4 p-6">
               <div className="flex flex-wrap justify-between gap-3">
@@ -279,11 +304,7 @@ export function Home() {
                   </span>
                 </div>
               </div>
-              {failed ? (
-                <Failed onRetry={refresh} />
-              ) : (
-                <Trend today={hourly(today)} yesterday={hourly(yesterday)} />
-              )}
+              <Trend today={hourly(today)} yesterday={hourly(yesterday)} />
             </Card>
             <Payments count={count} total={net} />
           </div>
@@ -540,9 +561,28 @@ function Trend({ today, yesterday }: { today: number[]; yesterday: number[] }) {
           />
         ))}
       </svg>
+      <table className="sr-only">
+        <caption>{tr('Penjualan per jam', 'Sales per hour')}</caption>
+        <thead>
+          <tr>
+            <th>{tr('Jam', 'Hour')}</th>
+            <th>{tr('Hari ini', 'Today')}</th>
+            <th>{tr('Kemarin', 'Yesterday')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {HOURS.map((h, k) => (
+            <tr key={h}>
+              <td>{String(h).padStart(2, '0')}.00</td>
+              <td>{rupiah(today[k] ?? 0)}</td>
+              <td>{rupiah(yesterday[k] ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       {i !== undefined && (
         <div
-          role="status"
+          aria-hidden
           style={{ left: `${String((x(i) / W) * 100)}%` }}
           className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-[var(--pos-radius-md)] border border-[var(--pos-border-default)] bg-[var(--pos-bg-elevated)] px-3 py-2 text-xs shadow-[var(--pos-shadow-sm)]"
         >
