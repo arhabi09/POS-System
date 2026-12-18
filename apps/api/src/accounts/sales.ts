@@ -15,7 +15,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
-import { AppError, DomainError } from '@pos/backend-shared-kernel';
+import { AppError } from '@pos/backend-shared-kernel';
 import { selectTenant } from '@pos/backend-core';
 import { canonicalJson } from '@pos/business-logic';
 import {
@@ -36,6 +36,8 @@ import {
   closeShift,
   completeSale,
   createApproval,
+  forceCloseShift,
+  handoverShift,
   receiptLookup,
   refundSale,
   voidCart,
@@ -175,7 +177,7 @@ async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
     case 'sales.cart.voided':
       return voidCart(db, ctx, e);
     case 'shift.handover':
-      throw new DomainError('SALES_UNSUPPORTED', 'Serah terima belum didukung.');
+      return handoverShift(db, ctx, e, h);
   }
 }
 const shiftOf = (e: SyncEvent) => ('shift' in e.payload ? e.payload.shift : null);
@@ -325,6 +327,28 @@ export class SalesController {
       if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
         throw new ForbiddenException();
       return salesDay(actor.db, oid, day);
+    });
+  }
+
+  @Post('sales/shifts/:id/close')
+  forceClose(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const shift = parse(z.uuid(), id);
+    const { reason } = parse(z.strictObject({ reason: z.string().trim().min(3).max(250) }), body);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      const [row] = await actor.db.query<{ oid: string }[]>(
+        'SELECT outlet_id oid FROM sales.shifts WHERE id=$1',
+        [shift],
+      );
+      if (
+        !a ||
+        !row ||
+        !a.outlets.includes(row.oid) ||
+        !(a.is_owner || a.permissions.includes('sales.void.approve'))
+      )
+        throw new ForbiddenException();
+      await forceCloseShift(actor.db, shift, a.mid, reason, await drawerExpected(actor.db, shift));
+      return { ok: true };
     });
   }
 

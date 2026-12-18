@@ -181,3 +181,96 @@ export async function refundTests(call, session, header, owner, app, approve, he
   assert.equal(await storeStock(pcs.variantId), stockBefore);
   process.stdout.write('Refund, HPP asli, laci, jurnal dan void lulus.\n');
 }
+
+// Harga berizin, serah terima shift dan tutup paksa.
+export async function shiftControlTests(call, session, header, owner, app, approve, helpers) {
+  const { push, event, offer, saleOf } = helpers;
+  const db = (work) =>
+    app.get(DATA_SOURCE).transaction(async (tx) => {
+      await selectTenant(tx, owner.active.id);
+      return work(tx);
+    });
+  const flagsOf = async (id) =>
+    db(async (tx) => (await tx.query('SELECT flags FROM sales.orders WHERE id=$1', [id]))[0].flags);
+  const pcs = await offer('0000123', '1');
+  const cheaper = String(Number(pcs.price) - 1000);
+  const priced = saleOf('1', cheaper);
+  const [line] = priced.payload.lines;
+  const { data: ok } = await approve({
+    code: 'K02',
+    pin: '582031',
+    action: 'price',
+    reference: line.id,
+    amount: cheaper,
+  });
+  const withOverride = (s, approval) => {
+    const payload = { ...s.payload, lines: [{ ...s.payload.lines[0], override: { approval } }] };
+    return { ...event('sales.order.completed', payload), dependsOn: s.dependsOn };
+  };
+  assert.deepEqual(await push([withOverride(priced, ok.approval)]), ['accepted']);
+  assert.deepEqual(await flagsOf(priced.payload.id), []);
+  const other = saleOf('1', cheaper);
+  const { data: elsewhere } = await approve({
+    code: 'K02',
+    pin: '582031',
+    action: 'price',
+    reference: randomUUID(),
+    amount: cheaper,
+  });
+  assert.deepEqual(await push([withOverride(other, elsewhere.approval)]), ['accepted']);
+  assert.deepEqual(await flagsOf(other.payload.id), ['price_review']);
+
+  const { data: state } = await call('identity/cashier/sales', undefined, session, 200, header);
+  const shift = state.shift.id;
+  const expected = await db(
+    async (tx) =>
+      (
+        await tx.query(
+          "SELECT sum(CASE WHEN kind IN ('out','refund') THEN -amount ELSE amount END)::int e FROM cash_management.drawer_movements WHERE shift_id=$1",
+          [shift],
+        )
+      )[0].e,
+  );
+  const short = Math.floor(expected / 1000) * 1000 - 1000;
+  const counted = { 1000: String(short / 1000) };
+  const handover = (approval) =>
+    event('shift.handover', {
+      shift,
+      to: 'K02',
+      counted,
+      countedTotal: String(short),
+      expected: String(expected),
+      ...(approval ? { approval } : {}),
+    });
+  assert.deepEqual(await push([handover()]), ['rejected']);
+  const { data: h } = await approve({
+    code: 'K02',
+    pin: '582031',
+    action: 'handover',
+    reference: shift,
+    amount: String(expected - short),
+  });
+  assert.deepEqual(await push([handover(h.approval)]), ['accepted']);
+  await db(async (tx) => {
+    const [row] = await tx.query(
+      "SELECT s.cashier=p.membership_id ok FROM sales.shifts s, identity.employee_pins p WHERE s.id=$1 AND p.code='K02'",
+      [shift],
+    );
+    assert.equal(row.ok, true);
+  });
+
+  await call(`sales/shifts/${shift}/close`, { reason: 'Kasir pulang mendadak' }, owner);
+  const { data: after } = await call('identity/cashier/sales', undefined, session, 200, header);
+  assert.equal(after.shift, null);
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+  const { data: day } = await call(
+    `sales/${owner.active.outlets[0]}?date=${today}`,
+    undefined,
+    owner,
+  );
+  const row = day.shifts.find((s) => s.id === shift);
+  assert.equal(row.forcedReason, 'Kasir pulang mendadak');
+  assert.equal(row.voids, 1);
+  assert.ok(Number(row.refunds) > 0);
+  process.stdout.write('Harga berizin, serah terima dan tutup paksa lulus.\n');
+}

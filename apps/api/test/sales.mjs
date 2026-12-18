@@ -276,5 +276,5 @@ export async function salesTests(call, session, header, owner, app) {
     assert.deepEqual(await push([s]), ['accepted']);
     return s;
   };
-  return { push, event, offer, storeStock, sell };
+  return { push, event, offer, storeStock, sell, saleOf };
 }

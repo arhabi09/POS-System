@@ -3,6 +3,8 @@ import { calculateCart } from '@pos/business-logic';
 import { denominations, type SaleCompleted, type SyncEvent } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
+import { useApproval } from './approvals.js';
+
 export type SalesContext = {
   tid: string;
   oid: string;
@@ -150,6 +152,15 @@ async function outletSettings(db: EntityManager, oid: string) {
   };
 }
 
+async function approvedPrice(db: EntityManager, approval: string, line: string) {
+  try {
+    return (await useApproval(db, approval, 'price', line)).amount;
+  } catch (err) {
+    if (err instanceof DomainError) return null;
+    throw err;
+  }
+}
+
 export async function completeSale(
   db: EntityManager,
   ctx: SalesContext,
@@ -199,11 +210,13 @@ export async function completeSale(
     flags.add('price_review');
   for (const l of p.lines) {
     const official = await hooks.price(l.variant, l.unit, l.quantity, date);
-    if (
-      !official ||
-      Number(official.price) !== Number(l.price) ||
-      Number(official.factor) !== Number(l.factor)
-    )
+    // Harga diganti dengan persetujuan supervisor untuk baris ini dan harga yang sama.
+    const approved = l.override ? await approvedPrice(db, l.override.approval, l.id) : null;
+    const priceOk =
+      approved !== null
+        ? Number(approved) === Number(l.price)
+        : Number(official?.price) === Number(l.price);
+    if (!official || !priceOk || Number(official.factor) !== Number(l.factor))
       flags.add('price_review');
     const factor = official?.factor ?? l.factor;
     factors.push(factor);
@@ -307,4 +320,82 @@ export async function closeShift(
     [p.shift, ctx.mid, e.occurredAt, JSON.stringify(p.counted), p.countedTotal, expected],
   );
   return { expected };
+}
+
+/**
+ * Serah terima shift ke kasir lain di outlet yang sama. Selisih kas di atas toleransi outlet
+ * memerlukan persetujuan sebesar minimal selisihnya.
+ */
+export async function handoverShift(
+  db: EntityManager,
+  ctx: SalesContext,
+  e: Event<'shift.handover'>,
+  hooks: SalesHooks,
+) {
+  need(ctx, 'cash.record');
+  const p = e.payload;
+  await openShiftOf(db, ctx, p.shift);
+  const counted = denominations.reduce(
+    (n, d) => n + Number(d) * Number((p.counted as Partial<Record<string, string>>)[d] ?? '0'),
+    0,
+  );
+  if (String(counted) !== p.countedTotal)
+    fail('SALES_COUNT_MISMATCH', 'Jumlah per pecahan tidak sama dengan total fisik.');
+  const [target] = await db.query<{ mid: string }[]>(
+    `SELECT p.membership_id mid FROM identity.employee_pins p JOIN core.member_outlet_access a ON a.membership_id=p.membership_id
+ WHERE p.code=$1 AND a.outlet_id=$2`,
+    [p.to, ctx.oid],
+  );
+  if (!target)
+    return fail('SALES_HANDOVER_TARGET', 'Kasir pengganti tidak ditemukan di outlet ini.');
+  if (target.mid === ctx.mid) fail('SALES_HANDOVER_TARGET', 'Pilih kasir lain.');
+  const expected = await hooks.drawerExpected(p.shift);
+  const diff = Math.abs(counted - Number(expected));
+  const [setting] = await db.query<{ tolerance: string }[]>(
+    'SELECT tolerance::text FROM sales.settings WHERE outlet_id=$1',
+    [ctx.oid],
+  );
+  if (diff > Number(setting?.tolerance ?? '0')) {
+    if (!p.approval)
+      return fail('SALES_HANDOVER_APPROVAL', 'Selisih kas melebihi toleransi. Minta persetujuan.');
+    const approval = await useApproval(db, p.approval, 'handover', p.shift);
+    if (Number(approval.amount) < diff)
+      fail('SALES_APPROVAL_INVALID', 'Persetujuan lebih kecil dari selisih.');
+  }
+  await db.query(
+    `INSERT INTO sales.handovers(tenant_id,id,shift_id,from_cashier,to_cashier,counted,counted_total,expected,approval)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [
+      ctx.tid,
+      e.eventId,
+      p.shift,
+      ctx.mid,
+      target.mid,
+      JSON.stringify(p.counted),
+      p.countedTotal,
+      expected,
+      p.approval ?? null,
+    ],
+  );
+  await db.query('UPDATE sales.shifts SET cashier=$2 WHERE id=$1', [p.shift, target.mid]);
+}
+
+/** Tutup paksa oleh pemilik atau pemegang izin persetujuan void, dengan alasan. */
+export async function forceCloseShift(
+  db: EntityManager,
+  shift: string,
+  actor: string,
+  reason: string,
+  expected: string,
+) {
+  const [row] = await db.query<{ status: string }[]>(
+    'SELECT status FROM sales.shifts WHERE id=$1 FOR UPDATE',
+    [shift],
+  );
+  if (!row) return fail('SALES_SHIFT_NOT_FOUND', 'Shift tidak ditemukan.');
+  if (row.status !== 'open') fail('SALES_SHIFT_CLOSED', 'Shift sudah ditutup.');
+  await db.query(
+    `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=clock_timestamp(),expected=$3,forced_reason=$4 WHERE id=$1`,
+    [shift, actor, expected, reason],
+  );
 }
