@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.3 · 18 Desember 2026
+Draft v0.4 · 18 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -14,7 +14,14 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - Nomor struk `<kode outlet>-<kode terminal>-<YYMMDD>-<urutan>` unik per tenant. Urutan disimpan di perangkat dan tidak pernah lebih kecil dari urutan terakhir server. Kode bawaan memakai huruf O atau K dan enam karakter terakhir ID.
 - Tutup shift menyimpan hitungan per pecahan, total fisik dan kas seharusnya dari [laci](09-payments.md#implementasi-awal). Kasir melihat kas seharusnya setelah mengisi hitungan.
 - Dashboard **Penjualan** menampilkan shift dan transaksi per outlet dan tanggal serta mengubah pengaturan kasir. Akses: pemilik atau `products.update`.
-- Belum tercakup: parkir, void, refund, item insidental, ubah harga berizin, serah terima dan tutup paksa, cetak dan bagikan struk, diskon transaksi di layar kasir, permintaan Gudang dari keranjang.
+- **PR B** ([rancangan](../superpowers/specs/2026-12-18-sales-core-pr-b-design.md)). Persetujuan sekali pakai lewat kode dan PIN supervisor di perangkat kasir (`POST /v1/identity/cashier/approve`), berlaku 10 menit, penyetuju bukan pengaju kecuali pemilik. Izin: `sales.void.approve`, `sales.refund.approve`, `sales.price.approve` untuk ubah harga dan selisih serah terima. Tabel `sales.approvals`.
+- **Void** keranjang belum dibayar lewat event `sales.cart.voided` dengan alasan dan persetujuan, disimpan di `sales.voids` tanpa stok atau jurnal.
+- **Refund** tunai wajib online (`POST /v1/identity/cashier/refund`) dari shift terbuka terminal itu. Kumulatif per baris tidak melebihi yang terjual; refund terakhir sebuah baris mengambil sisa nominal. Barang layak jual kembali ke Toko, barang rusak masuk stok rusak, keduanya dengan HPP asli per unit. Tabel `sales.refunds` dan `sales.refund_items`. Struk dicari lewat `GET /v1/identity/cashier/receipts/:nomor`.
+- **Ubah harga** per baris membawa `override.approval`; harga yang sama dengan persetujuan tidak ditandai `price_review`.
+- **Parkir** keranjang di perangkat dengan nomor antrean dan nama, bertahan setelah aplikasi dimulai ulang, tidak menahan stok.
+- **Serah terima** lewat event `shift.handover`; selisih kas di atas `tolerance` outlet memerlukan persetujuan minimal sebesar selisih. Shift berlanjut dengan kasir pengganti (`sales.shifts.cashier`). **Tutup paksa** dari dashboard oleh pemilik atau pemegang `sales.void.approve` dengan alasan; laporan shift dicetak dari browser.
+- **Struk** teks dibagikan lewat share sheet Android dan dapat dibagikan ulang dengan nomor sama.
+- Belum tercakup: cetak thermal Bluetooth/USB (menunggu printer uji), item insidental dan promo (modul 3), diskon transaksi di layar kasir, PIN untuk pemilik di perangkat.
 
 ## Terminal dan keranjang
 
@@ -95,3 +102,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.1 | 17 Desember 2026 | Catat alur POS, penyerahan, pembayaran, insentif langsung, koreksi dan shift. |
 | 0.2 | 17 Desember 2026 | Hubungkan konfirmasi pembayaran dan alokasi ke domain 09. |
 | 0.3 | 18 Desember 2026 | Catat implementasi awal shift, penjualan tunai, nomor struk, tanda tinjau dan pengaturan kasir. |
+| 0.4 | 18 Desember 2026 | Catat persetujuan supervisor, void, refund, ubah harga, parkir, serah terima, tutup paksa dan struk bagikan. |

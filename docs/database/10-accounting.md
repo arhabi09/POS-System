@@ -1,6 +1,6 @@
 # 10 — Akuntansi dan buku besar
 
-Draft v0.3 · 18 Desember 2026
+Draft v0.4 · 18 Desember 2026
 
 Gunakan pembukuan berpasangan, basis akrual dan persediaan perpetual. Buku besar berasal dari baris jurnal yang telah diposting. Saldo dan snapshot dapat dibangun ulang. Mode sederhana dan mode akuntansi memakai sumber data yang sama. Lihat [PRD](../prd.md#pembukuan-dan-laporan) dan [izin pembukuan](02-auth.md#pembukuan).
 
@@ -12,7 +12,8 @@ Mode sederhana menampilkan omzet, modal barang, laba rugi, kas, utang, piutang, 
 - Saldo awal mendebit 1104 Persediaan dan mengkredit 3101 Modal pemilik. Penambahan lain mendebit 1104 dan mengkredit 6101 Beban operasional. Pengurangan mendebit 6101 dan mengkredit 1104. Pemetaan ini sementara sampai pembelian, penjualan dan HPP memakai akun masing-masing.
 - `accounting.closed_periods` menyimpan rentang tanggal tertutup. Mutasi stok dengan tanggal bisnis di dalamnya ditolak. Pengelolaan periode belum memiliki layar.
 - `accounting.event_journals` menyimpan jurnal peristiwa penjualan dan kas per `(source, line)`. Penjualan tunai: Dr 1101 Kas, Cr 4101 Penjualan, Cr 4102 Pendapatan layanan, Cr 2102 PPN keluaran. Kas masuk Dr 1101 Cr 6101, kas keluar sebaliknya (sementara). Akun 2102 dan 4102 ada di templat dan ditambahkan otomatis pada posting pertama untuk tenant lama karena RLS mencegah pengisian lewat migrasi.
-- Mutasi stok `sale` memakai Dr 5101 HPP, Cr 1104 Persediaan di `stock_journals`.
+- Mutasi stok `sale` memakai Dr 5101 HPP, Cr 1104 Persediaan di `stock_journals`. Retur penjualan (`return`) membalik: Dr 1104, Cr 5101 dengan HPP asli.
+- Refund tunai: Dr 4101, Dr 4102, Dr 2102, Cr 1101 sesuai porsi baris yang dikembalikan.
 - Jurnal umum, buku besar dan rancangan 24 tabel di bawah belum dibangun.
 
 ## Templat daftar akun
@@ -101,3 +102,4 @@ Ikuti [konvensi database](conventions.md). Buku besar tidak memerlukan salinan t
 | 0.1 | 17 Desember 2026 | Catat keputusan akuntansi, pemetaan posting, migrasi, rekonsiliasi dan laporan. |
 | 0.2 | 18 Desember 2026 | Catat jurnal mutasi stok awal dan periode tertutup. |
 | 0.3 | 18 Desember 2026 | Catat jurnal penjualan, HPP, kas laci dan akun 2102 serta 4102. |
+| 0.4 | 18 Desember 2026 | Catat jurnal refund dan HPP retur. |

@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.40 · 18 Desember 2026
+Aktif v0.41 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -96,7 +96,8 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 1. Di dashboard, pilih **Penjualan**. Atur kode outlet dan terminal, pajak, biaya layanan dan diskon maksimal kasir.
 2. Di Android, masuk dengan PIN kasir lalu isi kas awal untuk membuka shift.
 3. Cari atau pindai barang, pilih **Tambah ke keranjang**, ubah jumlah atau diskon, lalu **Bayar tunai**. Nomor struk tampil dan event dikirim ke server.
-4. Di tab **Kas & shift**, catat kas masuk atau keluar, isi hitungan per pecahan, lihat selisih, lalu tutup shift. Dashboard menampilkan shift dan transaksi beserta tanda tinjau. Rincian ada di [domain penjualan](docs/database/07-sales.md#implementasi-awal).
+4. Beri staf supervisor izin persetujuan di pengaturan tim. Kasir dapat memarkir keranjang, membatalkannya, mengubah harga, membagikan struk, me-refund lewat tab **Refund** dan menyerahkan shift; semuanya meminta kode dan PIN supervisor bila perlu.
+5. Di tab **Kas & shift**, catat kas masuk atau keluar, isi hitungan per pecahan, lihat selisih, lalu tutup shift. Dashboard menampilkan shift dan transaksi beserta tanda tinjau. Rincian ada di [domain penjualan](docs/database/07-sales.md#implementasi-awal).
 
 
 ## Dokumen
@@ -224,3 +225,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.38 | 18 Desember 2026 | Tambahkan panduan inventori, gudang, opname dan stok di kasir Android. |
 | 0.39 | 18 Desember 2026 | Tambahkan roadmap ke indeks dokumen. |
 | 0.40 | 18 Desember 2026 | Tambahkan panduan mencoba penjualan kasir. |
+| 0.41 | 18 Desember 2026 | Tambahkan langkah persetujuan, refund, parkir dan serah terima. |

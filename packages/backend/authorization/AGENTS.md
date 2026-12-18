@@ -1,6 +1,6 @@
 # Pedoman modul authorization
 
-Draft v0.5 · 18 Desember 2026
+Draft v0.6 · 18 Desember 2026
 
 ## Tanggung jawab
 
@@ -12,7 +12,7 @@ Batasi `devices.manage` ke pemilik dan Admin yang mendapat izin individual sesua
 
 Pengelolaan produk membutuhkan `products.read` serta `products.create` atau `products.update` sesuai tindakan. Admin menerima keduanya secara bawaan.
 
-Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_store`. Gudang menerima `inventory.send` dan `inventory.adjust`. Admin menerima keduanya ditambah `inventory.send_store` dan `inventory.receive_warehouse`. `products.view_cost` dimiliki Gudang, Admin dan Akuntan. `inventory.approve` untuk persetujuan opname tidak termasuk peran bawaan dan hanya diberikan sebagai izin individual. Pemilik memiliki semua izin.
+Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_store`. Gudang menerima `inventory.send` dan `inventory.adjust`. Admin menerima keduanya ditambah `inventory.send_store` dan `inventory.receive_warehouse`. `products.view_cost` dimiliki Gudang, Admin dan Akuntan. `inventory.approve` untuk persetujuan opname tidak termasuk peran bawaan dan hanya diberikan sebagai izin individual. Pemilik memiliki semua izin. `sales.void.approve`, `sales.refund.approve` dan `sales.price.approve` diberikan sebagai izin individual kepada supervisor.
 
 ## Batas modul
 
@@ -29,3 +29,4 @@ Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_stor
 | 0.3 | 18 Desember 2026 | Catat batas akses dan data terminal kasir. |
 | 0.4 | 18 Desember 2026 | Catat izin baca, tambah dan ubah produk. |
 | 0.5 | 18 Desember 2026 | Catat izin inventori per peran. |
+| 0.6 | 18 Desember 2026 | Catat izin persetujuan penjualan. |
