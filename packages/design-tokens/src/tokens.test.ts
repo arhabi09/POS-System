@@ -37,3 +37,30 @@ describe('design tokens', () => {
     expect(theme.radius.lg).toBe(16);
   });
 });
+
+function luminance(hex: string): number {
+  function linear(offset: number) {
+    const value = parseInt(hex.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  }
+  return 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5);
+}
+it.each(['light', 'dark'] as const)('menjaga kontras teks pada halaman preferensi %s', (mode) => {
+  const { colors } = mobileTheme(mode);
+  for (const [text, surface] of [
+    ['text.primary', 'bg.canvas'],
+    ['text.primary', 'bg.surface'],
+    ['text.secondary', 'bg.canvas'],
+    ['text.secondary', 'bg.surface'],
+    ['action.primary', 'bg.canvas'],
+    ['action.primary', 'action.secondary'],
+    ['text.onPrimary', 'action.primary'],
+  ] as const) {
+    const a = luminance(colors[text]);
+    const b = luminance(colors[surface]);
+    expect(
+      (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+      text + ' / ' + surface,
+    ).toBeGreaterThanOrEqual(4.5);
+  }
+});

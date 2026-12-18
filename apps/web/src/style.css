@@ -1,0 +1,207 @@
+@import 'tailwindcss';
+@theme inline {
+  --font-sans: 'Inter Variable', sans-serif;
+  --color-primary: var(--pos-action-primary);
+}
+body {
+  background: var(--pos-bg-canvas);
+  color: var(--pos-text-primary);
+  font-size: 15px;
+}
+header,
+section {
+  background: var(--pos-bg-surface);
+  border-bottom: 1px solid var(--pos-border-default);
+}
+header strong {
+  letter-spacing: -0.035em;
+  font-size: 18px;
+}
+.logo {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--pos-radius-md);
+  color: var(--pos-text-onPrimary);
+  background: var(--pos-action-primary);
+}
+.context {
+  padding-left: 16px;
+  margin-left: 5px;
+  border-left: 1px solid var(--pos-border-default);
+  font-size: 14px;
+}
+p,
+.context {
+  color: var(--pos-text-secondary);
+}
+[role='status'] svg {
+  color: var(--pos-status-success);
+}
+section {
+  border: 1px solid var(--pos-border-default);
+  border-radius: var(--pos-radius-lg);
+  box-shadow: var(--pos-shadow-sm);
+}
+h2 {
+  font-weight: 650;
+  font-size: 17px;
+  margin-bottom: 16px;
+}
+hr {
+  margin: 28px 0;
+  color: var(--pos-border-default);
+}
+[role='radiogroup'] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.languages [role='radiogroup'] {
+  grid-template-columns: 1fr 1fr;
+}
+button[role='radio'] {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 5px;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: var(--pos-radius-md);
+}
+button:hover {
+  border-color: var(--pos-action-primary);
+}
+button:focus-visible {
+  outline: 3px solid var(--pos-focus-ring);
+  outline-offset: 3px;
+}
+button[data-state='checked'] {
+  @apply text-primary;
+  border-color: currentColor;
+  box-shadow: 0 0 0 1px currentColor;
+  background: var(--pos-action-secondary);
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 12px 9px;
+}
+.radio {
+  height: 18px;
+  width: 18px;
+  border-radius: 50%;
+  margin-right: 10px;
+  border: 1px solid var(--pos-text-muted);
+  display: grid;
+  place-items: center;
+}
+[data-state='checked'] > .radio {
+  background: currentColor;
+  border-color: currentColor;
+}
+.radio span {
+  background: var(--pos-text-onPrimary);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.preview {
+  height: 112px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--pos-radius-sm);
+}
+.preview > div {
+  position: absolute;
+  inset: 0;
+  background: var(--pos-bg-subtle);
+}
+.preview > div + div {
+  clip-path: inset(0 0 0 50%);
+}
+.window {
+  display: flex;
+  position: absolute;
+  inset: 16% 10% 0;
+  background: var(--pos-bg-surface);
+  border-radius: 8px 8px 0 0;
+  border: 1px solid var(--pos-border-default);
+}
+.rail {
+  width: 26%;
+  border-right: 1px solid var(--pos-border-default);
+  padding-top: 8%;
+}
+.rail i {
+  display: block;
+  background: var(--pos-border-default);
+  height: 4px;
+  width: 59%;
+  border-radius: 8px;
+  margin: 0 auto 7px;
+}
+.rail i:first-child {
+  background: var(--pos-action-primary);
+  height: 8px;
+  margin-bottom: 12px;
+}
+.chart {
+  flex: 1;
+  display: flex;
+  align-items: end;
+  gap: 5%;
+  margin: 15% 8% 10%;
+  position: relative;
+}
+.chart:before {
+  content: '';
+  position: absolute;
+  top: -26%;
+  height: 5px;
+  width: 48%;
+  border-radius: 8px;
+  background: var(--pos-text-primary);
+}
+.chart i {
+  flex: 1;
+  background: var(--pos-action-primary);
+  border-radius: 2px;
+}
+.chart i:nth-child(-n + 3) {
+  opacity: 0.45;
+}
+@media (max-width: 640px) {
+  [role='radiogroup'],
+  .languages [role='radiogroup'] {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .preview {
+    width: 80px;
+    height: 54px;
+  }
+  .choice {
+    margin-right: auto;
+  }
+  .rail i {
+    margin-bottom: 3px;
+  }
+  .context {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .choice svg {
+    display: none;
+  }
+  .preview {
+    width: 60px;
+  }
+}

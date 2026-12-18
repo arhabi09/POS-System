@@ -34,3 +34,55 @@ export const DECIMAL_PRECISION = {
   quantity: 19,
   percent: 9,
 } as const;
+
+export const LANGUAGE_NAMES = { id: 'Bahasa Indonesia', en: 'English' } as const;
+export const DISPLAY_TEXT = {
+  id: {
+    title: 'Preferensi tampilan',
+    theme: 'Tema',
+    light: 'Terang',
+    dark: 'Gelap',
+    system: 'Ikuti sistem',
+    language: 'Bahasa',
+    saved: 'Tersimpan otomatis',
+    error: 'Pilihan tidak dapat disimpan.',
+    terminal: 'Kasir',
+    dashboard: 'Dashboard',
+    hint: 'Sesuaikan tampilan dan bahasa di perangkat ini.',
+  },
+  en: {
+    title: 'Display preferences',
+    theme: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+    system: 'Use system',
+    language: 'Language',
+    saved: 'Saved automatically',
+    error: 'Unable to save preferences.',
+    terminal: 'Register',
+    dashboard: 'Dashboard',
+    hint: 'Choose the appearance and language for this device.',
+  },
+} as const;
+
+export interface DisplayPreferences {
+  theme: ThemePreference;
+  locale: Locale;
+}
+export const PREFERENCE_KEY = 'pos.display.v1';
+/** Abaikan nilai lama atau rusak saat membuka penyimpanan lokal. */
+export function readPreferences(raw: string | null): DisplayPreferences {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw ?? 'null');
+  } catch {
+    value = null;
+  }
+  const data = value && typeof value === 'object' ? value : {};
+  return {
+    theme: THEME_PREFERENCES.find((theme) => 'theme' in data && data.theme === theme) ?? 'system',
+    locale:
+      SUPPORTED_LOCALES.find((locale) => 'locale' in data && data.locale === locale) ??
+      DEFAULT_LOCALE,
+  };
+}

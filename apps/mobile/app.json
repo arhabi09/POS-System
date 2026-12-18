@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "POS UMKM",
+    "slug": "pos-umkm",
+    "scheme": "posumkm",
+    "platforms": ["android"],
+    "userInterfaceStyle": "automatic",
+    "orientation": "default",
+    "android": {
+      "package": "id.posumkm.kasir"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ]
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.15 · 18 Desember 2026
+Draft v0.16 · 18 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -12,8 +12,8 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Pengelola paket | pnpm 12 | Mengelola dependensi semua workspace dengan satu `pnpm-lock.yaml` di root monorepo |
 | Orkestrasi build | Turborepo | Mengatur urutan tugas build dan pengujian dalam [monorepo](technical/01-monorepo.md) |
 | Bahasa | TypeScript 6.0 strict | Web, mobile dan backend. Versi 7 belum didukung typescript-eslint dan Nest CLI. |
-| Dashboard | React + Vite | Administrasi, inventori dan laporan |
-| Kasir | React Native + Expo | Transaksi Android dan integrasi perangkat kasir |
+| Dashboard | React 19.3 + Vite 8 | Administrasi, inventori dan laporan |
+| Kasir | React Native 0.88.2 + Expo SDK 58 | Transaksi Android dan integrasi perangkat kasir |
 | Build paket bersama | tsup | Menghasilkan ESM, CommonJS dan deklarasi tipe agar paket dapat dipakai NestJS, Vite dan Metro |
 | Kontrak | Zod 4 | Validasi runtime dan tipe lintas aplikasi |
 | Worker | NestJS 12 standalone + pg-boss 12 | Proses terpisah dengan pekerjaan persisten di schema `jobs` |
@@ -35,7 +35,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Realtime dashboard | Server-Sent Events + Redis pub/sub | Petunjuk pembaruan dashboard sesuai [TDD 09](technical/09-events.md#realtime-dashboard-dengan-sse) |
 | Pekerjaan latar belakang | pg-boss 12 | Antrean job di PostgreSQL sesuai [TDD 15](technical/15-background-jobs.md) |
 | Pustaka web | TanStack Router, TanStack Query, TanStack Table, Zustand, React Hook Form, ECharts, i18next | Rincian di [TDD 11](technical/11-web.md#pustaka) |
-| UI web | Tailwind CSS + Radix UI | Komponen `@pos/ui-web` sesuai [TDD 13](technical/13-design-system.md) |
+| UI web | Tailwind CSS 4 + Radix UI | Komponen `@pos/ui-web` sesuai [TDD 13](technical/13-design-system.md) |
 | Pustaka mobile | Expo Router, expo-sqlite dengan SQLCipher, Drizzle ORM, TanStack Query, Zustand, expo-secure-store, FlashList | Rincian di [TDD 12](technical/12-mobile.md#pustaka) |
 | Bahasa dan tema | Indonesia (default) dan Inggris, tema terang dan gelap | Sesuai NFR-06 dan [TDD 13](technical/13-design-system.md#tema) |
 | Observabilitas | OpenTelemetry + pino 10 (nestjs-pino 5) | Lokal selama development sesuai [TDD 17](technical/17-observability.md) |
@@ -72,3 +72,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.13 | 17 Desember 2026 | Catat NestJS 12, Fastify, nestjs-pino, pg-boss 12, TypeORM 1, ioredis, Testcontainers dan unplugin-swc untuk API dan worker. |
 | 0.14 | 17 Desember 2026 | Tautkan alasan backend ESM ke TDD 01 agar tidak duplikat. |
 | 0.15 | 18 Desember 2026 | Catat dependency-cruiser untuk uji arsitektur. |
+| 0.16 | 18 Desember 2026 | Catat versi React, Vite, Tailwind, React Native dan Expo pada fondasi klien. |

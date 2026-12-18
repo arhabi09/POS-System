@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.32 · 18 Desember 2026
+Aktif v0.33 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -44,6 +44,18 @@ Migrasi membaca `MIGRATOR_DATABASE_URL` dari lingkungan atau `apps/worker/.env`.
 `pnpm turbo run test:integration` menjalankan uji integrasi dengan Testcontainers dan membutuhkan Docker.
 
 `pnpm infra:down` menghentikan layanan dan mempertahankan data. `pnpm infra:reset` menghapus data lokal. Aplikasi dan migrasi ditambahkan bertahap sesuai [rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md).
+
+### Dashboard web dan kasir Android
+
+Setelah `pnpm install`, jalankan `pnpm dev:web` dan buka alamat yang dicetak Vite. Halaman awal menyediakan pengaturan tema dan bahasa tanpa API atau login. Pilihan sementara disimpan di browser sampai profil pengguna tersedia.
+
+Untuk Android, siapkan JDK 21, Android SDK dengan platform dan Build Tools 37, serta emulator atau perangkat Android 8 ke atas. Atur `JAVA_HOME` dan `ANDROID_HOME`, lalu pastikan perangkat muncul di `adb devices`.
+
+1. Jalankan `pnpm android` untuk membangun dan memasang development build serta memulai Metro. Gradle dapat mengunduh NDK dan CMake saat build pertama.
+2. Setelah aplikasi terpasang, gunakan `pnpm dev:mobile` untuk memulai Metro pada sesi berikutnya. Tekan `a` untuk membuka aplikasi di emulator. Ulangi build setelah mengubah dependensi native.
+3. Uji pilihan bahasa dan tema, termasuk perubahan tema sistem. Buka ulang aplikasi untuk memeriksa preferensi perangkat.
+
+`pnpm build` menghasilkan dashboard di `apps/web/dist` dan bundel JavaScript Android di `apps/mobile/dist`. Pembuatan APK lokal memakai `pnpm android`. Lihat [TDD web](docs/technical/11-web.md), [TDD mobile](docs/technical/12-mobile.md) dan [sistem desain](docs/technical/13-design-system.md).
 
 ## Dokumen
 
@@ -161,3 +173,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.30 | 17 Desember 2026 | Tambahkan cara menjalankan API dan worker serta tautkan rencana basecode langkah 3a. |
 | 0.31 | 18 Desember 2026 | Dokumentasikan migrasi fondasi, seed dan rollback lokal. |
 | 0.32 | 18 Desember 2026 | Indeks pedoman 22 modul backend, generator dan uji arsitektur. |
+| 0.33 | 18 Desember 2026 | Tambahkan cara menjalankan dashboard dan development build kasir Android. |
