@@ -167,6 +167,9 @@ export async function completeSale(
   need(ctx, 'sales.create');
   const p: SaleCompleted = e.payload;
   const shift = await openShiftOf(db, ctx, p.shift);
+  // Penjualan offline dapat dikirim sesi kasir lain; catat atas nama kasir yang menjual.
+  if (p.cashier !== ctx.mid && !(await hooks.permissionsOf(p.cashier)).includes('sales.create'))
+    fail('SALES_CASHIER_INVALID', 'Kasir penjualan tidak berwenang di outlet ini.');
   const date = shift.business_date;
   const totals = calculateCart({
     lines: p.lines.map((l) => ({
@@ -234,7 +237,7 @@ export async function completeSale(
       p.shift,
       ctx.oid,
       p.receipt,
-      ctx.mid,
+      p.cashier,
       date,
       e.occurredAt,
       totals.subtotal,

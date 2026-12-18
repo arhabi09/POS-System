@@ -26,8 +26,8 @@ import {
   type PushStatus,
   type SyncEvent,
 } from '@pos/contracts';
-import { applyStock, type ReturnAction, type SaleAction } from '@pos/backend-inventory';
-import { markVariantUsed } from '@pos/backend-catalog';
+import { applyStock, inventory, type ReturnAction, type SaleAction } from '@pos/backend-inventory';
+import { markVariantUsed, masters, products } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
 import { postEventJournal, postStockJournal } from '@pos/backend-accounting';
 import { recordCashPayment } from '@pos/backend-payment';
@@ -242,6 +242,53 @@ export class SalesController {
     return this.sessions.transaction(async (db) => {
       const ctx = await scope(db, v);
       return receiptLookup(db, number, ctx.oid);
+    });
+  }
+
+  @Get('identity/cashier/snapshot')
+  async snapshot(@Req() req: FastifyRequest, @Query('version') version?: string) {
+    const v = await this.sessions.security.verifyCashier(req);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      const { categories, units } = await masters(db);
+      const code = (id: string) => units.find((u) => u.id === id)?.code ?? '';
+      const items = (await products(db))
+        .filter((p) => p.active)
+        .flatMap((p) =>
+          p.variants
+            .filter((x) => x.active && x.id)
+            .map((x) => ({
+              variantId: x.id ?? '',
+              name: p.name,
+              variant: x.name,
+              sku: x.sku,
+              category: categories.find((c) => c.id === p.category)?.name ?? '',
+              units: x.units.map((u) => ({
+                unit: u.unit,
+                code: code(u.unit),
+                factor: u.factor,
+                internal: u.internal,
+                supplier: u.supplier,
+                price: u.price,
+                rules: u.rules.filter((r) => !r.outlet || r.outlet === ctx.oid),
+              })),
+            })),
+        );
+      const stock = ctx.permissions.includes('inventory.read')
+        ? (
+            await inventory(db, {
+              tid: ctx.tid,
+              mid: ctx.mid,
+              oid: ctx.oid,
+              owner: false,
+              permissions: ctx.permissions,
+            })
+          ).items.map((i) => ({ variant: i.variant, available: i.store.available }))
+        : [];
+      const hash = createHash('sha256').update(canonicalJson({ items, stock })).digest('hex');
+      const serverTime = new Date().toISOString();
+      if (version === hash) return { version: hash, unchanged: true, serverTime };
+      return { version: hash, serverTime, items, stock };
     });
   }
 
