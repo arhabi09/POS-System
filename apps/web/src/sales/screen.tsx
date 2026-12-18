@@ -1,0 +1,181 @@
+import { useState, type SubmitEvent } from 'react';
+import { ArrowLeft, RefreshCw, Receipt } from 'lucide-react';
+import { salesDaySchema, type SalesDay } from '@pos/contracts';
+import { type Active, type Translate, rupiah } from '../catalog/model';
+
+type Props = {
+  active: Active;
+  initial: SalesDay;
+  date: string;
+  tr: Translate;
+  close: () => void;
+  busy: boolean;
+  error: string;
+  api: (path: string, body?: unknown) => Promise<unknown>;
+  run: (work: () => Promise<void>) => void;
+};
+const text = (form: FormData, key: string) => {
+  const v = form.get(key);
+  return typeof v === 'string' ? v.trim() : '';
+};
+export function SalesScreen({ active, initial, date, tr, close, busy, error, api, run }: Props) {
+  const [outlet, setOutlet] = useState(active.outlets[0] ?? '');
+  const [day, setDay] = useState(date);
+  const [data, setData] = useState(initial);
+  const total = data.orders.reduce((n, o) => n + Number(o.total), 0);
+  function reload(o: string, d: string) {
+    setOutlet(o);
+    setDay(d);
+    run(async () => {
+      setData(salesDaySchema.parse(await api(`sales/${o}?date=${d}`)));
+    });
+  }
+  function save(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    run(async () => {
+      await api('sales/settings', {
+        outlet,
+        serviceRate: text(f, 'service') || '0',
+        taxRate: text(f, 'tax') || '0',
+        taxIncluded: f.get('included') === 'on',
+        maxDiscount: text(f, 'discount') || '0',
+        outletCode: text(f, 'code').toUpperCase(),
+        registers: data.settings.registers.map((r) => ({
+          id: r.id,
+          code: text(f, 'register-' + r.id).toUpperCase(),
+        })),
+      });
+      setData(salesDaySchema.parse(await api(`sales/${outlet}?date=${day}`)));
+    });
+  }
+  const flag = (f: string) =>
+    f === 'stock_short' ? tr('Stok kurang', 'Stock short') : tr('Cek harga', 'Price review');
+  return (
+    <main className="catalog sales">
+      <div className="cat-row">
+        <button className="back" onClick={close}>
+          <ArrowLeft size={17} />
+          {active.name}
+        </button>
+        <select
+          aria-label="Outlet"
+          disabled={busy}
+          value={outlet}
+          onChange={(e) => {
+            reload(e.target.value, day);
+          }}
+        >
+          {active.outlets.map((o, i) => (
+            <option key={o} value={o}>
+              {active.outletNames[i]}
+            </option>
+          ))}
+        </select>
+        <input
+          aria-label={tr('Tanggal', 'Date')}
+          type="date"
+          disabled={busy}
+          value={day}
+          onChange={(e) => {
+            reload(outlet, e.target.value);
+          }}
+        />
+        <button
+          disabled={busy}
+          title={tr('Muat ulang', 'Refresh')}
+          onClick={() => {
+            reload(outlet, day);
+          }}
+        >
+          <RefreshCw size={18} />
+        </button>
+      </div>
+      <h1>{tr('Penjualan', 'Sales')}</h1>
+      {!!error && <p className="error">{error}</p>}
+      <div className="cat-metrics">
+        <div>
+          <Receipt />
+          <div>
+            <p>{tr('Transaksi', 'Transactions')}</p>
+            <strong>{data.orders.length}</strong>
+          </div>
+        </div>
+        <div>
+          <Receipt />
+          <div>
+            <p>{tr('Total penjualan', 'Total sales')}</p>
+            <strong>{rupiah(String(total))}</strong>
+          </div>
+        </div>
+      </div>
+      <section className="cat-card">
+        <h2>{tr('Shift', 'Shifts')}</h2>
+        {data.shifts.length === 0 && <p>{tr('Belum ada shift.', 'No shifts yet.')}</p>}
+        {data.shifts.map((s) => (
+          <p key={s.id}>
+            <strong>{s.register}</strong> · {s.openedBy} ·{' '}
+            {s.status === 'open' ? tr('Terbuka', 'Open') : tr('Ditutup', 'Closed')} ·{' '}
+            {tr('Kas awal', 'Opening')} {rupiah(s.openingCash)}
+            {s.expected !== null &&
+              ` · ${tr('Seharusnya', 'Expected')} ${rupiah(s.expected)} · ${tr('Fisik', 'Counted')} ${rupiah(
+                s.countedTotal ?? '0',
+              )} · ${tr('Selisih', 'Difference')} ${rupiah(
+                String(Number(s.countedTotal ?? '0') - Number(s.expected)),
+              )}`}
+          </p>
+        ))}
+      </section>
+      <section className="cat-card">
+        <h2>{tr('Transaksi', 'Transactions')}</h2>
+        {data.orders.length === 0 && <p>{tr('Belum ada penjualan.', 'No sales yet.')}</p>}
+        {data.orders.map((o) => (
+          <p key={o.id}>
+            <strong>{o.receipt}</strong> · {o.cashier} ·{' '}
+            {new Date(o.occurredAt).toLocaleTimeString()} · {rupiah(o.total)}
+            {o.flags.map((f) => (
+              <b key={f} className="flag">
+                {' '}
+                {flag(f)}
+              </b>
+            ))}
+          </p>
+        ))}
+      </section>
+      {(active.is_owner || active.permissions.includes('products.update')) && (
+        <form className="cat-card" onSubmit={save} key={outlet + data.settings.outletCode}>
+          <h2>{tr('Pengaturan kasir', 'Checkout settings')}</h2>
+          <fieldset disabled={busy}>
+            <label>
+              {tr('Kode outlet di struk', 'Outlet code on receipt')}
+              <input name="code" defaultValue={data.settings.outletCode} maxLength={8} required />
+            </label>
+            {data.settings.registers.map((r) => (
+              <label key={r.id}>
+                {tr('Kode terminal', 'Register code')} {r.name}
+                <input name={'register-' + r.id} defaultValue={r.code} maxLength={8} required />
+              </label>
+            ))}
+            <label>
+              {tr('Pajak (%)', 'Tax (%)')}
+              <input name="tax" inputMode="decimal" defaultValue={data.settings.taxRate} />
+            </label>
+            <label>
+              <input name="included" type="checkbox" defaultChecked={data.settings.taxIncluded} />{' '}
+              {tr('Harga sudah termasuk pajak', 'Prices include tax')}
+            </label>
+            <label>
+              {tr('Biaya layanan (%)', 'Service charge (%)')}
+              <input name="service" inputMode="decimal" defaultValue={data.settings.serviceRate} />
+            </label>
+            <label>
+              {tr('Diskon maksimal kasir (%)', 'Cashier max discount (%)')}
+              <input name="discount" inputMode="decimal" defaultValue={data.settings.maxDiscount} />
+            </label>
+            <button className="primary">{tr('Simpan', 'Save')}</button>
+          </fieldset>
+        </form>
+      )}
+    </main>
+  );
+}

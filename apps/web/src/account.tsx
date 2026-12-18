@@ -1,6 +1,8 @@
 import { inventorySchema, type Inventory } from '@pos/contracts';
 import { InventoryScreen } from './inventory/screen';
-import { Warehouse } from 'lucide-react';
+import { Warehouse, Receipt } from 'lucide-react';
+import { SalesScreen } from './sales/screen';
+import { salesDaySchema, type SalesDay } from '@pos/contracts';
 import { catalogSchema, type Catalog } from '@pos/contracts';
 import { CatalogScreen } from './catalog/catalog';
 import { useState, useEffect, type SubmitEvent } from 'react';
@@ -85,6 +87,7 @@ export function Account() {
   const [{ theme, locale }] = useState(preferences);
   const tr = (id: string, en: string) => (locale === 'id' ? id : en);
   const [stock, setStock] = useState<Inventory>();
+  const [sales, setSales] = useState<{ data: SalesDay; date: string }>();
   const [catalog, setCatalog] = useState<Catalog>();
   const [session, setSession] = useState<Session>();
   const [page, setPage] = useState<Page>('login');
@@ -111,6 +114,7 @@ export function Account() {
   }, [theme, locale]);
   function open(next: Page) {
     setStock(undefined);
+    setSales(undefined);
     setCatalog(undefined);
     setError('');
     setNotice('');
@@ -273,6 +277,27 @@ export function Account() {
       </div>
     </header>
   );
+  if (sales && active)
+    return (
+      <div className="account">
+        <ThemeStyles />
+        {header}
+        <SalesScreen
+          key={active.id}
+          active={active}
+          initial={sales.data}
+          date={sales.date}
+          tr={tr}
+          close={() => {
+            open('home');
+          }}
+          busy={busy}
+          error={error}
+          api={api}
+          run={run}
+        />
+      </div>
+    );
   if (stock && active)
     return (
       <div className="account">
@@ -546,6 +571,28 @@ export function Account() {
                         : active.roles.join(', ') || '—'}
                   </b>
                 </div>
+                {(active.is_owner || active.permissions.includes('products.update')) &&
+                  active.outlets.length > 0 && (
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        run(async () => {
+                          const date = new Intl.DateTimeFormat('en-CA', {
+                            timeZone: 'Asia/Jakarta',
+                          }).format(new Date());
+                          setSales({
+                            date,
+                            data: salesDaySchema.parse(
+                              await api(`sales/${String(active.outlets[0])}?date=${date}`),
+                            ),
+                          });
+                        });
+                      }}
+                    >
+                      <Receipt size={18} />
+                      {tr('Penjualan', 'Sales')}
+                    </button>
+                  )}
                 {active.permissions.includes('inventory.read') && active.outlets.length > 0 && (
                   <button
                     className="primary"
