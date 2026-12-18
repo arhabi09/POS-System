@@ -1,12 +1,14 @@
 # Pedoman modul identity
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 18 Desember 2026
 
 ## Tanggung jawab
 
 Login, kredensial, sesi, MFA dan perangkat. Acuan [TDD 02](../../../docs/technical/02-backend-architecture.md#modul-backend) dan domain [02](../../../docs/database/02-auth.md).
 
 **Invariant** — Jangan simpan rahasia login dalam teks biasa. Tolak sesi yang sudah dicabut.
+
+Migrasi perangkat menyimpan kunci publik, sesi kasir dan hash PIN. Ikuti [TDD 06](../../../docs/technical/06-authentication.md#implementasi-kasir-android).
 
 ## Batas modul
 
@@ -20,3 +22,4 @@ Login, kredensial, sesi, MFA dan perangkat. Acuan [TDD 02](../../../docs/technic
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |
 | 0.2 | 18 Desember 2026 | Catat migrasi dan kontrak awal untuk akun dan onboarding. |
+| 0.3 | 18 Desember 2026 | Catat batas akses dan data terminal kasir. |

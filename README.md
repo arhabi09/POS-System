@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.35 · 18 Desember 2026
+Aktif v0.36 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -52,9 +52,20 @@ Kunci sementara development berubah saat API dimulai ulang sehingga pengguna per
 
 Untuk Android, siapkan JDK 21, Android SDK dengan platform dan Build Tools 37, serta emulator atau perangkat Android 8 ke atas. Atur `JAVA_HOME` dan `ANDROID_HOME`, lalu pastikan perangkat muncul di `adb devices`.
 
+Sebelum mendaftarkan terminal, jalankan migrasi dan seed terbaru. Tetapkan `AUTH_PRIVATE_KEY` yang stabil di `apps/api/.env`. Untuk development, perintah ini membuat kunci lokal jika belum dikonfigurasi. Jangan commit berkas tersebut.
+
+```sh
+grep -q '^AUTH_PRIVATE_KEY=' apps/api/.env || node -e "const {privateKey}=require('node:crypto').generateKeyPairSync('ed25519'); console.log('AUTH_PRIVATE_KEY='+privateKey.export({format:'der',type:'pkcs8'}).toString('base64'))" >> apps/api/.env
+```
+
+Mulai ulang API setelah mengubah konfigurasi. Jika kunci berubah, cabut dan hubungkan ulang terminal. Emulator memakai `http://10.0.2.2:3000` saat development. Untuk perangkat fisik, atur `EXPO_PUBLIC_API_URL` di `apps/mobile/.env` ke alamat API yang bisa dijangkau, tanpa akhiran `/v1`. Gunakan HTTPS di luar pengujian lokal.
+
 1. Jalankan `pnpm android` untuk membangun dan memasang development build serta memulai Metro. Gradle dapat mengunduh NDK dan CMake saat build pertama.
 2. Setelah aplikasi terpasang, gunakan `pnpm dev:mobile` untuk memulai Metro pada sesi berikutnya. Tekan `a` untuk membuka aplikasi di emulator. Ulangi build setelah mengubah dependensi native.
 3. Uji pilihan bahasa dan tema, termasuk perubahan tema sistem. Buka ulang aplikasi untuk memeriksa preferensi perangkat.
+4. Masuk dengan akun pemilik dari dashboard. Pilih usaha, outlet, lalu **Tambah kasir lokal**. Isi nama, kode unik 2–20 karakter (huruf, angka, garis bawah atau tanda hubung) dan PIN enam digit. Masukkan nama terminal dan pilih **Hubungkan perangkat**.
+5. Masuk sebagai kasir saat online. Pilih **Kunci & ganti kasir**, matikan API uji, lalu coba lagi dengan kode dan PIN yang sama. Lihat [batas offline](docs/technical/06-authentication.md#implementasi-kasir-android). Halaman terakhir mengonfirmasi identitas. Pembukaan shift belum tersedia.
+6. Untuk mencabut perangkat, gunakan **Kelola terminal** dan login lagi. Pencabutan jarak jauh baru diketahui terminal offline saat tersambung. Jangan rollback migrasi terminal setelah kasir lokal dibuat karena skema lama mewajibkan akun global.
 
 `pnpm build` menghasilkan dashboard di `apps/web/dist` dan bundel JavaScript Android di `apps/mobile/dist`. Pembuatan APK lokal memakai `pnpm android`. Lihat [TDD web](docs/technical/11-web.md), [TDD mobile](docs/technical/12-mobile.md) dan [sistem desain](docs/technical/13-design-system.md).
 
@@ -177,3 +188,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.33 | 18 Desember 2026 | Tambahkan cara menjalankan dashboard dan development build kasir Android. |
 | 0.34 | 18 Desember 2026 | Dokumentasikan konfigurasi otomatis, startup empat aplikasi dan verifikasi CI. |
 | 0.35 | 18 Desember 2026 | Tambahkan langkah verifikasi email, pembuatan usaha dan pengelolaan tim. |
+| 0.36 | 18 Desember 2026 | Jelaskan setup terminal, kasir lokal dan uji PIN offline. |

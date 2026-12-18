@@ -1,0 +1,14 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+version = '0.1.0'
+group = 'id.posumkm.terminal'
+android {
+  namespace 'id.posumkm.terminal'
+}
+
+dependencies {
+  implementation 'org.bouncycastle:bcprov-jdk18on:1.79'
+}

@@ -1,6 +1,6 @@
 # TDD 06 — Autentikasi
 
-Aktif v1.1 · 18 Desember 2026
+Aktif v1.2 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
 
@@ -8,7 +8,15 @@ Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku t
 
 Dashboard mendukung pendaftaran email dengan OTP, login kata sandi, rotasi sesi, daftar perangkat, pencabutan sesi dan logout. API memisahkan audience `pos-onboarding` dan `pos-tenant`. Access token berlaku 15 menit. Cookie refresh memuat ID akun dan sesi, nomor generasi dan MAC. Server menyimpan hash, menerima generasi sebelumnya selama 10 detik untuk permintaan bersamaan dan mencabut sesi bila mendeteksi pemakaian ulang di luar toleransi. Sesi berakhir setelah 30 hari.
 
-Redis menyimpan batas percobaan dan digest OTP. Tiap operasi terautentikasi memeriksa sesi di PostgreSQL dengan `app.user_id` lokal transaksi. Implementasi awal belum memakai denylist Redis. Production memerlukan `AUTH_PRIVATE_KEY` (Ed25519 PKCS#8 DER dalam base64), `AUTH_SECRET` acak minimal 32 karakter, `SMTP_URL` dan `SMTP_FROM`. Semua replika harus memakai kunci yang sama. Rotasi JWKS, login Google atau nomor HP, MFA, pemulihan kata sandi, sesi superadmin, perangkat kasir dan PIN offline masih berupa rancangan.
+Redis menyimpan batas percobaan dan digest OTP. Tiap operasi terautentikasi memeriksa sesi di PostgreSQL dengan `app.user_id` lokal transaksi. Implementasi awal belum memakai denylist Redis. Production memerlukan `AUTH_PRIVATE_KEY` (Ed25519 PKCS#8 DER dalam base64), `AUTH_SECRET` acak minimal 32 karakter, `SMTP_URL` dan `SMTP_FROM`. Semua replika harus memakai kunci yang sama. Rotasi JWKS, login Google atau nomor HP, MFA, pemulihan kata sandi, sesi superadmin dan persetujuan supervisor masih berupa rancangan.
+
+## Implementasi kasir Android
+
+- Login pengelola melalui `POST /v1/identity/login` dengan `X-Client-Platform: android` menghasilkan sesi akun 15 menit di memori tanpa cookie refresh. Pemilik membuat membership kasir lokal tanpa akun global melalui `POST /v1/identity/cashiers`. Peran awal Kasir hanya berlaku pada outlet yang dipilih.
+- Pemilik atau Admin dengan izin eksplisit `devices.manage` dapat melihat, menghubungkan dan mencabut perangkat pada outlet yang diizinkan. `POST /v1/identity/devices` menerima `oid`, nama `terminal` dan `publicKey`. Server membuat atau memakai kembali terminal bernama sama yang tidak terhubung. Paket Starter membatasi satu perangkat aktif, Business lima, Enterprise tanpa batas.
+- Di bawah `/v1/identity/devices/{id}`, `POST /challenge` menerbitkan nonce sekali pakai selama 60 detik. `POST /token` memeriksa tanda tangan, kode dan PIN sekaligus. `GET /v1/identity/cashier` memvalidasi JWT, perangkat, sesi, keanggotaan, izin penjualan, outlet dan paket. Sesi aktif lama berakhir saat kasir baru masuk. `POST /v1/identity/cashier/lock` mengakhiri sesi online dan `POST /v1/identity/devices/revoke` mencabut perangkat.
+- Paket bertanda tangan hanya diberikan untuk kasir yang baru lolos PIN online. Kunci verifikasi disimpan saat perangkat terhubung. Login offline hanya dicoba jika permintaan challenge gagal terhubung. Penolakan server tidak dialihkan ke verifikasi lokal. Lima kegagalan offline memerlukan validasi online, termasuk setelah aplikasi ditutup. Reboot perangkat juga mewajibkan validasi online. Rincian penyimpanan ada di [TDD 12](12-mobile.md#penyimpanan-terminal-android).
+- Aplikasi mengunci saat masuk latar belakang, setelah 15 menit atau saat batas offline tercapai. Aplikasi memeriksa koneksi setiap 30 detik saat sesi kasir terbuka. Saat koneksi kembali, kasir offline harus memvalidasi ulang. Penguncian lokal tetap berlaku jika permintaan penutupan sesi gagal. JWT yang belum dicabut server dapat bertahan sampai kedaluwarsa. Belum ada transaksi atau antrean offline pada tahap ini.
 
 ## Jenis sesi
 
@@ -126,3 +134,4 @@ Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key 
 | 0.1 | 17 Desember 2026 | Tetapkan jenis sesi, JWT, rotasi refresh, login, registrasi perangkat, PIN offline, approval token dan autentikasi superadmin. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 18 Desember 2026 | Bedakan cakupan dashboard awal dan rancangan lanjutan. |
+| 1.2 | 18 Desember 2026 | Catat sesi pengelola, registrasi terminal dan batas PIN Android. |

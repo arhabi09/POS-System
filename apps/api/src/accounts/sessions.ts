@@ -88,7 +88,7 @@ export class Sessions {
     const accessToken = await this.security.sign(uid, sid, tid, context.active?.mid ?? null, iat);
     return { ...context, accessToken };
   }
-  async start(uid: string, reply: FastifyReply) {
+  async start(uid: string, reply?: FastifyReply) {
     const sid = randomUUID();
     const token = this.security.refresh(uid, sid, 0);
     const session = await this.transaction(async (db) => {
@@ -97,11 +97,16 @@ export class Sessions {
         'INSERT INTO identity.user_sessions(id,user_id,refresh_hash) VALUES($1,$2,$3)',
         [sid, uid, hash(token)],
       );
+      if (!reply)
+        await db.query(
+          "UPDATE identity.user_sessions SET expires_at=now()+interval '15 minutes' WHERE id=$1",
+          [sid],
+        );
       await audit(db, 'login', uid);
       const first = (await directory(db))[0];
       return this.issue(db, uid, sid, first?.id ?? null);
     });
-    this.security.cookies(reply, sid, token);
+    if (reply) this.security.cookies(reply, sid, token);
     return session;
   }
   async locked(db: EntityManager, uid: string, sid: string) {

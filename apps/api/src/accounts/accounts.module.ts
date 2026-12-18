@@ -1,3 +1,4 @@
+import { Terminals } from './terminals.js';
 import {
   Body,
   Controller,
@@ -87,7 +88,10 @@ class AccountsController {
       throw new UnauthorizedException('Email atau kata sandi salah.');
     }
     await this.sessions.security.loginResult(email, true);
-    return this.sessions.start(user.id, reply);
+    return this.sessions.start(
+      user.id,
+      req.headers['x-client-platform'] === 'android' ? undefined : reply,
+    );
   }
   @Post('identity/refresh')
   refresh(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
@@ -188,7 +192,7 @@ export class AccountsModule {
     };
     return {
       module: AccountsModule,
-      controllers: [AccountsController],
+      controllers: [AccountsController, Terminals],
       providers: [
         { provide: MAIL, useValue: send ?? deliver },
         {

@@ -1,0 +1,116 @@
+import { requireNativeModule } from 'expo';
+interface Vault {
+  publicKey(): Promise<string>;
+  sign(value: string): Promise<string>;
+  binding(): Promise<string | null>;
+  bind(value: string): Promise<void>;
+  forget(code: string): Promise<void>;
+  cache(code: string, value: string): Promise<void>;
+  offline(code: string, pin: string): Promise<string | null>;
+}
+export const vault = requireNativeModule<Vault>('Terminal');
+export type Binding = {
+  tid: string;
+  did: string;
+  oid: string;
+  business: string;
+  outlet: string;
+  terminal: string;
+  serverKey: string;
+};
+export type Owner = {
+  accessToken: string;
+  workspaces: { id: string; name: string }[];
+  active: null | {
+    id: string;
+    name: string;
+    outlets: string[];
+    outletNames: string[];
+    permissions: string[];
+  };
+};
+export type Device = { did: string; oid: string; name: string };
+export type Cashier = {
+  name: string;
+  accessToken?: string;
+  validUntil?: number;
+  permissions: string[];
+};
+const development = typeof __DEV__ !== 'undefined' && __DEV__;
+const origin =
+  (process.env.EXPO_PUBLIC_API_URL as string | undefined) ??
+  (development ? 'http://10.0.2.2:3000' : '');
+export class Denied extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export class Unreachable extends Error {}
+export async function request<T>(
+  path: string,
+  body?: object,
+  token?: string,
+  did?: string,
+): Promise<T> {
+  if (!origin.startsWith('https://') && !(development && origin.startsWith('http://')))
+    throw new Error('Konfigurasi HTTPS diperlukan.');
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, 8000);
+  let response: Response;
+  try {
+    response = await fetch(origin + '/v1/' + path, {
+      method: body ? 'POST' : 'GET',
+      signal: controller.signal,
+      credentials: 'omit',
+      headers: {
+        'X-Client-Platform': 'android',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: 'Bearer ' + token } : {}),
+        ...(did ? { 'X-Device-Id': did } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  } catch {
+    throw new Unreachable('Tidak terhubung ke server.');
+  } finally {
+    clearTimeout(timer);
+  }
+  const json = (await response.json()) as { data: T; error?: { message: string } };
+  if (!response.ok) throw new Denied(response.status, json.error?.message ?? 'Akses ditolak.');
+  return json.data;
+}
+export async function unlock(binding: Binding, code: string, pin: string): Promise<Cashier> {
+  if (!/^[A-Z0-9_-]{2,20}$/.test(code) || !/^\d{6}$/.test(pin))
+    throw new Denied(400, 'Isi kode karyawan dan PIN enam digit.');
+  const { tid, did } = binding;
+  const path = 'identity/devices/' + did;
+  let challenge: string;
+  try {
+    challenge = (await request<{ challenge: string }>(path + '/challenge', { tid })).challenge;
+  } catch (err) {
+    if (!(err instanceof Unreachable)) throw err;
+    const cached = await vault.offline(code, pin);
+    if (!cached) throw new Error('PIN tidak cocok atau perlu validasi online.', { cause: err });
+    return JSON.parse(cached) as Cashier;
+  }
+  const signature = await vault.sign(challenge);
+  // Once a challenge is obtained, never fall back after submitting a PIN.
+  await vault.forget(code);
+  const data = await request<Cashier & { packet: object }>(
+    path + '/token',
+    { tid, code, pin, challenge, signature },
+    undefined,
+    did,
+  );
+  await vault.cache(code, JSON.stringify(data.packet));
+  return {
+    name: data.name,
+    permissions: data.permissions,
+    ...(data.accessToken ? { accessToken: data.accessToken } : {}),
+  };
+}

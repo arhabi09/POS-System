@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  sign,
   createHash,
   createHmac,
   createPrivateKey,
@@ -60,6 +61,70 @@ export class Security {
       throw new Error('Kunci Ed25519 wajib digunakan.');
     this.publicKey = createPublicKey(this.privateKey);
     this.secret = env.AUTH_SECRET ?? randomBytes(32);
+  }
+  terminalKey() {
+    return this.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
+  }
+  packet(data: object) {
+    const payload = JSON.stringify(data);
+    return {
+      payload,
+      signature: sign(null, Buffer.from(payload), this.privateKey).toString('base64'),
+    };
+  }
+  async challenge(tid: string, did: string, ip: string) {
+    const n = await this.redis.eval(
+      "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
+      1,
+      'challenge:' + hash(ip),
+    );
+    if (Number(n) > 120) throw new HttpException('Tunggu sebelum mencoba kembali.', 429);
+    const challenge = randomBytes(32).toString('base64url');
+    await this.redis.set('device:' + challenge, tid + ':' + did, 'EX', 60);
+    return { challenge };
+  }
+  async takeChallenge(tid: string, did: string, challenge: string) {
+    if ((await this.redis.getdel('device:' + challenge)) !== tid + ':' + did)
+      throw new UnauthorizedException();
+  }
+  async cashier(claims: { sid: string; mid: string; tid: string; did: string; oid: string }) {
+    return new SignJWT({ ...claims, typ: 'cashier' })
+      .setSubject(claims.mid)
+      .setIssuer('pos-api')
+      .setAudience('pos-tenant')
+      .setProtectedHeader({
+        alg: 'EdDSA',
+        kid: hash(this.publicKey.export({ format: 'pem', type: 'spki' }).toString()).slice(0, 16),
+      })
+      .setIssuedAt()
+      .setExpirationTime('15m')
+      .sign(this.privateKey);
+  }
+  async verifyCashier(req: FastifyRequest) {
+    try {
+      const auth = req.headers.authorization;
+      if (!auth?.startsWith('Bearer ')) throw new UnauthorizedException();
+      const { payload } = await jwtVerify(auth.slice(7), this.publicKey, {
+        algorithms: ['EdDSA'],
+        issuer: 'pos-api',
+        audience: 'pos-tenant',
+        requiredClaims: ['exp', 'iat'],
+      });
+      const data = z
+        .object({
+          typ: z.literal('cashier'),
+          sid: z.uuid(),
+          tid: z.uuid(),
+          did: z.uuid(),
+          oid: z.uuid(),
+          mid: z.uuid(),
+        })
+        .parse(payload);
+      if (data.did !== req.headers['x-device-id']) throw new UnauthorizedException();
+      return data;
+    } catch {
+      throw new UnauthorizedException();
+    }
   }
   private mac(value: string) {
     return createHmac('sha256', this.secret).update(value).digest('base64url');
