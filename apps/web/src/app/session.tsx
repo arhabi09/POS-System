@@ -21,6 +21,8 @@ export type App = {
   setError: (v: string) => void;
   setNotice: (v: string) => void;
   prefs: DisplayPreferences;
+  /** False bila preferensi tidak bisa disimpan (penyimpanan peramban diblokir). */
+  prefsSaved: boolean;
   setPrefs: (next: DisplayPreferences) => void;
   tr: (id: string, en: string) => string;
   enter: (next: Session) => void;
@@ -48,6 +50,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [picked, setOutlet] = useState('');
+  const [prefsSaved, setPrefsSaved] = useState(true);
   const tr = (id: string, en: string) => (prefs.locale === 'id' ? id : en);
 
   useEffect(() => {
@@ -88,8 +91,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPrefsState(next);
     try {
       localStorage.setItem(PREFERENCE_KEY, JSON.stringify(next));
+      setPrefsSaved(true);
     } catch {
       // Penyimpanan diblokir: preferensi hanya berlaku di tab ini.
+      setPrefsSaved(false);
     }
   }
   function enter(next: Session) {
@@ -150,6 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setError,
     setNotice,
     prefs,
+    prefsSaved,
     setPrefs,
     tr,
     enter,

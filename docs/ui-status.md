@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.8 · 18 Desember 2026
+Draft v0.9 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -40,15 +40,15 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi belum dikirim API; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
 | Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat, catatan lewat dialog |
-| Staf & Akses | Anggota, Detail anggota | ✅ | ⚠️ | PR #10 |
+| Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email, jenis akun, login terakhir dan daftar undangan menunggu data API |
 | Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
 | Staf & Akses | Editor peran kustom | ❌ | ❌ | |
-| Pengaturan | Profil usaha & outlet | 🟡 | ⚠️ | Tambah outlet ada; profil usaha belum |
+| Pengaturan | Profil usaha & outlet | 🟡 | ⚠️ | Daftar dan tambah outlet; ubah profil usaha dan outlet menunggu API (fase BE) |
 | Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Dipindah ke Pengaturan (`apps/web/src/settings/Checkout.tsx`); dirombak penuh di tahap Pengaturan |
-| Pengaturan | Tampilan | ✅ | ⚠️ | `/preferences` tema dan bahasa |
+| Pengaturan | Tampilan | ✅ | ✅ | Kartu Tampilan dengan pengalih bahasa dan tema; `/preferences` dialihkan ke Pengaturan |
 | Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
 | Langganan | Langganan | 🟡 | ❌ | Uji coba 14 hari saja; modul 8 |
-| Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ⚠️ | Aksi ada tanpa dialog konfirmasi sesuai desain |
+| Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ✅ | Cabut perangkat dan tutup paksa memakai dialog `Confirm`; keluar dari semua perangkat memakai konfirmasi peramban |
 
 ## Kasir Android
 
@@ -113,3 +113,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.6 | 18 Desember 2026 | Beranda web sesuai frame dengan KPI dari data penjualan, stok dan perangkat. |
 | 0.7 | 18 Desember 2026 | Transaksi, shift, perangkat dan antrean tinjau web sesuai frame; pengaturan kasir pindah ke Pengaturan. |
 | 0.8 | 18 Desember 2026 | Katalog dan Persediaan memakai gaya desain di dalam shell. |
+| 0.9 | 18 Desember 2026 | Staf & Akses, Tampilan dan dialog konfirmasi web sesuai frame. |
