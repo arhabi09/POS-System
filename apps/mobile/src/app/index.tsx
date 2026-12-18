@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Text,
   View,
@@ -23,13 +23,16 @@ import {
 import { load, save } from '../preferences';
 export default function Screen() {
   const [prefs, setPrefs] = useState(() => load(storage));
+  const latest = useRef(prefs);
   const [failed, setFailed] = useState(false);
   const system = useColorScheme();
   const theme = mobileTheme(
     prefs.theme === 'system' ? (system === 'dark' ? 'dark' : 'light') : prefs.theme,
   );
   const { colors, spacing, fontSize } = theme;
-  const wide = useWindowDimensions().width >= 720;
+  const { width, height } = useWindowDimensions();
+  const wide = width >= 720;
+  const compact = wide && height < 520;
   const t = DISPLAY_TEXT[prefs.locale];
   const styles = StyleSheet.create({
     page: { flex: 1, backgroundColor: colors['bg.canvas'] },
@@ -37,15 +40,16 @@ export default function Screen() {
       maxWidth: 880,
       alignSelf: 'center',
       width: '100%',
-      padding: wide ? spacing[8] : spacing[5],
-      gap: spacing[6],
+      paddingHorizontal: wide ? spacing[8] : spacing[5],
+      paddingVertical: compact ? spacing[2] : wide ? spacing[8] : spacing[5],
+      gap: compact ? spacing[2] : spacing[6],
     },
     brand: { fontSize: fontSize.lg, color: colors['action.primary'], fontFamily: 'InterBold' },
     title: {
-      fontSize: fontSize['3xl'],
+      fontSize: compact ? fontSize['2xl'] : fontSize['3xl'],
       color: colors['text.primary'],
       fontFamily: 'InterBold',
-      marginBottom: spacing[2],
+      marginBottom: compact ? 0 : spacing[2],
     },
     note: {
       fontSize: fontSize.base,
@@ -57,7 +61,10 @@ export default function Screen() {
     section: { flexGrow: 1, flexBasis: wide ? 0 : 'auto', gap: spacing[3] },
     label: { fontFamily: 'InterBold', fontSize: fontSize.xl, color: colors['text.primary'] },
   });
-  function update(next: DisplayPreferences) {
+  function update(change: Partial<DisplayPreferences>) {
+    // Dua ketukan dapat masuk sebelum render berikutnya.
+    const next = { ...latest.current, ...change };
+    latest.current = next;
     setPrefs(next);
     setFailed(!save(storage, next));
   }
@@ -65,12 +72,12 @@ export default function Screen() {
     <SafeAreaView style={styles.page}>
       <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.brand}>POS UMKM · {t.terminal}</Text>
+        {!compact && <Text style={styles.brand}>POS UMKM · {t.terminal}</Text>}
         <View>
           <Text accessibilityRole="header" style={styles.title}>
             {t.title}
           </Text>
-          <Text style={styles.note}>{t.hint}</Text>
+          {!compact && <Text style={styles.note}>{t.hint}</Text>}
         </View>
         <View style={styles.groups}>
           <View style={styles.section}>
@@ -82,7 +89,7 @@ export default function Screen() {
               renderLabel={(key) => t[key]}
               value={prefs.theme}
               onSelect={(next) => {
-                update({ ...prefs, theme: next });
+                update({ theme: next });
               }}
             />
           </View>
@@ -95,7 +102,7 @@ export default function Screen() {
               renderLabel={(key) => LANGUAGE_NAMES[key]}
               value={prefs.locale}
               onSelect={(locale) => {
-                update({ ...prefs, locale });
+                update({ locale });
               }}
             />
           </View>
