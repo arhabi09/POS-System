@@ -1,0 +1,140 @@
+import { DomainError } from '@pos/backend-shared-kernel';
+import type { Place, StockAction } from '@pos/contracts';
+const scale = 1000000n;
+export const opposite = (p: Place): Place => (p === 'store' ? 'warehouse' : 'store');
+export function fixed(text: string) {
+  const [a = '0', b = ''] = text.replace(/^-/, '').split('.');
+  return (BigInt(a) * scale + BigInt(b.padEnd(6, '0'))) * (text.startsWith('-') ? -1n : 1n);
+}
+export function decimal(n: bigint) {
+  const s = (n < 0n ? -n : n).toString().padStart(7, '0');
+  const fraction = s.slice(-6).replace(/0+$/, '');
+  return (n < 0n ? '-' : '') + s.slice(0, -6) + (fraction ? '.' + fraction : '');
+}
+export function required(ok: unknown, message: string): asserts ok {
+  if (!ok) throw new DomainError('INVENTORY_INVALID_STATE', message);
+}
+export type Balance = { physical: bigint; reserved: bigint; damaged: bigint };
+export const available = (b: Balance) => b.physical - b.reserved - b.damaged;
+export function suggestion(
+  b: Balance,
+  minimum: bigint,
+  target: bigint,
+  incoming: bigint,
+  source: Balance,
+) {
+  const low = target > 0n && available(b) <= minimum;
+  const need = target - available(b) - incoming;
+  return {
+    low,
+    suggested: decimal(
+      !low || need <= 0n ? 0n : need > available(source) ? available(source) : need,
+    ),
+  };
+}
+export type Doc = {
+  kind: 'request' | 'reserve' | 'count';
+  status: 'pending' | 'sent';
+  remaining: string;
+  difference: string;
+  cost: string | null;
+  reason: string;
+  location: Place;
+  actor: string;
+};
+export function movement(a: StockAction, b: Balance, total: bigint, value: bigint, doc?: Doc) {
+  const qty = 'quantity' in a ? fixed(a.quantity) : 0n;
+  let delta = 0n,
+    reserved = 0n,
+    damaged = 0n,
+    transit = 0n;
+  let status: 'done' | 'cancelled' | 'sent' | undefined;
+  let remaining = doc ? fixed(doc.remaining) : 0n;
+  if ('reference' in a) {
+    required(
+      doc && a.location === (a.kind === 'receive' ? opposite(doc.location) : doc.location),
+      'Dokumen atau lokasi tidak sesuai.',
+    );
+    switch (a.kind) {
+      case 'send':
+        required(
+          doc.kind === 'request' && doc.status === 'pending',
+          'Permintaan tidak menunggu pengiriman.',
+        );
+        reserved = -remaining;
+        delta = -remaining;
+        transit = remaining;
+        status = 'sent';
+        break;
+      case 'receive':
+        required(
+          doc.kind === 'request' && doc.status === 'sent' && qty <= remaining,
+          'Jumlah melebihi sisa kiriman.',
+        );
+        delta = qty;
+        transit = -qty;
+        remaining -= qty;
+        status = remaining ? 'sent' : 'done';
+        break;
+      case 'cancel':
+        required(
+          doc.kind !== 'count' && doc.status === 'pending',
+          'Dokumen tidak bisa dibatalkan.',
+        );
+        reserved = -remaining;
+        status = 'cancelled';
+        remaining = 0n;
+        break;
+      case 'approve':
+      case 'reject':
+        required(doc.kind === 'count' && doc.status === 'pending', 'Opname sudah diproses.');
+        if (a.kind === 'approve') delta = fixed(doc.difference);
+        status = a.kind === 'approve' ? 'done' : 'cancelled';
+        remaining = 0n;
+        break;
+    }
+  } else {
+    switch (a.kind) {
+      case 'opening':
+      case 'in':
+        delta = qty;
+        break;
+      case 'out':
+        delta = -qty;
+        break;
+      case 'damage':
+        damaged = qty;
+        break;
+      case 'restore':
+        damaged = -qty;
+        break;
+      case 'reserve':
+      case 'request':
+        reserved = qty;
+        break;
+    }
+  }
+  const next = {
+    physical: b.physical + delta,
+    reserved: b.reserved + reserved,
+    damaged: b.damaged + damaged,
+  };
+  if (available(next) < 0n || next.damaged < 0n || next.reserved < 0n)
+    throw new DomainError(
+      'INVENTORY_INSUFFICIENT_STOCK',
+      'Stok tersedia atau jumlah rusak tidak mencukupi.',
+    );
+  const change = delta + transit;
+  let amount = 0n;
+  if (change !== 0n) {
+    const cost = 'cost' in a ? a.cost : doc?.cost;
+    if (change > 0n && cost != null)
+      amount = ((change * fixed(cost) + scale * 50n) / (scale * 100n)) * 100n;
+    else {
+      required(total > 0n, 'Isi biaya satuan untuk penambahan stok tanpa saldo.');
+      const abs = change < 0n ? -change : change;
+      amount = ((value * abs + total * 50n) / (total * 100n)) * 100n * (change < 0n ? -1n : 1n);
+    }
+  }
+  return { delta, reserved, damaged, transit, amount, status, remaining };
+}

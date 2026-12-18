@@ -1,8 +1,8 @@
 import { Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
-import { AccountsTemplate1797562806000 } from '@pos/backend-accounting';
+import { StockJournal1797562812000, AccountsTemplate1797562806000 } from '@pos/backend-accounting';
 import { Trials1797562805000 } from '@pos/backend-subscription';
-import { Locations1797562804000 } from '@pos/backend-inventory';
+import { Stock1797562811000, Locations1797562804000 } from '@pos/backend-inventory';
 import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization';
 import { Registers1797562807000, Workspaces1797562802000 } from '@pos/backend-core';
 import { Devices1797562808000, Accounts1797562801000 } from '@pos/backend-identity';
@@ -48,6 +48,8 @@ export async function migrate(
       Devices1797562808000,
       Catalog1797562809000,
       Prices1797562810000,
+      Stock1797562811000,
+      StockJournal1797562812000,
     ],
   });
   await db.initialize();

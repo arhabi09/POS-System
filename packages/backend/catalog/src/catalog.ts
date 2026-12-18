@@ -131,8 +131,8 @@ export async function saveProduct(
     const base = v.units[0]?.unit;
     requireValid(!v.id || original, 'Varian bukan milik produk ini.');
     requireValid(
-      !original?.used || (original.base === base && original.type === p.type),
-      'Tipe produk dan satuan dasar sudah dipakai dalam transaksi.',
+      !original?.used || (original.base === base && original.type === p.type && p.tracked),
+      'Pelacakan stok, tipe dan satuan dasar sudah dipakai dalam transaksi.',
     );
     const [variant] = await db.query<{ id: string }[]>(
       `INSERT INTO catalog.product_variants(tenant_id,id,product_id,name,sku,is_active,base_unit_id) VALUES($1,coalesce($2::uuid,uuidv7()),$3,$4,$5,$6,$7)

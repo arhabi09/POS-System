@@ -12,8 +12,19 @@ type Props = {
   colors: MobileTheme['colors'];
   tr: (id: string, en: string) => string;
   onDenied: () => void;
+  selected?: string | undefined;
+  onSelect?: ((variantId: string) => void) | undefined;
 };
-export function PriceLookup({ permissionPrompt, token, device, colors: c, tr, onDenied }: Props) {
+export function PriceLookup({
+  permissionPrompt,
+  token,
+  device,
+  colors: c,
+  tr,
+  onDenied,
+  selected,
+  onSelect,
+}: Props) {
   const [permission, ask] = useCameraPermissions();
   const [scanning, scan] = useState(false);
   const [query, search] = useState('');
@@ -178,7 +189,17 @@ export function PriceLookup({ permissionPrompt, token, device, colors: c, tr, on
       </View>
       {!!message && <Text style={styles.note}>{message}</Text>}
       {items.map((o) => (
-        <View key={o.variantId + o.unitId} style={styles.card}>
+        <Pressable
+          key={o.variantId + o.unitId}
+          accessibilityRole={onSelect ? 'button' : undefined}
+          accessibilityState={{ selected: selected === o.variantId }}
+          disabled={!onSelect}
+          onPress={() => onSelect?.(o.variantId)}
+          style={[
+            styles.card,
+            selected === o.variantId && { borderWidth: 2, borderColor: c['action.primary'] },
+          ]}
+        >
           <Text style={styles.label}>
             {o.name} · {o.variant}
           </Text>
@@ -189,7 +210,10 @@ export function PriceLookup({ permissionPrompt, token, device, colors: c, tr, on
             {money(o.price)} / {o.unit}
           </Text>
           <Text style={styles.price}>{money(o.total)}</Text>
-        </View>
+          {onSelect && (
+            <Text style={styles.note}>{tr('Ketuk untuk cek stok', 'Tap to check stock')}</Text>
+          )}
+        </Pressable>
       ))}
     </View>
   );

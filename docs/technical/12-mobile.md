@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.2 · 18 Desember 2026
+Aktif v1.3 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -15,6 +15,12 @@ Pemeriksaan PIN offline memakai Argon2id serta tanda tangan server. Penghitung p
 Kasir dengan `products.read` dapat memakai kamera setelah memberi izin atau memasukkan kode secara manual. Dialog izin Android tidak mengakhiri sesi. Kamera hanya aktif saat memilih **Pindai**. Hasil pindai dikirim sebagai teks ke `POST /v1/identity/cashier/catalog` beserta jumlah, JWT kasir dan `X-Device-Id`. Server memvalidasi sesi dan menentukan outlet dari perangkat. Perubahan jumlah mengosongkan hasil sampai pengguna mencari ulang. Lihat [prioritas harga](../database/04-catalog.md#implementasi-awal).
 
 Pencarian saat ini memerlukan koneksi. Penyimpanan dan sinkronisasi katalog offline masih mengikuti rancangan di bawah.
+
+## Stok di kasir
+
+Kasir dengan `inventory.read` mengetuk hasil pencarian harga untuk membuka panel stok varian tersebut. Panel memanggil `POST /v1/identity/cashier/inventory` dengan JWT kasir dan `X-Device-Id`. Outlet ditentukan dari perangkat. Panel menampilkan stok tersedia di Toko dan Gudang, rak dan bin, tanda di bawah minimum, jumlah dalam perjalanan serta permintaan Gudang ke Toko. Harga modal tidak dikirim.
+
+Dengan `inventory.request`, kasir meminta stok dari Gudang beserta alasan atau membatalkan permintaan yang belum dikirim. Jumlah kosong memakai saran isi ulang. Dengan `inventory.receive_store`, kasir menerima kiriman sebagian atau seluruh sisa. Setiap aksi memakai UUID baru dari `uuid.v4()` milik Expo, dan aturannya mengikuti [domain 05](../database/05-inventory.md#implementasi-awal). Panel dikosongkan saat kasir dikunci. Fitur ini memerlukan koneksi.
 
 ## Platform
 
@@ -101,3 +107,4 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 18 Desember 2026 | Jelaskan penyimpanan terenkripsi dan validasi waktu terminal. |
 | 1.2 | 18 Desember 2026 | Catat pencarian dan pemindaian harga saat kasir online. |
+| 1.3 | 18 Desember 2026 | Catat panel stok kasir untuk melihat lokasi, meminta, menerima dan membatalkan perpindahan. |

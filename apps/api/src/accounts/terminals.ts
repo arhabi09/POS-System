@@ -1,3 +1,6 @@
+import { submitStock } from './inventory.js';
+import { inventory, type Operator } from '@pos/backend-inventory';
+import { stockAction } from '@pos/contracts';
 import { offers } from './catalog.js';
 import {
   Body,
@@ -276,13 +279,33 @@ export class Terminals {
       return offers(db, body, [oid], oid);
     });
   }
+  @Post('cashier/inventory')
+  async stock(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const { variant, action } = parse(
+      z.strictObject({ variant: z.uuid(), action: stockAction.optional() }),
+      body,
+    );
+    return this.withCashier(req, async (db, _, oid, user) => {
+      if (action) {
+        if (action.variant !== variant || !['request', 'receive', 'cancel'].includes(action.kind))
+          throw new ForbiddenException();
+        await submitStock(db, user, [action]);
+      }
+      return inventory(db, user, variant);
+    });
+  }
   @Get('cashier')
   async status(@Req() req: FastifyRequest) {
     return this.withCashier(req, (_, profile) => Promise.resolve(profile));
   }
   private async withCashier<T>(
     req: FastifyRequest,
-    work: (db: EntityManager, p: Awaited<ReturnType<typeof cashier>>, oid: string) => Promise<T>,
+    work: (
+      db: EntityManager,
+      p: Awaited<ReturnType<typeof cashier>>,
+      oid: string,
+      user: Operator,
+    ) => Promise<T>,
   ) {
     const { tid, did, oid, sid, mid } = await this.sessions.security.verifyCashier(req);
     return this.sessions.transaction(async (db) => {
@@ -292,7 +315,14 @@ export class Terminals {
         [sid, did, oid, mid],
       );
       if (!session) throw new UnauthorizedException();
-      return work(db, await cashier(db, mid, oid), oid);
+      const profile = await cashier(db, mid, oid);
+      return work(db, profile, oid, {
+        mid,
+        tid,
+        oid,
+        owner: false,
+        permissions: profile.permissions.filter((p) => p !== 'products.view_cost'),
+      });
     });
   }
 }
