@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.4 · 18 Desember 2026
+Draft v0.5 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -12,14 +12,14 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 
 | Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
 |---|---|---|---|---|
-| Web Dashboard | Shell: Sidebar, Sidebar Collapsed, TopBar, Mobile TopBar, Bottom Nav | — | ❌ | Belum ada kerangka navigasi dan rute per menu (`apps/web/src/main.tsx`, `account.tsx`) |
-| Web Dashboard | Auth — Masuk, Verifikasi OTP, Pilih Usaha, Undangan Staf | ✅ | ⚠️ | PR #10 |
+| Web Dashboard | Shell: Sidebar, Sidebar Collapsed, TopBar, Mobile TopBar, Bottom Nav | — | ✅ | `apps/web/src/app/Shell.tsx`, rute per menu di `main.tsx`; pemilih tanggal statis "Hari ini", lonceng notifikasi segera hadir |
+| Web Dashboard | Auth — Masuk, Verifikasi OTP, Pilih Usaha, Undangan Staf | ✅ | ✅ | `apps/web/src/auth/pages.tsx`; OTP lewat email (bukan WhatsApp), Google dan lupa kata sandi segera hadir, undangan memakai kode dari email |
 | Web Dashboard | Auth — MFA TOTP, Kode Pemulihan | ❌ | ❌ | |
-| Web Dashboard | Onboarding 1 Profil usaha, 2 Outlet & zona waktu | 🟡 | ⚠️ | Nama usaha, outlet pertama dan paket dalam satu formulir |
-| Web Dashboard | Onboarding 3 Pajak | 🟡 | ❌ | Pajak dan layanan ada di pengaturan kasir (PR #14) |
-| Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ❌ | Templat akun dibuat otomatis; saldo awal hanya stok |
-| Web Dashboard | Onboarding 6 Impor produk | ✅ | ⚠️ | Impor Excel katalog (PR #12) |
-| Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ⚠️ | Tim dan perangkat ada di beranda |
+| Web Dashboard | Onboarding 1 Profil usaha, 2 Outlet & zona waktu | 🟡 | ✅ | `apps/web/src/onboarding/Wizard.tsx`; nomor HP dan email usaha segera hadir, zona waktu tetap WIB |
+| Web Dashboard | Onboarding 3 Pajak | 🟡 | ✅ | Menyimpan tarif pajak dan layanan outlet; NPWP segera hadir |
+| Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ⚠️ | Langkah tampil sebagai segera hadir dan bisa dilewati; modul 5 |
+| Web Dashboard | Onboarding 6 Impor produk | ✅ | ✅ | Mengarah ke impor Excel di Katalog |
+| Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
 | Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Executive Dashboard, Pusat notifikasi, Sheet Lainnya | 🟡 | ⚠️ | Beranda hanya berisi info akun dan tombol modul; KPI dan notifikasi belum ada |
 | Penjualan | Daftar transaksi | ✅ | ⚠️ | Layar Penjualan per tanggal (PR #14), `apps/web/src/sales/screen.tsx` |
 | Penjualan | Detail transaksi | 🟡 | ❌ | Data pesanan, baris, refund ada di backend |
@@ -108,3 +108,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.2 | 18 Desember 2026 | Kerangka kasir, daftar perangkat, login PIN, kunci offline, layar shift dan pengaturan ponsel sesuai frame. |
 | 0.3 | 18 Desember 2026 | Layar Jual, sheet keranjang, persetujuan supervisor, bayar tunai dan berhasil ponsel sesuai frame. |
 | 0.4 | 18 Desember 2026 | Riwayat, refund, stok dan pusat sinkron ponsel sesuai frame. |
+| 0.5 | 18 Desember 2026 | Kerangka dashboard web, Auth dan onboarding sesuai frame; menu modul berikutnya tampil sebagai segera hadir. |
