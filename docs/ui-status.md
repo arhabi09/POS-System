@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.1 · 18 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -51,14 +51,14 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 
 ## Kasir Android
 
-Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya punya satu tata letak untuk semua ukuran. Kasir tidak memakai bottom nav; navigasi layar lain lewat ikon menu ☰ di Top bar.
+Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya punya satu tata letak untuk semua ukuran. Kasir tidak memakai bottom nav; navigasi layar lain lewat ikon menu ☰ di Top bar. Desain tidak menggambar isi menu ☰ untuk ponsel, sehingga panel kanan berisi layar Lainnya, shift dan pengaturan (`apps/mobile/src/ui/overlays.tsx`).
 
 | Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
 |---|---|---|---|---|
-| POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ⚠️ | Satu layar formulir (PR #11), `apps/mobile/src/app/index.tsx`; Masuk dengan Google dan status printer belum ada |
-| POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ⚠️ | PIN online/offline dan penguncian 5 kali; belum keypad, titik PIN dan kartu kasir |
-| POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ⚠️ | Batas 24 jam (PR #16) |
-| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ⚠️ | PR #14, #15, `apps/mobile/src/sales/SalesHome.tsx` |
+| POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ✅ ponsel | `apps/mobile/src/device/Register.tsx`; Masuk dengan Google "segera hadir", kode T-xx diturunkan dari urutan terminal |
+| POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ✅ ponsel | `apps/mobile/src/device/PinLogin.tsx`; "Minta Owner membuka kunci" segera hadir |
+| POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
+| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; alasan selisih dan foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
 | Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ⚠️ | Cari dan pindai ada; belum katalog grid, Cart Bar dan Top bar dengan strip offline |
 | Jual | Sheet keranjang | ✅ | ⚠️ | Keranjang berupa kartu dalam layar, bukan sheet |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
@@ -78,7 +78,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Lainnya | Refund — Offline | ✅ | ⚠️ | Pesan perlu koneksi |
 | Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ⚠️ | `apps/mobile/src/StockPanel.tsx` |
 | Lainnya | Pusat sinkron | 🟡 | ⚠️ | Jumlah tertunda/gagal dan tombol kirim; daftar event belum |
-| Lainnya | Pengaturan — Umum | 🟡 | ⚠️ | Bahasa dan tema (`PreferencesScreen.tsx`) |
+| Lainnya | Pengaturan — Umum | 🟡 | ✅ ponsel | `apps/mobile/src/shell/Settings.tsx`; ukuran struk dan printer segera hadir |
 | Lainnya | Pengaturan — Printer, laci & pemindai | ❌ | ❌ | Menunggu printer uji |
 | Lainnya | Update wajib | ❌ | ❌ | |
 | Konfirmasi aksi sensitif | Kasir · Void transaksi, Persetujuan refund & tukar | ✅ | ⚠️ | |
@@ -105,3 +105,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Petakan semua frame POS.pen ke status fitur dan UI setelah PR #17. |
+| 0.2 | 18 Desember 2026 | Kerangka kasir, daftar perangkat, login PIN, kunci offline, layar shift dan pengaturan ponsel sesuai frame. |

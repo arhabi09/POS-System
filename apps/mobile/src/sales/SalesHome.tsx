@@ -1,97 +1,72 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
-import { AppState, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useReducer, useState } from 'react';
+import { Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { MobileTheme } from '@pos/design-tokens';
 import { calculateCart, searchItems, type CartTotals } from '@pos/business-logic';
-import {
-  denominations,
-  inventorySchema,
-  offerSchema,
-  pushResult,
-  salesState,
-  snapshotSchema,
-  type SalesState,
-} from '@pos/contracts';
+import { inventorySchema, offerSchema } from '@pos/contracts';
 import { PriceLookup } from '../PriceLookup';
-import { Denied, request, Unreachable, type Binding } from '../terminal';
+import { request, Unreachable, type Binding } from '../terminal';
 import { cartReducer, emptyCart, toCartInput, type Cart } from './cart';
-import { Approval, type ApprovalAsk } from './Approval';
-import { Refund } from './Refund';
 import { formatReceipt, nextQueue } from './receipt';
 import { requestStock } from '../stock';
 import {
-  adoptShift,
-  currentShift,
-  localExpected,
   nextReceipt,
-  openSalesDb,
-  openShiftLocal,
-  loadSnapshot,
-  meta,
   parkCart,
-  pendingSales,
-  saveSnapshot,
-  setMeta,
   parkedCarts,
-  shiftReceipts,
-  takeParked,
-  type Parked,
-  outboxCounts,
-  outboxStore,
+  pendingSales,
   record,
   shiftEvent,
-  type LocalShift,
-  type SalesDb,
+  takeParked,
 } from './db';
-import { pushOutbox } from './outbox';
 import { uuidv7 } from './uuid';
 import { canSell, localAvailable, stockDecision } from './offline';
+import { jakartaDate, type Register } from './register';
 
 type Props = {
+  reg: Register;
   binding: Binding;
-  /** Kosong bila kasir masuk offline dengan paket PIN. */
-  token?: string | undefined;
-  cashierMid?: string | undefined;
   validUntil?: number | undefined;
   colors: MobileTheme['colors'];
   tr: (id: string, en: string) => string;
   onDenied: () => void;
   permissionPrompt: (open: boolean) => void;
 };
-const jakartaDate = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 const money = (v: string | number) => 'Rp' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const digits = (v: string) => v.replace(/\D/g, '');
 
+/** Layar Jual. Tampilan dirombak sesuai frame Jual (Ponsel) pada tahap berikutnya. */
 export function SalesHome({
+  reg,
   binding,
-  token,
-  cashierMid,
   validUntil,
   colors: c,
   tr,
   onDenied,
   permissionPrompt,
 }: Props) {
-  const dbRef = useRef<SalesDb | undefined>(undefined);
-  const cartRef = useRef<Cart>(emptyCart);
-  const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadSnapshot>>>();
-  const [online, setOnline] = useState(!!token);
-  const [db, setDb] = useState<SalesDb>();
-  const [server, setServer] = useState<SalesState>();
-  const [shift, setShift] = useState<LocalShift | null>(null);
-  const [counts, setCounts] = useState({ pending: 0, failed: 0 });
+  const {
+    db,
+    server,
+    settings,
+    shift,
+    catalog,
+    busy,
+    message,
+    setMessage,
+    run,
+    sync,
+    fail,
+    approve,
+    parked,
+    setParked,
+    receipts,
+    refreshReceipts,
+    cartRef,
+  } = reg;
+  const token = reg.token;
+  const did = binding.did;
   const [cart, dispatch] = useReducer(cartReducer, emptyCart);
-  const [busy, setBusy] = useState(true);
-  const [message, setMessage] = useState('');
-  const [tab, setTab] = useState<'sell' | 'shift' | 'refund'>('sell');
-  const [ask, setAsk] = useState<ApprovalAsk | null>(null);
-  const [parked, setParked] = useState<Parked[]>([]);
-  const [receipts, setReceipts] = useState<
-    { receipt: string; total: string; printout: string | null }[]
-  >([]);
   const [label, setLabel] = useState('');
   const [prices, setPrices] = useState<Record<string, string>>({});
-  const [handoverTo, setHandoverTo] = useState('');
   const [shortage, setShortage] = useState<{ variant: string; quantity: string; name: string }>();
   const [tendered, setTendered] = useState('');
   const [receipt, setReceipt] = useState<{
@@ -100,11 +75,9 @@ export function SalesHome({
     change: string;
     printout: string;
   }>();
-  const [opening, setOpening] = useState('');
-  const [cash, setCash] = useState({ amount: '', reason: '' });
-  const [count, setCount] = useState<Record<string, string>>({});
-  const [expected, setExpected] = useState<number>();
-  const did = binding.did;
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart, cartRef]);
   const styles = StyleSheet.create({
     wrap: { gap: 12 },
     row: { flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' },
@@ -138,139 +111,6 @@ export function SalesHome({
     },
     primaryText: { fontFamily: 'InterBold', color: c['text.onPrimary'] },
   });
-
-  function fail(err: unknown) {
-    if (err instanceof Denied && err.status === 401) onDenied();
-    else if (err instanceof Unreachable)
-      setMessage(
-        tr(
-          'Tersimpan di perangkat. Akan dikirim saat online.',
-          'Saved on device. Will send when online.',
-        ),
-      );
-    else
-      setMessage(
-        err instanceof Error ? err.message : tr('Terjadi kesalahan.', 'Something went wrong.'),
-      );
-  }
-  async function sync(d: SalesDb) {
-    if (!token) {
-      setCounts(await outboxCounts(d));
-      return;
-    }
-    // Push dulu agar snapshot berikutnya sudah memuat penjualan yang baru diterima server.
-    await pushOutbox(outboxStore(d), async (events) =>
-      pushResult.parse(
-        await request(
-          'sync/push',
-          { deviceId: did, schemaVersion: 1, deviceTime: new Date().toISOString(), events },
-          token,
-          did,
-        ),
-      ),
-    );
-    const counts = await outboxCounts(d);
-    setCounts(counts);
-    const now = new Date().toISOString();
-    await request(
-      'sync/status',
-      { ...counts, lastSync: now, deviceTime: now, appVersion: '1.0.0' },
-      token,
-      did,
-    ).catch(() => undefined);
-    try {
-      const last = await loadSnapshot(d);
-      await saveSnapshot(
-        d,
-        snapshotSchema.parse(
-          await request(`identity/cashier/snapshot?version=${last.version}`, undefined, token, did),
-        ),
-      );
-      setCatalog(await loadSnapshot(d));
-      setOnline(true);
-    } catch (err) {
-      if (!(err instanceof Unreachable)) throw err;
-      setOnline(false);
-    }
-  }
-  function run(work: (d: SalesDb) => Promise<void>) {
-    if (!db || busy) return;
-    setBusy(true);
-    setMessage('');
-    work(db)
-      .catch(fail)
-      .finally(() => {
-        setBusy(false);
-      });
-  }
-
-  useEffect(() => {
-    const alive = { current: true };
-    (async () => {
-      const d = await openSalesDb(binding.tid);
-      let state: SalesState;
-      try {
-        if (!token) throw new Unreachable('offline');
-        state = salesState.parse(await request('identity/cashier/sales', undefined, token, did));
-        await setMeta(d, 'state', JSON.stringify(state));
-      } catch (err) {
-        if (!(err instanceof Unreachable)) throw err;
-        const cached = await meta(d, 'state');
-        if (!cached)
-          throw new Error(
-            tr(
-              'Hubungkan internet sekali agar perangkat menyimpan data kasir.',
-              'Connect once so the device can store register data.',
-            ),
-            { cause: err },
-          );
-        state = { ...salesState.parse(JSON.parse(cached)), cashier: cashierMid ?? '' };
-        setOnline(false);
-      }
-      setCatalog(await loadSnapshot(d));
-      if (state.shift && !(await currentShift(d))) await adoptShift(d, state.shift);
-      const local = await currentShift(d);
-      if (!alive.current) return;
-      dbRef.current = d;
-      setDb(d);
-      setServer(state);
-      setShift(local);
-      setParked(await parkedCarts(d));
-      if (local) setReceipts(await shiftReceipts(d, local.id));
-      await sync(d);
-    })()
-      .catch(fail)
-      .finally(() => {
-        if (alive.current) setBusy(false);
-      });
-    const tick = setInterval(() => {
-      if (dbRef.current) void sync(dbRef.current).catch(() => undefined);
-    }, 60000);
-    const listener = AppState.addEventListener('change', (next) => {
-      if (next === 'active' && dbRef.current) void sync(dbRef.current).catch(() => undefined);
-    });
-    return () => {
-      alive.current = false;
-      clearInterval(tick);
-      listener.remove();
-      // Sesi terkunci (batas offline atau validasi ulang online): keranjang diparkir otomatis.
-      const d = dbRef.current;
-      const open = cartRef.current;
-      if (d && open.lines.length)
-        void parkedCarts(d)
-          .then((list) =>
-            parkCart(d, 'Otomatis', JSON.stringify(open), nextQueue(list.map((x) => x.queue))),
-          )
-          .catch(() => undefined);
-    };
-    // Dimuat sekali per sesi kasir; komponen dipasang ulang saat kasir berganti.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    cartRef.current = cart;
-  }, [cart]);
-  const settings = server?.settings;
   let totals: CartTotals | undefined;
   let invalid = '';
   if (settings && cart.lines.length)
@@ -290,7 +130,6 @@ export function SalesHome({
       <Text style={primary ? styles.primaryText : styles.label}>{busy ? '…' : label}</Text>
     </Pressable>
   );
-
   const today = jakartaDate();
   const local = (query: string, quantity: string) =>
     catalog ? searchItems(catalog.items, query, quantity, binding.oid, today) : [];
@@ -455,338 +294,19 @@ export function SalesHome({
         },
       );
       setReceipt({ number, totals, change: paid.change, printout });
-      setReceipts(await shiftReceipts(d, shift.id));
+      await refreshReceipts(d, shift);
       setShortage(undefined);
       dispatch({ type: 'clear' });
       setTendered('');
       await sync(d).catch(fail);
     });
   }
-
-  if (!db || !server)
-    return (
-      <View style={styles.wrap}>
-        <Text style={styles.note}>
-          {busy ? tr('Menyiapkan kasir…', 'Preparing register…') : message}
-        </Text>
-      </View>
-    );
-
-  const status = (
-    <View style={styles.row}>
-      {!online && (
-        <Text style={styles.label}>
-          Offline · {tr('sinkron terakhir', 'last sync')}{' '}
-          {catalog?.at ? new Date(catalog.at).toLocaleString('id-ID') : '—'}
-        </Text>
-      )}
-      <Text style={styles.note}>
-        {tr('Tertunda', 'Pending')} {counts.pending} · {tr('Gagal', 'Failed')} {counts.failed}
-      </Text>
-      {button(tr('Kirim sekarang', 'Send now'), () => {
-        run(sync);
-      })}
-    </View>
-  );
-
-  if (!shift)
-    return (
-      <View style={styles.wrap}>
-        <Text style={styles.label}>{tr('Buka shift', 'Open shift')}</Text>
-        <TextInput
-          accessibilityLabel={tr('Kas awal', 'Opening cash')}
-          style={styles.input}
-          keyboardType="number-pad"
-          placeholder={tr('Kas awal (Rp)', 'Opening cash (Rp)')}
-          placeholderTextColor={c['text.secondary']}
-          value={opening}
-          onChangeText={(v) => {
-            setOpening(digits(v));
-          }}
-        />
-        {button(
-          tr('Buka shift', 'Open shift'),
-          () => {
-            run(async (d) => {
-              const s = await openShiftLocal(d, jakartaDate(), opening || '0');
-              setShift(s);
-              setOpening('');
-              await sync(d).catch(fail);
-            });
-          },
-          true,
-        )}
-        {!!message && <Text style={styles.note}>{message}</Text>}
-        {status}
-      </View>
-    );
-
-  const tabs = (
-    <View style={styles.row}>
-      {button(tr('Jual', 'Sell'), () => {
-        setTab('sell');
-      })}
-      {button(tr('Kas & shift', 'Cash & shift'), () => {
-        setTab('shift');
-      })}
-      {button('Refund', () => {
-        setTab('refund');
-      })}
-    </View>
-  );
+  if (!db || !server || !shift) return null;
   const share = (text: string) => {
     Share.share({ message: text }).catch(fail);
   };
-  const approve = (a: ApprovalAsk) => {
-    if (!token) {
-      setMessage(tr('Persetujuan memerlukan koneksi.', 'Approval needs a connection.'));
-      return;
-    }
-    setAsk({
-      ...a,
-      done: (id) => {
-        setAsk(null);
-        a.done(id);
-      },
-    });
-  };
-  if (ask)
-    return (
-      <View style={styles.wrap}>
-        <Approval
-          ask={ask}
-          token={token ?? ''}
-          device={did}
-          colors={c}
-          tr={tr}
-          onCancel={() => {
-            setAsk(null);
-          }}
-        />
-      </View>
-    );
-  if (tab === 'refund')
-    return (
-      <View style={styles.wrap}>
-        {tabs}
-        {!token && (
-          <Text style={styles.note}>
-            {tr('Refund memerlukan koneksi.', 'Refunds need a connection.')}
-          </Text>
-        )}
-        <Refund token={token ?? ''} device={did} colors={c} tr={tr} askApproval={approve} />
-        {status}
-      </View>
-    );
-
-  if (tab === 'shift') {
-    const countedTotal = denominations.reduce((n, d) => n + Number(d) * Number(count[d] ?? '0'), 0);
-    const move = (direction: 'in' | 'out') => {
-      run(async (d) => {
-        if (!digits(cash.amount) || !cash.reason.trim())
-          throw new Error(tr('Isi jumlah dan alasan.', 'Enter amount and reason.'));
-        const id = uuidv7();
-        const opened = await shiftEvent(d, shift.id);
-        await record(
-          d,
-          'cash.moved',
-          {
-            id,
-            shift: shift.id,
-            direction,
-            amount: digits(cash.amount),
-            reason: cash.reason.trim(),
-          },
-          shift.businessDate,
-          opened ? [opened] : [],
-          async (tx) => {
-            await tx.runAsync(
-              'INSERT INTO cash_movements(id,shift,direction,amount,reason,created) VALUES(?,?,?,?,?,?)',
-              id,
-              shift.id,
-              direction,
-              digits(cash.amount),
-              cash.reason.trim(),
-              new Date().toISOString(),
-            );
-          },
-        );
-        setCash({ amount: '', reason: '' });
-        setMessage(tr('Tersimpan.', 'Saved.'));
-        await sync(d).catch(fail);
-      });
-    };
-    return (
-      <View style={styles.wrap}>
-        {tabs}
-        <Text style={styles.label}>{tr('Kas masuk / keluar', 'Cash in / out')}</Text>
-        <View style={styles.row}>
-          <TextInput
-            accessibilityLabel={tr('Jumlah', 'Amount')}
-            style={styles.input}
-            keyboardType="number-pad"
-            placeholder="Rp"
-            placeholderTextColor={c['text.secondary']}
-            value={cash.amount}
-            onChangeText={(v) => {
-              setCash((x) => ({ ...x, amount: digits(v) }));
-            }}
-          />
-          <TextInput
-            accessibilityLabel={tr('Alasan', 'Reason')}
-            style={styles.input}
-            placeholder={tr('Alasan', 'Reason')}
-            placeholderTextColor={c['text.secondary']}
-            value={cash.reason}
-            onChangeText={(v) => {
-              setCash((x) => ({ ...x, reason: v }));
-            }}
-          />
-        </View>
-        <View style={styles.row}>
-          {button(tr('Kas masuk', 'Cash in'), () => {
-            move('in');
-          })}
-          {button(tr('Kas keluar', 'Cash out'), () => {
-            move('out');
-          })}
-        </View>
-        <Text style={styles.label}>
-          {tr('Tutup shift — hitung fisik', 'Close shift — count cash')}
-        </Text>
-        {denominations.map((d) => (
-          <View key={d} style={styles.row}>
-            <Text style={[styles.note, { width: 90 }]}>{money(d)}</Text>
-            <TextInput
-              accessibilityLabel={money(d)}
-              style={styles.input}
-              keyboardType="number-pad"
-              value={count[d] ?? ''}
-              onChangeText={(v) => {
-                setCount((x) => ({ ...x, [d]: digits(v) }));
-                setExpected(undefined);
-              }}
-            />
-          </View>
-        ))}
-        <Text style={styles.label}>
-          {tr('Total fisik', 'Counted')} {money(countedTotal)}
-        </Text>
-        {expected === undefined ? (
-          button(tr('Lihat selisih', 'Show difference'), () => {
-            run(async (d) => {
-              setExpected(await localExpected(d, shift));
-            });
-          })
-        ) : (
-          <View style={styles.card}>
-            <Text style={styles.note}>
-              {tr('Kas seharusnya', 'Expected cash')} {money(expected)}
-            </Text>
-            <Text style={styles.big}>
-              {tr('Selisih', 'Difference')} {money(countedTotal - expected)}
-            </Text>
-            {button(
-              tr('Tutup shift', 'Close shift'),
-              () => {
-                run(async (d) => {
-                  const counted = Object.fromEntries(
-                    Object.entries(count).filter(([, v]) => Number(v) > 0),
-                  );
-                  const opened = await shiftEvent(d, shift.id);
-                  await record(
-                    d,
-                    'shift.closed',
-                    {
-                      shift: shift.id,
-                      counted,
-                      countedTotal: String(countedTotal),
-                      expected: String(expected),
-                    },
-                    shift.businessDate,
-                    opened ? [opened] : [],
-                    async (tx) => {
-                      await tx.runAsync("UPDATE shifts SET status='closed' WHERE id=?", shift.id);
-                    },
-                  );
-                  setShift(null);
-                  setCount({});
-                  setExpected(undefined);
-                  setTab('sell');
-                  await sync(d).catch(fail);
-                });
-              },
-              true,
-            )}
-          </View>
-        )}
-        {expected !== undefined && (
-          <View style={styles.card}>
-            <Text style={styles.label}>
-              {tr('Serah terima ke kasir lain', 'Hand over to another cashier')}
-            </Text>
-            <TextInput
-              accessibilityLabel={tr('Kode kasir pengganti', 'Next cashier code')}
-              style={styles.input}
-              autoCapitalize="characters"
-              placeholder={tr('Kode kasir pengganti', 'Next cashier code')}
-              placeholderTextColor={c['text.secondary']}
-              value={handoverTo}
-              onChangeText={setHandoverTo}
-            />
-            {button(tr('Serah terima', 'Hand over'), () => {
-              const to = handoverTo.trim().toUpperCase();
-              if (!to) return;
-              const diff = Math.abs(countedTotal - expected);
-              const send = (approval?: string) => {
-                run(async (d) => {
-                  const opened = await shiftEvent(d, shift.id);
-                  const counted = Object.fromEntries(
-                    Object.entries(count).filter(([, v]) => Number(v) > 0),
-                  );
-                  await record(
-                    d,
-                    'shift.handover',
-                    {
-                      shift: shift.id,
-                      to,
-                      counted,
-                      countedTotal: String(countedTotal),
-                      expected: String(expected),
-                      ...(approval ? { approval } : {}),
-                    },
-                    shift.businessDate,
-                    opened ? [opened] : [],
-                    async () => {
-                      await Promise.resolve();
-                    },
-                  );
-                  await sync(d).catch(fail);
-                  // Kasir berikutnya masuk dengan PIN-nya sendiri.
-                  onDenied();
-                });
-              };
-              if (diff > Number(settings?.tolerance ?? '0'))
-                approve({
-                  action: 'handover',
-                  reference: shift.id,
-                  amount: String(diff),
-                  title: `${tr('Selisih', 'Difference')} ${money(diff)}`,
-                  done: send,
-                });
-              else send();
-            })}
-          </View>
-        )}
-        {!!message && <Text style={styles.note}>{message}</Text>}
-        {status}
-      </View>
-    );
-  }
-
   return (
     <View style={styles.wrap}>
-      {tabs}
       <PriceLookup
         local={local}
         token={token}
@@ -1069,7 +589,6 @@ export function SalesHome({
         </View>
       )}
       {!!message && <Text style={styles.note}>{message}</Text>}
-      {status}
     </View>
   );
 }
