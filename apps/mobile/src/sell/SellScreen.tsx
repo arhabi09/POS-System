@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { radius } from '@pos/design-tokens';
 import type { Offer } from '@pos/contracts';
-import { Camera, ChevronUp, Package, PauseCircle, ScanBarcode } from 'lucide-react-native';
+import { ChevronUp, Package, PauseCircle, ScanBarcode } from 'lucide-react-native';
 import { Icon, Message, T } from '../ui/kit';
 import { OptionList, Sheet } from '../ui/overlays';
+import { ScanButton } from '../ui/Scanner';
 import { font, useUi, type Color } from '../ui/theme';
 import { money } from '../ui/format';
 import { catalogView, findBarcode, type Tile } from '../sales/catalog';
@@ -46,8 +46,6 @@ export function SellScreen({
   const [units, setUnits] = useState<Tile | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [parkedOpen, setParkedOpen] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  const [permission, ask] = useCameraPermissions();
   const items = reg.catalog?.items ?? [];
   // Harga mengikuti tanggal usaha shift, sama dengan yang dipakai server.
   const date = reg.shift?.businessDate ?? jakartaDate();
@@ -68,30 +66,6 @@ export function SellScreen({
     }).tiles[0]?.offers[hit.unit];
     if (offer) sale.add(offer);
     return true;
-  };
-  const latch = useRef(false);
-  const scanned = (code: string) => {
-    // Kamera memanggil berkali-kali untuk satu pindaian sebelum ditutup.
-    if (latch.current) return;
-    latch.current = true;
-    setScanning(false);
-    if (!addCode(code)) reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
-  };
-  const camera = () => {
-    latch.current = false;
-    if (permission?.granted) {
-      setScanning(true);
-      return;
-    }
-    permissionPrompt(true);
-    void ask()
-      .then((p) => {
-        if (p.granted) setScanning(true);
-        else reg.setMessage(tr('Izinkan kamera untuk memindai.', 'Allow the camera to scan.'));
-      })
-      .finally(() => {
-        permissionPrompt(false);
-      });
   };
   const count = sale.cart.lines.length;
   const chip = (key: string | null, label: string) => {
@@ -180,21 +154,14 @@ export function SellScreen({
               style={{ flex: 1, fontFamily: font[400], fontSize: 16, color: c['text.primary'] }}
             />
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={tr('Pindai dengan kamera', 'Scan with camera')}
-            onPress={camera}
-            style={{
-              width: 52,
-              height: 52,
-              borderRadius: radius.md,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: c['action.secondary'],
+          <ScanButton
+            permissionPrompt={permissionPrompt}
+            onDenied={reg.setMessage}
+            onCode={(code) => {
+              if (!addCode(code))
+                reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
             }}
-          >
-            <Icon as={Camera} size={22} color="action.primary" />
-          </Pressable>
+          />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -372,25 +339,6 @@ export function SellScreen({
             setParkedOpen(false);
           }}
         />
-      </Sheet>
-      <Sheet
-        open={scanning}
-        onClose={() => {
-          setScanning(false);
-        }}
-        title={tr('Pindai barcode', 'Scan barcode')}
-      >
-        {scanning && (
-          <CameraView
-            style={{ height: 320, borderRadius: radius.md }}
-            onBarcodeScanned={({ data }) => {
-              scanned(data);
-            }}
-            barcodeScannerSettings={{
-              barcodeTypes: ['code128', 'code39', 'ean13', 'ean8', 'upc_a', 'upc_e', 'itf14', 'qr'],
-            }}
-          />
-        )}
       </Sheet>
     </View>
   );

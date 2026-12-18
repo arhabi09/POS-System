@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { radius } from '@pos/design-tokens';
-import { ChevronDown, type LucideIcon } from 'lucide-react-native';
+import { ChevronDown, ScanBarcode, type LucideIcon } from 'lucide-react-native';
 import { font, useUi, type Color } from './theme';
 import { initials } from './format';
 
@@ -94,7 +94,7 @@ export function Button({
   disabled?: boolean;
   busy?: boolean;
   grow?: boolean;
-  hint?: string;
+  hint?: string | undefined;
 }) {
   const { c } = useUi();
   const t = toneStyle[tone];
@@ -508,5 +508,197 @@ export function Choice({
         {label}
       </T>
     </Pressable>
+  );
+}
+
+/** Komponen StatusBadge desain: pil berikon untuk status sinkron, stok dan sejenisnya. */
+export function Badge({
+  label,
+  icon,
+  tint,
+  color,
+}: {
+  label: string;
+  icon?: LucideIcon | undefined;
+  tint: Color;
+  color: Color;
+}) {
+  const { c } = useUi();
+  return (
+    <View
+      style={{
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        paddingVertical: 4,
+        paddingHorizontal: 10,
+        borderRadius: 999,
+        backgroundColor: c[tint],
+      }}
+    >
+      {icon && <Icon as={icon} size={14} color={color} />}
+      <T size={12} weight={600} color={color}>
+        {label}
+      </T>
+    </View>
+  );
+}
+
+/** Daftar berbingkai radius besar dengan baris bergaris, seperti frame Riwayat dan Cek stok. */
+export function List({ children }: { children: ReactNode }) {
+  const { c } = useUi();
+  return (
+    <View
+      style={{
+        alignSelf: 'stretch',
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: c['border.default'],
+        backgroundColor: c['bg.surface'],
+        overflow: 'hidden',
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
+/** Baris daftar: judul 14/700, sub 12/500, isi tambahan dan nilai di kanan. */
+export function Row({
+  title,
+  sub,
+  children,
+  value,
+  first,
+  selected,
+  onPress,
+}: {
+  title: string;
+  sub?: string | undefined;
+  children?: ReactNode;
+  value?: string | undefined;
+  first?: boolean;
+  selected?: boolean;
+  onPress?: (() => void) | undefined;
+}) {
+  const { c } = useUi();
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      disabled={!onPress}
+      onPress={onPress}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        paddingVertical: 10,
+        paddingHorizontal: 12,
+        backgroundColor: selected ? c['action.secondary'] : 'transparent',
+        ...(first ? {} : { borderTopWidth: 1, borderTopColor: c['border.default'] }),
+      }}
+    >
+      <View style={{ flex: 1, gap: 3 }}>
+        <T size={14} weight={700}>
+          {title}
+        </T>
+        {sub && (
+          <T size={12} weight={500} color="text.secondary">
+            {sub}
+          </T>
+        )}
+        {children}
+      </View>
+      {value && (
+        <T size={14} weight={700}>
+          {value}
+        </T>
+      )}
+    </Pressable>
+  );
+}
+
+/** Kolom cari berikon pindai (tinggi 48) di halaman Lainnya. */
+export function SearchBox({
+  value,
+  onChange,
+  placeholder,
+  onSubmit,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  onSubmit?: () => void;
+}) {
+  const { c } = useUi();
+  return (
+    <View
+      style={{
+        height: 48,
+        paddingHorizontal: 12,
+        gap: 8,
+        flexDirection: 'row',
+        alignItems: 'center',
+        borderRadius: radius.md,
+        borderWidth: 1,
+        borderColor: c['border.strong'],
+        backgroundColor: c['bg.surface'],
+      }}
+    >
+      <Icon as={ScanBarcode} size={18} color="action.primary" />
+      <TextInput
+        accessibilityLabel={placeholder}
+        value={value}
+        onChangeText={onChange}
+        onSubmitEditing={onSubmit}
+        autoCorrect={false}
+        autoCapitalize="characters"
+        placeholder={placeholder}
+        placeholderTextColor={c['text.muted']}
+        style={{ flex: 1, fontFamily: font[400], fontSize: 14, color: c['text.primary'] }}
+      />
+    </View>
+  );
+}
+
+/** Pil filter 48 seperti Semua / Perangkat / Gagal / Konflik. */
+export function Pills<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+}) {
+  const { c } = useUi();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable
+            key={o.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              onChange(o.key);
+            }}
+            style={{
+              height: 48,
+              paddingHorizontal: 12,
+              borderRadius: 999,
+              justifyContent: 'center',
+              backgroundColor: on ? c['action.primary'] : c['bg.subtle'],
+            }}
+          >
+            <T size={13} weight={600} color={on ? 'text.onPrimary' : 'text.primary'}>
+              {o.label}
+            </T>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

@@ -5,6 +5,7 @@ import type { SnapshotItem } from '@pos/business-logic';
 import { vault } from '../terminal';
 import type { OutboxRow, OutboxStatus, OutboxStore } from './outbox';
 import { uuidv7 } from './uuid';
+import { eventLabel, syncState, type HistoryRow, type OutboxSummary } from './history';
 
 const migrations = [
   `CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -262,6 +263,59 @@ export async function shiftReceipts(db: SalesDb, shift: string) {
     'SELECT receipt,total,printout FROM sales WHERE shift=? ORDER BY created DESC',
     shift,
   );
+}
+
+/** Riwayat struk shift beserta status kirim event penjualannya. */
+export async function shiftHistory(db: SalesDb, shift: string): Promise<HistoryRow[]> {
+  const rows = await db.getAllAsync<{
+    receipt: string;
+    total: string;
+    printout: string | null;
+    created: string;
+    status: OutboxStatus | null;
+  }>(
+    `SELECT s.receipt,s.total,s.printout,s.created,o.status FROM sales s
+     LEFT JOIN local_outbox o ON o.type='sales.order.completed' AND json_extract(o.body,'$.payload.id')=s.id
+     WHERE s.shift=? ORDER BY s.created DESC`,
+    shift,
+  );
+  return rows.map(({ status, ...r }) => ({ ...r, state: syncState(status) }));
+}
+
+/** Payload event dari body outbox; body rusak tidak boleh menggagalkan Pusat sinkron. */
+function payloadOf(body: string): { receipt?: unknown } {
+  try {
+    const parsed = JSON.parse(body) as { payload?: { receipt?: unknown } } | null;
+    return parsed?.payload ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Jumlah event per status dan daftar event bermasalah untuk Pusat sinkron. */
+export async function outboxSummary(db: SalesDb): Promise<OutboxSummary> {
+  const counts = { pending: 0, retry: 0, conflict: 0, rejected: 0 };
+  for (const r of await db.getAllAsync<{ status: OutboxStatus; n: number }>(
+    'SELECT status, count(*) n FROM local_outbox GROUP BY status',
+  ))
+    if (r.status in counts) counts[r.status as keyof typeof counts] = r.n;
+  const problems = await db.getAllAsync<{
+    type: string;
+    body: string;
+    status: OutboxStatus;
+    message: string | null;
+  }>(
+    "SELECT type,body,status,message FROM local_outbox WHERE status IN ('retry','conflict','rejected') ORDER BY device_seq DESC LIMIT 50",
+  );
+  return {
+    counts,
+    problems: problems.map((p) => ({
+      type: p.type,
+      status: p.status,
+      message: p.message ?? '',
+      label: eventLabel(p.type, payloadOf(p.body)),
+    })),
+  };
 }
 
 /** Simpan snapshot katalog dan stok beserta waktu sinkron; versi sama tidak menimpa data. */
