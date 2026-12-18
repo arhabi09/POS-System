@@ -96,7 +96,7 @@ export function Confirm({
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" tone="ghost" onClick={onCancel}>
-            Batal
+            {document.documentElement.lang === 'en' ? 'Cancel' : 'Batal'}
           </Button>
           <Button
             tone={danger ? 'danger' : 'primary'}

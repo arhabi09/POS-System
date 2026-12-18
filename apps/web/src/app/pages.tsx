@@ -168,7 +168,7 @@ export function SettingsPage() {
 
 /** Frame "Pengaturan · Tampilan": bahasa dan tema, berlaku langsung dan tersimpan di peramban. */
 function Display() {
-  const { tr } = useApp();
+  const { tr, prefsSaved } = useApp();
   return (
     <Card className="grid gap-4 p-5">
       <h2 className="text-lg font-bold">{tr('Tampilan', 'Display')}</h2>
@@ -183,10 +183,15 @@ function Display() {
         </div>
       </div>
       <p className="text-[13px] text-[var(--pos-text-muted)]">
-        {tr(
-          'Pilihan tersimpan di peramban ini dan langsung diterapkan.',
-          'Saved in this browser and applied immediately.',
-        )}
+        {prefsSaved
+          ? tr(
+              'Pilihan tersimpan di peramban ini dan langsung diterapkan.',
+              'Saved in this browser and applied immediately.',
+            )
+          : tr(
+              'Peramban memblokir penyimpanan; pilihan hanya berlaku di tab ini.',
+              'Storage is blocked; the choice only applies to this tab.',
+            )}
       </p>
     </Card>
   );

@@ -20,10 +20,11 @@ export function Team() {
   const [tab, setTab] = useState<Tab>('all');
   const [open, setOpen] = useState<'invite' | 'cashier' | null>(null);
   const [member, setMember] = useState<Member>();
-  useEffect(() => {
+  const load = () =>
     api('team').then(
       (d) => {
         setTeam(teamResult.parse(d));
+        setFailed('');
       },
       (err: unknown) => {
         setFailed(
@@ -31,6 +32,8 @@ export function Team() {
         );
       },
     );
+  useEffect(() => {
+    void load();
     // Dimuat ulang saat usaha aktif berganti.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
@@ -137,19 +140,25 @@ export function Team() {
         {shown.map((m) => (
           <tr
             key={m.id}
-            tabIndex={m.is_owner ? undefined : 0}
             onClick={() => {
               if (!m.is_owner) setMember(m);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !m.is_owner) setMember(m);
             }}
             className={cx(!m.is_owner && 'cursor-pointer hover:bg-[var(--pos-bg-subtle)]')}
           >
             <td>
               <span className="flex items-center gap-3">
                 <Avatar name={m.display_name} />
-                <span className="font-semibold">{m.display_name}</span>
+                {m.is_owner ? (
+                  <span className="font-semibold">{m.display_name}</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="font-semibold hover:underline"
+                    aria-label={`${m.display_name}, ${tr('ubah akses', 'edit access')}`}
+                  >
+                    {m.display_name}
+                  </button>
+                )}
               </span>
             </td>
             <td>
@@ -180,6 +189,13 @@ export function Team() {
             </td>
           </tr>
         ))}
+        {!team && !failed && (
+          <tr>
+            <td colSpan={5} className="text-center text-[var(--pos-text-secondary)]">
+              {tr('Memuat anggota…', 'Loading members…')}
+            </td>
+          </tr>
+        )}
         {team && !shown.length && (
           <tr>
             <td colSpan={5} className="text-center text-[var(--pos-text-secondary)]">
@@ -199,9 +215,11 @@ export function Team() {
           className="grid gap-4"
           onSubmit={(e: SubmitEvent<HTMLFormElement>) => {
             e.preventDefault();
-            const form = Object.fromEntries(new FormData(e.currentTarget));
+            const el = e.currentTarget;
+            const form = Object.fromEntries(new FormData(el));
             run(async () => {
               await api('team/invite', form);
+              el.reset();
               setOpen(null);
               setNotice(
                 tr('Undangan dikirim. Berlaku 72 jam.', 'Invitation sent. Valid for 72 hours.'),
@@ -222,6 +240,7 @@ export function Team() {
               </option>
             ))}
           </Select>
+          <Alert text={error} />
           <Button icon={Mail} busy={busy}>
             {tr('Kirim undangan', 'Send invitation')}
           </Button>
@@ -238,7 +257,8 @@ export function Team() {
           className="grid gap-4"
           onSubmit={(e: SubmitEvent<HTMLFormElement>) => {
             e.preventDefault();
-            const f = new FormData(e.currentTarget);
+            const el = e.currentTarget;
+            const f = new FormData(el);
             const get = (k: string) =>
               (() => {
                 const v = f.get(k);
@@ -251,7 +271,9 @@ export function Team() {
                 code: get('code').toUpperCase(),
                 pin: get('pin'),
               });
+              el.reset();
               setOpen(null);
+              await load();
               setNotice(
                 tr(
                   'Kasir lokal tersimpan. Masuk di aplikasi kasir dengan kode dan PIN.',
@@ -293,6 +315,7 @@ export function Team() {
               </option>
             ))}
           </Select>
+          <Alert text={error} />
           <Button icon={UserPlus} busy={busy}>
             {tr('Simpan kasir', 'Save cashier')}
           </Button>
@@ -334,7 +357,7 @@ function Access({
   outlets: { id: string; name: string }[];
   onSaved: (next: z.infer<typeof teamResult>) => void;
 }) {
-  const { tr, api, run, busy, setNotice } = useApp();
+  const { tr, api, run, busy, setNotice, error } = useApp();
   const box = 'flex items-center gap-2 text-sm font-medium';
   return (
     <form
@@ -421,6 +444,7 @@ function Access({
           ))}
         </div>
       </details>
+      <Alert text={error} />
       <div className="flex justify-end">
         <Button busy={busy}>{tr('Simpan perubahan', 'Save changes')}</Button>
       </div>
