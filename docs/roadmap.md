@@ -1,6 +1,6 @@
 # Roadmap pengembangan MVP
 
-Draft v0.1 · 18 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 Dokumen ini mengatur urutan pembangunan kebutuhan [PRD](prd.md) setelah basecode. Kebutuhan dan kriteria penerimaan tetap di PRD. Rincian teknis tetap di [TDD](technical/README.md) dan [desain database](database/README.md). Setiap PR mencantumkan ID kebutuhan yang dikerjakan.
 
@@ -19,7 +19,7 @@ Penjualan dibangun lebih dulu karena kas, HPP, jurnal dan laporan bergantung pad
 
 | Urutan | Modul | ID PRD | Perkiraan |
 |---|---|---|---|
-| 1 | Penjualan kasir inti: shift, keranjang, pembayaran tunai, struk, pembatalan dan retur, parkir transaksi, kontrol harga dan serah terima shift | POS-01 sampai POS-06, POS-08, POS-10, POS-14, sisa INV-06 | 2–3 PR |
+| 1 | Penjualan kasir inti (PR A: shift, keranjang, tunai, struk, stok dan jurnal — sedang dikerjakan): shift, keranjang, pembayaran tunai, struk, pembatalan dan retur, parkir transaksi, kontrol harga dan serah terima shift | POS-01 sampai POS-06, POS-08, POS-10, POS-14, sisa INV-06 | 2–3 PR |
 | 2 | Offline dan sinkronisasi penjualan | NFR-01, NFR-02, NFR-09, NFR-10, NFR-11, INV-05 | 2–3 PR |
 | 3 | Pembayaran dan kas: QRIS, transfer, kas kecil, tutup hari, tempo, kasbon, tukar barang dan insentif | PAY-01 sampai PAY-07, POS-07, POS-09, POS-11 sampai POS-13 | 2 PR |
 | 4 | Pembelian dan HPP: penerimaan, biaya tambahan, pembayaran supplier, retur dan saran pengadaan | INV-01, INV-02, INV-04, PUR-01 sampai PUR-05 | 2 PR |
@@ -36,3 +36,4 @@ Perkiraan total 15 sampai 20 PR. Urutan boleh berubah bila ada keputusan baru di
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan urutan sembilan modul setelah inventori. |
+| 0.2 | 18 Desember 2026 | Catat PR A penjualan inti sedang dikerjakan. |

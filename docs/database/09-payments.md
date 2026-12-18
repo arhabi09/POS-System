@@ -1,8 +1,13 @@
 # 09 — Pembayaran dan pengelolaan kas
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 Domain ini mengelola dana usaha. Tagihan langganan platform tetap di [domain 03](03-subscription.md). Lihat [PRD](../prd.md#pembayaran-dan-kas) dan [izin keuangan](02-auth.md#pembayaran-dan-kas).
+
+## Implementasi awal
+
+- `payment.payments` menyimpan pembayaran tunai per pesanan: jumlah, uang diterima dan kembalian dengan `tendered = amount + change`. Metode lain menunggu modul 3 di [roadmap](../roadmap.md).
+- `cash_management.drawer_movements` mencatat kas awal, penjualan tunai bersih, kas masuk dan kas keluar per shift beserta alasan dan pelaku. Kas seharusnya = kas awal + penjualan + masuk − keluar. Kas keluar melebihi saldo laci ditolak. Kedua tabel hanya bisa ditambah oleh aplikasi.
 
 ## Metode, akun dan verifikasi
 
@@ -75,3 +80,4 @@ Usulan integrasi menggunakan satu ID alokasi dana. Tabel alokasi [penjualan](07-
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan verifikasi per metode, alokasi, kas, deposit, pencairan, rekonsiliasi dan penutupan harian. |
+| 0.2 | 18 Desember 2026 | Catat pembayaran tunai dan pergerakan laci awal. |

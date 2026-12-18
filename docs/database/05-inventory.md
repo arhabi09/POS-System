@@ -1,6 +1,6 @@
 # 05 — Inventori dan gudang
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 18 Desember 2026
 
 Keputusan MVP berlaku untuk semua paket termasuk Starter. Satu outlet memiliki satu gudang untuk perhitungan nilai persediaan dengan dua lokasi fisik otomatis, **Toko** dan **Gudang**. Gudang fisik dapat berada di kios atau lantai berbeda. Karyawan melihat nama lokasi, alamat atau petunjuk akses dan, bila diisi, rak dan bin. Saldo kedua lokasi selalu terpisah.
 
@@ -16,6 +16,7 @@ Bagian ini mencatat cakupan yang sudah dibangun untuk INV-03 dan INV-06 sampai I
 - **Opname.** `count` menyimpan fisik dan saldo acuan saat dihitung dalam satu `batch`. Hanya satu observasi tertunda per varian dan lokasi. `approve` menerapkan selisih terhadap saldo terkini sehingga contoh 20 → 16 di atas terpenuhi. Penghitung tidak boleh menyetujui observasinya sendiri kecuali pemilik.
 - **Jurnal.** Setiap mutasi bernilai tidak nol langsung diposting lewat `postStockJournal`. Lihat [domain 10](10-accounting.md#implementasi-awal). Mutasi pada periode tertutup ditolak.
 - **Bacaan.** `GET /v1/inventory/:outlet` mengembalikan saldo kedua lokasi, total, transit dan dokumen aktif. `GET /v1/inventory/:outlet/:variant` mengembalikan kartu stok. Nilai, biaya rata-rata dan referensi jurnal hanya tampil dengan `products.view_cost`.
+- **Penjualan.** Modul penjualan memakai aksi internal `sale` yang tidak tersedia di API stok. Aksi ini memerlukan `sales.create`, melewati varian tanpa pelacakan stok, memakai tanggal bisnis shift dan boleh membuat stok Toko minus. Baris yang kurang ditandai `stock_short` pada pesanan. Nilai keluar dibatasi nilai persediaan tersisa sehingga kuantitas minus bernilai nol sampai ditinjau.
 - **Kasir Android.** `POST /v1/identity/cashier/inventory` membaca stok satu varian di outlet perangkat dan hanya menerima `request`, `receive` dan `cancel`. Lihat [TDD 12](../technical/12-mobile.md#stok-di-kasir).
 - **Belum tercakup.** Penawaran permintaan dari keranjang, kebijakan stok minus, sinkronisasi offline, rak sebagai sublokasi, blind count yang menyembunyikan saldo dari penghitung di API dan tabel penyesuaian terpisah.
 
@@ -91,3 +92,4 @@ FIFO menentukan urutan konsumsi lapisan biaya. FEFO memprioritaskan pengambilan 
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan pemisahan stok Toko dan Gudang, perpindahan internal, opname, valuasi serta cakupan fase 2. |
 | 0.2 | 18 Desember 2026 | Catat skema awal, aksi stok, valuasi, opname, jurnal dan akses kasir Android. |
+| 0.3 | 18 Desember 2026 | Catat aksi internal penjualan dan stok Toko minus yang ditandai. |

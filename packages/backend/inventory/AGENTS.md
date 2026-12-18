@@ -1,6 +1,6 @@
 # Pedoman modul inventory
 
-Draft v0.3 · 18 Desember 2026
+Draft v0.4 · 18 Desember 2026
 
 ## Tanggung jawab
 
@@ -10,7 +10,7 @@ Ledger stok, saldo, HPP, perpindahan dan opname. Acuan [TDD 02](../../../docs/te
 
 ## Batas modul
 
-- Ekspor publik `InventoryModule` melalui `@pos/backend-inventory`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`initializeLocations`), `applyStock`, `inventory` dan `stockCard`. `applyStock` menerima callback untuk menandai varian terpakai dan memposting jurnal agar modul ini tidak mengimpor catalog atau accounting. Ikuti [aturan inventori](../../../docs/database/05-inventory.md#implementasi-awal). Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Ekspor publik `InventoryModule` melalui `@pos/backend-inventory`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`initializeLocations`), `applyStock`, `inventory` dan `stockCard`. `applyStock` menerima callback untuk menandai varian terpakai dan memposting jurnal agar modul ini tidak mengimpor catalog atau accounting. Ikuti [aturan inventori](../../../docs/database/05-inventory.md#implementasi-awal). `applyStock` juga menerima aksi internal `SaleAction` dan opsi `businessDate`, lalu mengembalikan `short`. Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
 - Jalankan `pnpm --filter @pos/backend-inventory test` dan `pnpm test:architecture` dari root.
 
@@ -21,3 +21,4 @@ Ledger stok, saldo, HPP, perpindahan dan opname. Acuan [TDD 02](../../../docs/te
 | 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |
 | 0.2 | 18 Desember 2026 | Catat migrasi dan kontrak awal untuk akun dan onboarding. |
 | 0.3 | 18 Desember 2026 | Catat kontrak publik saldo, mutasi, opname dan kartu stok. |
+| 0.4 | 18 Desember 2026 | Catat aksi internal penjualan. |

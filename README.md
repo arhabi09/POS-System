@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.39 · 18 Desember 2026
+Aktif v0.40 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -88,6 +88,16 @@ Jalankan `pnpm db:migrate` lalu mulai ulang aplikasi. Hanya produk dengan pelaca
 3. Buat permintaan 5 dari Gudang, kirim, lalu terima 3. Total tetap 53, 2 dalam perjalanan dan nilai persediaan tidak berubah. Kartu stok menampilkan setiap mutasi dan jurnalnya bagi pengguna yang boleh melihat modal.
 4. Catat opname, lalu minta pengguna lain dengan izin persetujuan menyetujui atau menolaknya.
 5. Di Android, masuk online dengan PIN kasir, cari produk di **Cek harga** lalu ketuk hasilnya. Panel stok menampilkan Toko dan Gudang tanpa harga modal dan memungkinkan permintaan, penerimaan serta pembatalan. Rincian ada di [domain inventori](docs/database/05-inventory.md#implementasi-awal).
+
+### Mencoba penjualan kasir
+
+Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` karena basis data lokal memakai SQLCipher.
+
+1. Di dashboard, pilih **Penjualan**. Atur kode outlet dan terminal, pajak, biaya layanan dan diskon maksimal kasir.
+2. Di Android, masuk dengan PIN kasir lalu isi kas awal untuk membuka shift.
+3. Cari atau pindai barang, pilih **Tambah ke keranjang**, ubah jumlah atau diskon, lalu **Bayar tunai**. Nomor struk tampil dan event dikirim ke server.
+4. Di tab **Kas & shift**, catat kas masuk atau keluar, isi hitungan per pecahan, lihat selisih, lalu tutup shift. Dashboard menampilkan shift dan transaksi beserta tanda tinjau. Rincian ada di [domain penjualan](docs/database/07-sales.md#implementasi-awal).
+
 
 ## Dokumen
 
@@ -213,3 +223,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.37 | 18 Desember 2026 | Tambahkan panduan katalog, harga jual, Excel dan pemindaian Android. |
 | 0.38 | 18 Desember 2026 | Tambahkan panduan inventori, gudang, opname dan stok di kasir Android. |
 | 0.39 | 18 Desember 2026 | Tambahkan roadmap ke indeks dokumen. |
+| 0.40 | 18 Desember 2026 | Tambahkan panduan mencoba penjualan kasir. |

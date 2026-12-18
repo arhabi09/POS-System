@@ -1,6 +1,6 @@
 # TDD 10 — Protokol sinkronisasi offline
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Perilaku produk mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Kebijakan konflik dan tabel sinkronisasi mengacu ke [domain 11](../database/11-audit-sync.md). Pemrosesan per transaksi mengacu ke [TDD 08](08-transactions.md#sinkronisasi-batch). Batas offline 24 jam dan paket verifikasi offline mengacu ke [TDD 06](06-authentication.md#pin-kasir).
 
@@ -53,6 +53,13 @@ Respons berisi status per event.
 | `rejected` | Ditolak permanen, misalnya perangkat dicabut | Tandai `rejected` dan pertahankan bukti |
 | `retry` | Gangguan sementara atau dependensi belum tersedia | Kirim ulang dengan jeda eksponensial |
 
+## Implementasi awal
+
+- `POST /v1/sync/push` memakai JWT kasir dan `X-Device-Id`, `schemaVersion` 1, maksimal 100 event. Tipe yang diterima: `shift.opened`, `cash.moved`, `sales.order.completed`, `shift.closed`. Kontraknya di `@pos/contracts`.
+- `payloadHash` adalah SHA-256 heksadesimal dari `canonicalJson(payload)` di `@pos/business-logic` (kunci objek terurut). Perangkat menghitungnya lewat modul native `Terminal`.
+- `sync.idempotency_keys` menyimpan event yang diterima. Hash sama menjadi `duplicate`, hash beda menjadi `conflict`. Event yang shift atau `dependsOn`-nya belum diterima menjadi `retry`. Kesalahan domain atau izin menjadi `rejected`, pelanggaran unik `conflict`, gangguan lain `retry`.
+- Perangkat menyimpan event di `local_outbox` SQLCipher dan mengirim setelah setiap transaksi dan saat tombol kirim ditekan. Pull, bootstrap, status perangkat dan jadwal 60 detik belum dibangun.
+
 ## Pull
 
 - Cakupan: `catalog`, `pricing`, `recipes`, `inventory`, `permissions`, `settings` dan `subscription`.
@@ -96,3 +103,4 @@ Sinkronisasi berjalan saat aplikasi dibuka, koneksi pulih, setelah setiap transa
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan endpoint, format push, status per event, cursor pull, bootstrap, versi skema dan jadwal sinkronisasi. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 18 Desember 2026 | Catat implementasi awal push untuk event shift, kas dan penjualan. |

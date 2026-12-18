@@ -1,6 +1,6 @@
 # Pedoman modul sync
 
-Draft v0.1 · 18 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 ## Tanggung jawab
 
@@ -10,7 +10,7 @@ Sinkronisasi offline dan resolusi konflik. Acuan [TDD 02](../../../docs/technica
 
 ## Batas modul
 
-- Ekspor publik `SyncModule` melalui `@pos/backend-sync`. Belum ada facade atau event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Ekspor publik `SyncModule` dan migrasi `Push1797562817000` untuk `sync.idempotency_keys`. Endpoint push ada di aplikasi API sesuai [TDD 10](../../../docs/technical/10-offline-sync.md#implementasi-awal). Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
 - Jalankan `pnpm --filter @pos/backend-sync test` dan `pnpm test:architecture` dari root.
 
@@ -19,3 +19,4 @@ Sinkronisasi offline dan resolusi konflik. Acuan [TDD 02](../../../docs/technica
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |
+| 0.2 | 18 Desember 2026 | Catat kunci idempotensi push. |
