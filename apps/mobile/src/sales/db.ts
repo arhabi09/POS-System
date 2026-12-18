@@ -293,7 +293,6 @@ export async function loadSnapshot(db: SalesDb) {
     stock: JSON.parse((await read('stock')) ?? '[]') as { variant: string; available: string }[],
   };
 }
-/** Kuantitas satuan dasar dari penjualan lokal yang event-nya belum diterima server. */
 /** Nilai penjualan yang belum diterima server. */
 export async function pendingTotal(db: SalesDb) {
   const row = await db.getFirstAsync<{ s: number | null }>(
@@ -303,6 +302,7 @@ export async function pendingTotal(db: SalesDb) {
   return row?.s ?? 0;
 }
 
+/** Kuantitas satuan dasar dari penjualan lokal yang event-nya belum diterima server. */
 export async function pendingSales(db: SalesDb) {
   const rows = await db.getAllAsync<{ payload: string }>(
     `SELECT s.payload FROM sales s JOIN local_outbox o ON json_extract(o.body,'$.payload.id')=s.id

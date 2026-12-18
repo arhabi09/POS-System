@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import type { MobileTheme } from '@pos/design-tokens';
+import { View } from 'react-native';
 import type { approvalActions } from '@pos/contracts';
+import { Card, Field, KV, Message, T } from '../ui/kit';
+import { Keypad, PinDots } from '../ui/Keypad';
+import { useUi } from '../ui/theme';
+import { money } from '../ui/format';
 import { Denied, request } from '../terminal';
 
 export type ApprovalAsk = {
@@ -11,121 +14,103 @@ export type ApprovalAsk = {
   title: string;
   done: (approval: string) => void;
 };
-type Props = {
+
+/**
+ * Isi sheet "Jual — Persetujuan supervisor — Ponsel": ringkasan permintaan, kode supervisor,
+ * titik PIN dan keypad. PIN dikirim otomatis setelah enam digit; "Tolak" menutup permintaan.
+ */
+export function Approval({
+  ask,
+  token,
+  device,
+  requester,
+  onCancel,
+}: {
   ask: ApprovalAsk;
   token: string;
   device: string;
-  colors: MobileTheme['colors'];
-  tr: (id: string, en: string) => string;
+  requester: string;
   onCancel: () => void;
-};
-
-/** Supervisor memasukkan kode dan PIN-nya di perangkat kasir. */
-export function Approval({ ask, token, device, colors: c, tr, onCancel }: Props) {
+}) {
+  const { tr } = useUi();
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const styles = StyleSheet.create({
-    box: {
-      gap: 10,
-      padding: 14,
-      borderRadius: 12,
-      borderWidth: 2,
-      borderColor: c['action.primary'],
-    },
-    label: { fontFamily: 'InterBold', color: c['text.primary'] },
-    note: { fontFamily: 'Inter', color: c['text.secondary'] },
-    input: {
-      borderWidth: 1,
-      borderColor: c['border.strong'],
-      color: c['text.primary'],
-      borderRadius: 12,
-      padding: 12,
-      minHeight: 48,
-    },
-    row: { flexDirection: 'row', gap: 10 },
-    action: {
-      flex: 1,
-      padding: 14,
-      alignItems: 'center',
-      borderRadius: 12,
-      backgroundColor: c['action.secondary'],
-    },
-  });
+  const labels: Record<ApprovalAsk['action'], string> = {
+    void: tr('batal keranjang', 'void cart'),
+    refund: 'refund',
+    price: tr('ubah harga', 'price change'),
+    handover: tr('selisih serah terima', 'handover difference'),
+    stock: tr('jual melebihi stok', 'sell beyond stock'),
+  };
+  const submit = (value: string) => {
+    if (!code.trim()) {
+      setPin('');
+      setMessage(tr('Isi kode supervisor dulu.', 'Enter the supervisor code first.'));
+      return;
+    }
+    setBusy(true);
+    setMessage('');
+    request<{ approval: string }>(
+      'identity/cashier/approve',
+      {
+        code: code.trim().toUpperCase(),
+        pin: value,
+        action: ask.action,
+        reference: ask.reference,
+        amount: ask.amount,
+      },
+      token,
+      device,
+    )
+      .then((r) => {
+        ask.done(r.approval);
+      })
+      .catch((err: unknown) => {
+        setPin('');
+        setMessage(
+          err instanceof Denied
+            ? err.message
+            : tr('Persetujuan memerlukan koneksi.', 'Approval needs a connection.'),
+        );
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
   return (
-    <View style={styles.box}>
-      <Text style={styles.label}>
-        {tr('Persetujuan supervisor', 'Supervisor approval')}: {ask.title}
-      </Text>
-      <TextInput
-        accessibilityLabel={tr('Kode supervisor', 'Supervisor code')}
-        style={styles.input}
+    <View style={{ gap: 12 }}>
+      <T size={12} weight={500} color="text.secondary">
+        {ask.title}
+      </T>
+      <Card tint="status.warning.soft" style={{ padding: 12, gap: 6 }}>
+        <KV k={tr('Diminta', 'Requested')} v={`${requester} · ${labels[ask.action]}`} />
+        <KV k={tr('Nilai', 'Amount')} v={money(ask.amount)} />
+      </Card>
+      <Field
+        label={tr('Kode supervisor', 'Supervisor code')}
         autoCapitalize="characters"
-        placeholder={tr('Kode supervisor', 'Supervisor code')}
-        placeholderTextColor={c['text.secondary']}
+        maxLength={20}
         value={code}
-        onChangeText={setCode}
+        onChangeText={(v) => {
+          setCode(v.toUpperCase());
+        }}
       />
-      <TextInput
-        accessibilityLabel="PIN"
-        style={styles.input}
-        keyboardType="number-pad"
-        secureTextEntry
-        maxLength={6}
-        placeholder="PIN"
-        placeholderTextColor={c['text.secondary']}
+      <PinDots length={pin.length} />
+      <Message text={busy ? tr('Memeriksa…', 'Checking…') : message} danger={!busy} />
+      <Keypad
         value={pin}
-        onChangeText={setPin}
+        mode="pin"
+        max={6}
+        keyHeight={52}
+        disabled={busy}
+        onChange={(next) => {
+          setPin(next);
+          if (next.length === 6) submit(next);
+        }}
+        extra={{ label: tr('Tolak', 'Decline'), onPress: onCancel, danger: true }}
       />
-      {!!message && <Text style={styles.note}>{message}</Text>}
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          style={styles.action}
-          disabled={busy}
-          onPress={onCancel}
-        >
-          <Text style={styles.label}>{tr('Batal', 'Cancel')}</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          style={styles.action}
-          disabled={busy}
-          onPress={() => {
-            setBusy(true);
-            setMessage('');
-            request<{ approval: string }>(
-              'identity/cashier/approve',
-              {
-                code: code.trim(),
-                pin,
-                action: ask.action,
-                reference: ask.reference,
-                amount: ask.amount,
-              },
-              token,
-              device,
-            )
-              .then((r) => {
-                ask.done(r.approval);
-              })
-              .catch((err: unknown) => {
-                setPin('');
-                setMessage(
-                  err instanceof Denied
-                    ? err.message
-                    : tr('Persetujuan memerlukan koneksi.', 'Approval needs a connection.'),
-                );
-              })
-              .finally(() => {
-                setBusy(false);
-              });
-          }}
-        >
-          <Text style={styles.label}>{busy ? '…' : tr('Setujui', 'Approve')}</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

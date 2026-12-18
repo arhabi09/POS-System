@@ -1,0 +1,397 @@
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { radius } from '@pos/design-tokens';
+import type { Offer } from '@pos/contracts';
+import { Camera, ChevronUp, Package, PauseCircle, ScanBarcode } from 'lucide-react-native';
+import { Icon, Message, T } from '../ui/kit';
+import { OptionList, Sheet } from '../ui/overlays';
+import { font, useUi, type Color } from '../ui/theme';
+import { money } from '../ui/format';
+import { catalogView, findBarcode, type Tile } from '../sales/catalog';
+import { jakartaDate, type Register } from '../sales/register';
+import type { Sale } from '../sales/sale';
+import { CartSheet } from './CartSheet';
+
+const tints: [Color, Color][] = [
+  ['accent.soft', 'accent'],
+  ['status.info.soft', 'status.info'],
+  ['status.success.soft', 'status.success'],
+  ['status.warning.soft', 'status.warning'],
+  ['status.conflict.soft', 'status.conflict'],
+];
+const tintFor = (category: string, categories: string[]): [Color, Color] =>
+  tints[Math.max(0, categories.indexOf(category)) % tints.length] ?? ['accent.soft', 'accent'];
+
+/** Frame "Jual — Katalog + cart bar — Ponsel". */
+export function SellScreen({
+  reg,
+  sale,
+  outlet,
+  onPay,
+  onBrowse,
+  permissionPrompt,
+}: {
+  reg: Register;
+  sale: Sale;
+  outlet: string;
+  onPay: () => void;
+  /** Kembali ke mode katalog saat keranjang dibuka lagi. */
+  onBrowse: () => void;
+  permissionPrompt: (open: boolean) => void;
+}) {
+  const { c, tr } = useUi();
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const [units, setUnits] = useState<Tile | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [parkedOpen, setParkedOpen] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [permission, ask] = useCameraPermissions();
+  const items = reg.catalog?.items ?? [];
+  // Harga mengikuti tanggal usaha shift, sama dengan yang dipakai server.
+  const date = reg.shift?.businessDate ?? jakartaDate();
+  const view = catalogView(items, reg.catalog?.stock ?? [], { category, query, outlet, date });
+  const pick = (tile: Tile) => {
+    if (tile.offers.length > 1) setUnits(tile);
+    else if (tile.offers[0]) sale.add(tile.offers[0]);
+  };
+  /** Tambahkan satuan yang barcode-nya persis cocok; false bila kode tidak dikenal. */
+  const addCode = (code: string) => {
+    const hit = findBarcode(items, code);
+    if (!hit) return false;
+    const offer: Offer | undefined = catalogView([hit.item], [], {
+      category: null,
+      query: '',
+      outlet,
+      date,
+    }).tiles[0]?.offers[hit.unit];
+    if (offer) sale.add(offer);
+    return true;
+  };
+  const latch = useRef(false);
+  const scanned = (code: string) => {
+    // Kamera memanggil berkali-kali untuk satu pindaian sebelum ditutup.
+    if (latch.current) return;
+    latch.current = true;
+    setScanning(false);
+    if (!addCode(code)) reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
+  };
+  const camera = () => {
+    latch.current = false;
+    if (permission?.granted) {
+      setScanning(true);
+      return;
+    }
+    permissionPrompt(true);
+    void ask()
+      .then((p) => {
+        if (p.granted) setScanning(true);
+        else reg.setMessage(tr('Izinkan kamera untuk memindai.', 'Allow the camera to scan.'));
+      })
+      .finally(() => {
+        permissionPrompt(false);
+      });
+  };
+  const count = sale.cart.lines.length;
+  const chip = (key: string | null, label: string) => {
+    const on = category === key;
+    return (
+      <Pressable
+        key={label}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: on }}
+        onPress={() => {
+          setCategory(key);
+        }}
+        style={{
+          height: 48,
+          paddingHorizontal: 16,
+          borderRadius: 999,
+          justifyContent: 'center',
+          borderWidth: 1,
+          borderColor: on ? 'transparent' : c['border.strong'],
+          backgroundColor: on ? c['action.primary'] : c['bg.surface'],
+        }}
+      >
+        <T size={14} weight={600} color={on ? 'text.onPrimary' : 'text.primary'}>
+          {label}
+        </T>
+      </Pressable>
+    );
+  };
+  const stockPill = (tile: Tile) => {
+    if (tile.tone === 'none') return null;
+    const [tint, color]: [Color, Color] =
+      tile.tone === 'out'
+        ? ['status.danger.soft', 'status.danger']
+        : tile.tone === 'low'
+          ? ['status.warning.soft', 'status.warning']
+          : ['bg.subtle', 'text.secondary'];
+    return (
+      <View
+        style={{
+          alignSelf: 'flex-start',
+          paddingVertical: 2,
+          paddingHorizontal: 6,
+          borderRadius: 999,
+          backgroundColor: c[tint],
+        }}
+      >
+        <T size={11} weight={600} color={color}>
+          {tile.tone === 'out' ? tr('Habis di Toko', 'Out in store') : `Toko ${String(tile.stock)}`}
+        </T>
+      </View>
+    );
+  };
+  return (
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ padding: 16, gap: 12 }}
+      >
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <View
+            style={{
+              flex: 1,
+              height: 52,
+              paddingHorizontal: 14,
+              gap: 10,
+              flexDirection: 'row',
+              alignItems: 'center',
+              borderRadius: radius.md,
+              borderWidth: 1.5,
+              borderColor: c['focus.ring'],
+              backgroundColor: c['bg.surface'],
+            }}
+          >
+            <Icon as={ScanBarcode} size={20} color="action.primary" />
+            <TextInput
+              accessibilityLabel={tr('Cari produk', 'Search products')}
+              value={query}
+              onChangeText={setQuery}
+              autoCorrect={false}
+              placeholder={tr('Cari produk atau pindai barcode', 'Search or scan a barcode')}
+              placeholderTextColor={c['text.muted']}
+              onSubmitEditing={() => {
+                // Pemindai USB mengetik barcode lalu Enter: tambahkan langsung bila barcode persis.
+                if (addCode(query)) setQuery('');
+              }}
+              style={{ flex: 1, fontFamily: font[400], fontSize: 16, color: c['text.primary'] }}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr('Pindai dengan kamera', 'Scan with camera')}
+            onPress={camera}
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: radius.md,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: c['action.secondary'],
+            }}
+          >
+            <Icon as={Camera} size={22} color="action.primary" />
+          </Pressable>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {chip(null, tr('Semua', 'All'))}
+            {view.categories.map((name) => chip(name, name))}
+          </View>
+        </ScrollView>
+        <Message text={reg.message} danger />
+        {!items.length && (
+          <T size={14} color="text.secondary" center>
+            {tr(
+              'Katalog belum tersimpan di perangkat. Hubungkan internet untuk mengunduh.',
+              'Catalog not on this device yet. Connect to download it.',
+            )}
+          </T>
+        )}
+        {items.length > 0 && !view.tiles.length && (
+          <T size={14} color="text.secondary" center>
+            {tr('Produk tidak ditemukan.', 'No products found.')}
+          </T>
+        )}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {view.tiles.map((tile) => {
+            const [tint, color] = tintFor(tile.item.category, view.categories);
+            const offer = tile.offers[0];
+            return (
+              <Pressable
+                key={tile.item.variantId}
+                accessibilityRole="button"
+                accessibilityLabel={`${tile.item.name} ${offer ? money(offer.price) : ''}`}
+                onPress={() => {
+                  pick(tile);
+                }}
+                style={({ pressed }) => ({
+                  width: '48.5%',
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: c['border.default'],
+                  backgroundColor: c['bg.surface'],
+                  overflow: 'hidden',
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <View
+                  style={{
+                    height: 56,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: c[tint],
+                  }}
+                >
+                  <Icon as={Package} size={30} color={color} />
+                </View>
+                <View style={{ padding: 10, gap: 4 }}>
+                  <T size={14} weight={600} lines={2}>
+                    {tile.item.variant === 'Default'
+                      ? tile.item.name
+                      : `${tile.item.name} · ${tile.item.variant}`}
+                  </T>
+                  <T size={15} weight={700} color="action.primary">
+                    {offer ? money(offer.price) : '—'}
+                  </T>
+                  {stockPill(tile)}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          padding: 12,
+          borderTopWidth: 1,
+          borderTopColor: c['border.default'],
+          backgroundColor: c['bg.surface'],
+        }}
+      >
+        {count === 0 && reg.parked.length > 0 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setParkedOpen(true);
+            }}
+            style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+          >
+            <Icon as={PauseCircle} size={20} color="action.primary" />
+            <T size={14} weight={700} color="action.primary">
+              {reg.parked.length} {tr('keranjang diparkir', 'parked carts')}
+            </T>
+          </Pressable>
+        ) : (
+          <View style={{ flex: 1 }}>
+            <T size={12} weight={600} color="text.secondary">
+              {count} item
+            </T>
+            <T size={20} weight={800}>
+              {money(sale.totals?.total ?? 0)}
+            </T>
+          </View>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          disabled={count === 0}
+          onPress={() => {
+            onBrowse();
+            setCartOpen(true);
+          }}
+          style={{
+            height: 52,
+            paddingHorizontal: 18,
+            gap: 8,
+            flexDirection: 'row',
+            alignItems: 'center',
+            borderRadius: radius.md,
+            backgroundColor: c['action.primary'],
+            opacity: count === 0 ? 0.45 : 1,
+          }}
+        >
+          <T size={15} weight={700} color="text.onPrimary">
+            {tr('Lihat & bayar', 'Review & pay')}
+          </T>
+          <Icon as={ChevronUp} size={18} color="text.onPrimary" />
+        </Pressable>
+      </View>
+      <CartSheet
+        open={cartOpen}
+        reg={reg}
+        sale={sale}
+        onClose={() => {
+          setCartOpen(false);
+        }}
+        onPay={() => {
+          setCartOpen(false);
+          onPay();
+        }}
+      />
+      <Sheet
+        open={!!units}
+        onClose={() => {
+          setUnits(null);
+        }}
+        title={units?.item.name ?? ''}
+      >
+        <OptionList
+          options={(units?.offers ?? []).map((o) => ({
+            id: o.unitId,
+            label: `${o.unit} · ${money(o.price)}`,
+          }))}
+          value=""
+          onSelect={(id) => {
+            const offer = units?.offers.find((o) => o.unitId === id);
+            if (offer) sale.add(offer);
+            setUnits(null);
+          }}
+        />
+      </Sheet>
+      <Sheet
+        open={parkedOpen}
+        onClose={() => {
+          setParkedOpen(false);
+        }}
+        title={tr('Keranjang diparkir', 'Parked carts')}
+      >
+        <OptionList
+          options={reg.parked.map((p) => ({
+            id: String(p.queue),
+            label: `#${String(p.queue)} · ${p.name}`,
+          }))}
+          value=""
+          onSelect={(id) => {
+            sale.resume(Number(id));
+            setParkedOpen(false);
+          }}
+        />
+      </Sheet>
+      <Sheet
+        open={scanning}
+        onClose={() => {
+          setScanning(false);
+        }}
+        title={tr('Pindai barcode', 'Scan barcode')}
+      >
+        {scanning && (
+          <CameraView
+            style={{ height: 320, borderRadius: radius.md }}
+            onBarcodeScanned={({ data }) => {
+              scanned(data);
+            }}
+            barcodeScannerSettings={{
+              barcodeTypes: ['code128', 'code39', 'ean13', 'ean8', 'upc_a', 'upc_e', 'itf14', 'qr'],
+            }}
+          />
+        )}
+      </Sheet>
+    </View>
+  );
+}
