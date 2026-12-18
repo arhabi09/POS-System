@@ -3,11 +3,13 @@ import { AppState, TextInput, Text, View, Pressable, StyleSheet } from 'react-na
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import type { MobileTheme } from '@pos/design-tokens';
 import { offerSchema, type Offer } from '@pos/contracts';
-import { request, Denied } from './terminal';
+import { request, Denied, Unreachable } from './terminal';
 
 type Props = {
   permissionPrompt: (open: boolean) => void;
-  token: string;
+  token?: string | undefined;
+  /** Pencarian katalog lokal saat offline. */
+  local?: ((query: string, quantity: string) => Offer[]) | undefined;
   device: string;
   colors: MobileTheme['colors'];
   tr: (id: string, en: string) => string;
@@ -26,6 +28,7 @@ export function PriceLookup({
   selected,
   onSelect,
   onAdd,
+  local,
 }: Props) {
   const [permission, ask] = useCameraPermissions();
   const [scanning, scan] = useState(false);
@@ -71,6 +74,18 @@ export function PriceLookup({
     }
     running.current = true;
     wait(true);
+    const offline = () => {
+      const result = local?.(value, quantity.replace(',', '.')) ?? [];
+      if (!result.length)
+        note(tr('Produk tidak ditemukan di katalog lokal.', 'Not found in the local catalog.'));
+      show(result);
+    };
+    if (!token) {
+      offline();
+      running.current = false;
+      wait(false);
+      return;
+    }
     void request(
       'identity/cashier/catalog',
       { query: value, quantity: quantity.replace(',', '.') },
@@ -83,7 +98,8 @@ export function PriceLookup({
         show(result);
       })
       .catch((err: unknown) => {
-        if (err instanceof Denied && [401, 403].includes(err.status)) onDenied();
+        if (err instanceof Unreachable && local) offline();
+        else if (err instanceof Denied && [401, 403].includes(err.status)) onDenied();
         else note(tr('Periksa jumlah dan koneksi.', 'Check quantity and connection.'));
       })
       .finally(() => {

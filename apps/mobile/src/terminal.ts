@@ -36,6 +36,8 @@ export type Cashier = {
   name: string;
   accessToken?: string;
   validUntil?: number;
+  /** ID keanggotaan dari paket PIN offline. */
+  mid?: string;
   permissions: string[];
 };
 const development = typeof __DEV__ !== 'undefined' && __DEV__;
