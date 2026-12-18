@@ -17,13 +17,19 @@ import type { Register } from '../sales/register';
 /** Frame "Riwayat transaksi shift — Ponsel": cari, saring status dan bagikan ulang struk. */
 export function History({ reg, onBack }: { reg: Register; onBack: () => void }) {
   const { tr, locale } = useUi();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [rows, setRows] = useState<HistoryRow[]>([]);
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string>();
   const { db, shift, receipts } = reg;
   useEffect(() => {
-    if (db && shift) void shiftHistory(db, shift.id).then(setRows);
+    if (db && shift)
+      shiftHistory(db, shift.id)
+        .then(setRows)
+        .catch(() => {
+          setLoadFailed(true);
+        });
     // receipts berubah setiap ada penjualan baru atau sinkron; muat ulang daftarnya.
   }, [db, shift, receipts, reg.counts]);
   const shown = filterHistory(rows, filter, query);
@@ -116,7 +122,14 @@ export function History({ reg, onBack }: { reg: Register; onBack: () => void }) 
             {tr('Belum ada transaksi di daftar ini.', 'No transactions in this list.')}
           </T>
         )}
-        <Message text={reg.message} danger />
+        <Message
+          text={
+            loadFailed
+              ? tr('Data lokal tidak bisa dibaca.', 'Local data could not be read.')
+              : reg.message
+          }
+          danger
+        />
       </ScrollView>
       {chosen?.printout && (
         <View style={{ padding: 16, paddingTop: 0 }}>

@@ -256,6 +256,7 @@ export function CashierApp({
             reg={reg}
             outlet={binding.oid}
             permissions={cashier.permissions}
+            permissionPrompt={permissionPrompt}
             onBack={back}
             onDenied={onLock}
           />

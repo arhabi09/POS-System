@@ -12,10 +12,16 @@ import type { Register } from '../sales/register';
 /** Frame "Pusat sinkron — Ponsel": jumlah per status, event bermasalah dan sinkron manual. */
 export function SyncCenter({ reg, onBack }: { reg: Register; onBack: () => void }) {
   const { c, tr, locale } = useUi();
+  const [loadFailed, setLoadFailed] = useState(false);
   const [summary, setSummary] = useState<OutboxSummary>();
   const { db } = reg;
   useEffect(() => {
-    if (db) void outboxSummary(db).then(setSummary);
+    if (db)
+      outboxSummary(db)
+        .then(setSummary)
+        .catch(() => {
+          setLoadFailed(true);
+        });
   }, [db, reg.counts, reg.busy]);
   const last = reg.lastSync
     ? new Date(reg.lastSync)
@@ -82,7 +88,14 @@ export function SyncCenter({ reg, onBack }: { reg: Register; onBack: () => void 
         v={tr('Segera hadir', 'Coming soon')}
       />
       <View style={{ flex: 1 }} />
-      <Message text={reg.message} danger />
+      <Message
+        text={
+          loadFailed
+            ? tr('Data lokal tidak bisa dibaca.', 'Local data could not be read.')
+            : reg.message
+        }
+        danger
+      />
       <Button
         label={tr('Sinkronkan sekarang', 'Sync now')}
         icon={RefreshCw}

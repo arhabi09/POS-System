@@ -36,3 +36,12 @@ it('menyusun baris refund dan perkiraan nominal proporsional', () => {
   expect(refundEstimate(found, lines)).toBe(4000);
   expect(refundLines(found, {})).toEqual([]);
 });
+
+it('menjaga jumlah pecahan tetap valid untuk API', async () => {
+  const { qtyText, refundable } = await import('./refund');
+  expect(refundable({ quantity: '1.1', refunded: '0.3' })).toBe(0.8);
+  expect(qtyText(0.8000000000000002)).toBe('0.8');
+  expect(qtyText(2)).toBe('2');
+  expect(qtyText(1e-7)).toBe('0');
+  expect(refundable({ quantity: '1', refunded: '2' })).toBe(0);
+});

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { uuid } from 'expo';
 import { inventorySchema, type Inventory, type StockItem } from '@pos/contracts';
-import { CircleX, PackageCheck, Send, TriangleAlert, Truck } from 'lucide-react-native';
+import { CircleX, PackageCheck, RefreshCw, Send, TriangleAlert, Truck } from 'lucide-react-native';
 import { Badge, Button, Card, Field, KV, List, Message, Note, Row, SearchBox, T } from '../ui/kit';
 import { PageHead } from '../ui/bars';
 import { Sheet } from '../ui/overlays';
+import { ScanButton } from '../ui/Scanner';
 import { useUi } from '../ui/theme';
+import { money } from '../ui/format';
 import { Denied, request } from '../terminal';
 import {
   amount,
@@ -16,27 +18,33 @@ import {
   storeTransfers,
   type CashierAction,
 } from '../stock';
-import { catalogView, LOW_STOCK } from '../sales/catalog';
+import { catalogView, findBarcode, LOW_STOCK } from '../sales/catalog';
 import { jakartaDate, type Register } from '../sales/register';
 
-/** Frame "Stok — Cek & minta — Ponsel": daftar stok Toko dari katalog lokal, detail per barang. */
+/**
+ * Frame "Stok — Cek & minta — Ponsel": daftar stok Toko dan harga dari katalog lokal,
+ * detail per barang (Toko, Gudang, kiriman, permintaan) di sheet saat online.
+ */
 export function Stock({
   reg,
   outlet,
   permissions,
+  permissionPrompt,
   onBack,
   onDenied,
 }: {
   reg: Register;
   outlet: string;
   permissions: string[];
+  permissionPrompt: (open: boolean) => void;
   onBack: () => void;
   onDenied: () => void;
 }) {
   const { tr, locale } = useUi();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<string>();
-  const view = catalogView(reg.catalog?.items ?? [], reg.catalog?.stock ?? [], {
+  const items = reg.catalog?.items ?? [];
+  const view = catalogView(items, reg.catalog?.stock ?? [], {
     category: null,
     query,
     outlet,
@@ -54,7 +62,7 @@ export function Stock({
         })
         .replace(':', '.')
     : '—';
-  const chosen = tiles.find((t) => t.item.variantId === open);
+  const chosen = items.find((i) => i.variantId === open);
   return (
     <ScrollView
       contentContainerStyle={{ padding: 16, gap: 12 }}
@@ -65,11 +73,26 @@ export function Stock({
         sub={`${tr('Toko', 'Store')} · ${tr('data', 'data')} ${at}`}
         onBack={onBack}
       />
-      <SearchBox
-        value={query}
-        onChange={setQuery}
-        placeholder={tr('Cari atau pindai', 'Search or scan')}
-      />
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder={tr('Cari atau pindai', 'Search or scan')}
+          />
+        </View>
+        <ScanButton
+          size={48}
+          permissionPrompt={permissionPrompt}
+          onDenied={reg.setMessage}
+          onCode={(code) => {
+            const hit = findBarcode(items, code);
+            if (!hit) reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
+            else if (reg.token) setOpen(hit.item.variantId);
+            else setQuery(code);
+          }}
+        />
+      </View>
       {!reg.token && (
         <Message
           text={tr(
@@ -78,57 +101,71 @@ export function Stock({
           )}
         />
       )}
-      <List>
-        {tiles.map((t, i) => (
-          <Row
-            key={t.item.variantId}
-            first={i === 0}
-            title={
-              t.item.variant === 'Default' ? t.item.name : `${t.item.name} · ${t.item.variant}`
-            }
-            sub={
-              t.stock === undefined
-                ? tr('Stok tidak dilacak', 'Not tracked')
-                : `Toko ${String(t.stock)}`
-            }
-            onPress={
-              reg.token && t.stock !== undefined
-                ? () => {
-                    setOpen(t.item.variantId);
-                  }
-                : undefined
-            }
-          >
-            {t.tone === 'out' && (
-              <Badge
-                label={tr('Habis', 'Out')}
-                icon={CircleX}
-                tint="status.danger.soft"
-                color="status.danger"
-              />
-            )}
-            {t.tone === 'low' && (
-              <Badge
-                label={`${tr('Menipis', 'Low')} ≤ ${String(LOW_STOCK)}`}
-                icon={TriangleAlert}
-                tint="status.warning.soft"
-                color="status.warning"
-              />
-            )}
-          </Row>
-        ))}
-      </List>
+      <Message text={reg.message} danger />
+      {!tiles.length && (
+        <T size={14} color="text.secondary" center>
+          {items.length
+            ? tr('Produk tidak ditemukan.', 'No products found.')
+            : tr(
+                'Katalog belum tersimpan di perangkat. Hubungkan internet untuk mengunduh.',
+                'Catalog not on this device yet. Connect to download it.',
+              )}
+        </T>
+      )}
+      {tiles.length > 0 && (
+        <List>
+          {tiles.map((t, i) => (
+            <Row
+              key={t.item.variantId}
+              first={i === 0}
+              title={
+                t.item.variant === 'Default' ? t.item.name : `${t.item.name} · ${t.item.variant}`
+              }
+              sub={
+                t.stock === undefined
+                  ? tr('Stok tidak dilacak', 'Not tracked')
+                  : `Toko ${String(t.stock)}`
+              }
+              value={t.offers[0] ? money(t.offers[0].price) : undefined}
+              onPress={
+                reg.token
+                  ? () => {
+                      setOpen(t.item.variantId);
+                    }
+                  : undefined
+              }
+            >
+              {t.tone === 'out' && (
+                <Badge
+                  label={tr('Habis', 'Out')}
+                  icon={CircleX}
+                  tint="status.danger.soft"
+                  color="status.danger"
+                />
+              )}
+              {t.tone === 'low' && (
+                <Badge
+                  label={`${tr('Menipis', 'Low')} ≤ ${String(LOW_STOCK)}`}
+                  icon={TriangleAlert}
+                  tint="status.warning.soft"
+                  color="status.warning"
+                />
+              )}
+            </Row>
+          ))}
+        </List>
+      )}
       <Sheet
         open={!!chosen && !!reg.token}
         onClose={() => {
           setOpen(undefined);
         }}
-        title={chosen?.item.name}
+        title={chosen?.name}
       >
         {chosen && reg.token && (
           <StockDetail
-            key={chosen.item.variantId}
-            variant={chosen.item.variantId}
+            key={chosen.variantId}
+            variant={chosen.variantId}
             token={reg.token}
             device={reg.did}
             permissions={permissions}
@@ -141,8 +178,8 @@ export function Stock({
 }
 
 /**
- * Detail stok satu barang: saldo Toko dan Gudang, kiriman yang diterima sebagian
- * (frame "Stok — Terima transfer") dan permintaan dari Gudang.
+ * Detail stok satu barang: saldo Toko dan Gudang, kiriman dari Gudang yang bisa diterima
+ * (frame "Stok — Terima transfer") dan permintaan baru.
  */
 function StockDetail({
   variant,
@@ -161,6 +198,7 @@ function StockDetail({
   const [data, setData] = useState<Inventory>();
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState('');
+  const [saved, setSaved] = useState(false);
   const [quantity, setQuantity] = useState('');
   const [reason, setReason] = useState('');
   const [received, setReceived] = useState<Record<string, string>>({});
@@ -176,6 +214,7 @@ function StockDetail({
       setData(inventorySchema.parse(result));
     });
   const fail = (err: unknown) => {
+    setSaved(false);
     if (err instanceof Denied && err.status === 401) onDenied();
     else if (err instanceof Denied && err.status === 403)
       setMessage(tr('Anda tidak punya izin untuk aksi ini.', 'You are not allowed to do this.'));
@@ -183,12 +222,14 @@ function StockDetail({
     else setMessage(tr('Periksa koneksi lalu coba lagi.', 'Check the connection and retry.'));
   };
   const send = (action?: CashierAction, done?: () => void) => {
+    // Tombol nonaktif selama busy, sehingga satu aksi tidak terkirim dua kali.
     if (busy) return;
     setBusy(true);
     setMessage('');
     call(action)
       .then(() => {
         done?.();
+        setSaved(!!action);
         if (action) setMessage(tr('Tersimpan.', 'Saved.'));
       })
       .catch(fail)
@@ -207,15 +248,38 @@ function StockDetail({
   }, []);
   const item: StockItem | undefined = data?.items.find((i) => i.variant === variant);
   const transfers = data ? storeTransfers(data, variant) : [];
+  const refresh = (
+    <Button
+      label={tr('Muat ulang stok', 'Refresh stock')}
+      icon={RefreshCw}
+      tone="ghost"
+      height={44}
+      size={14}
+      busy={busy}
+      onPress={() => {
+        send();
+      }}
+    />
+  );
   if (!data)
-    return <Message text={busy ? tr('Memuat stok…', 'Loading stock…') : message} danger={!busy} />;
+    return (
+      <>
+        <Message text={busy ? tr('Memuat stok…', 'Loading stock…') : message} danger={!busy} />
+        {!busy && refresh}
+      </>
+    );
   if (!item)
     return <Message text={tr('Produk ini tidak dilacak stoknya.', 'Stock is not tracked.')} />;
+  const low = (b: StockItem['store']) =>
+    b.low ? ` · ${tr('di bawah minimum', 'below minimum')}` : '';
   return (
     <View style={{ gap: 12 }}>
       <Card>
-        <KV k={`${tr('Toko', 'Store')} · ${item.unit}`} v={item.store.available} />
-        <KV k={tr('Gudang', 'Warehouse')} v={item.warehouse.available} />
+        <KV
+          k={`${tr('Toko', 'Store')} · ${item.unit}${low(item.store)}`}
+          v={item.store.available}
+        />
+        <KV k={`${tr('Gudang', 'Warehouse')}${low(item.warehouse)}`} v={item.warehouse.available} />
         {item.transit !== '0' && <KV k={tr('Dalam perjalanan', 'In transit')} v={item.transit} />}
         <KV
           k={tr('Rak · bin Toko', 'Store shelf · bin')}
@@ -228,7 +292,7 @@ function StockDetail({
             icon={Truck}
             tint={t.status === 'sent' ? 'status.info.soft' : 'status.pending.soft'}
             color={t.status === 'sent' ? 'status.info' : 'status.pending'}
-            text={`${t.status === 'sent' ? tr('Dikirim', 'Sent') : tr('Menunggu Gudang', 'Waiting for warehouse')} · ${t.remaining}/${t.quantity} · ${t.actor}`}
+            text={`${t.status === 'sent' ? tr('Dikirim', 'Sent') : tr('Menunggu Gudang', 'Waiting for warehouse')} · ${t.remaining}/${t.quantity} · ${t.actor}${t.reason ? ` · ${t.reason}` : ''}`}
           />
           {t.status === 'sent' && canReceive && (
             <>
@@ -313,7 +377,8 @@ function StockDetail({
           />
         </>
       )}
-      <Message text={message} danger={message !== tr('Tersimpan.', 'Saved.')} />
+      <Message text={message} danger={!saved} />
+      {refresh}
     </View>
   );
 }

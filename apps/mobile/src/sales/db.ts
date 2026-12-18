@@ -282,6 +282,16 @@ export async function shiftHistory(db: SalesDb, shift: string): Promise<HistoryR
   return rows.map(({ status, ...r }) => ({ ...r, state: syncState(status) }));
 }
 
+/** Payload event dari body outbox; body rusak tidak boleh menggagalkan Pusat sinkron. */
+function payloadOf(body: string): { receipt?: unknown } {
+  try {
+    const parsed = JSON.parse(body) as { payload?: { receipt?: unknown } } | null;
+    return parsed?.payload ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /** Jumlah event per status dan daftar event bermasalah untuk Pusat sinkron. */
 export async function outboxSummary(db: SalesDb): Promise<OutboxSummary> {
   const counts = { pending: 0, retry: 0, conflict: 0, rejected: 0 };
@@ -303,7 +313,7 @@ export async function outboxSummary(db: SalesDb): Promise<OutboxSummary> {
       type: p.type,
       status: p.status,
       message: p.message ?? '',
-      label: eventLabel(p.type, (JSON.parse(p.body) as { payload: { receipt?: unknown } }).payload),
+      label: eventLabel(p.type, payloadOf(p.body)),
     })),
   };
 }

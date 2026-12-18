@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
 import { receiptLookup, refundResult, type ReceiptLookup } from '@pos/contracts';
 import {
@@ -13,11 +13,11 @@ import {
 } from 'lucide-react-native';
 import { Button, Field, Icon, KV, List, Message, SearchBox, T, Thumb } from '../ui/kit';
 import { PageHead } from '../ui/bars';
-import { useUi } from '../ui/theme';
+import { font, useUi } from '../ui/theme';
 import { money } from '../ui/format';
 import { Denied, request } from '../terminal';
 import type { Register } from '../sales/register';
-import { refundEstimate, refundLines, type Picks } from './refund';
+import { qtyText, refundEstimate, refundable, refundLines, round6, type Picks } from './refund';
 
 /** Frame "Refund & tukar — Ponsel" dan "Refund — Offline — Ponsel". Refund wajib online. */
 export function RefundScreen({
@@ -39,6 +39,10 @@ export function RefundScreen({
   const [busy, setBusy] = useState(false);
   const token = reg.token;
   const fail = (err: unknown) => {
+    if (err instanceof Denied && err.status === 401) {
+      onRelogin();
+      return;
+    }
     setMessage(
       err instanceof Denied
         ? err.message
@@ -123,6 +127,7 @@ export function RefundScreen({
             const result = refundResult.parse(r);
             setDone(`${tr('Kembalikan tunai', 'Return cash')} ${money(result.amount)}`);
             setFound(undefined);
+            setPicks({});
             setReason('');
             setNumber('');
           })
@@ -193,7 +198,7 @@ export function RefundScreen({
         <>
           <List>
             {found.items.map((i, n) => {
-              const left = Math.max(0, Number(i.quantity) - Number(i.refunded));
+              const left = refundable(i);
               const pick = picks[i.id];
               const q = pick?.quantity ?? 0;
               const on = q > 0;
@@ -243,7 +248,7 @@ export function RefundScreen({
                       <T size={12} weight={500} color="text.secondary">
                         {left === 0
                           ? tr('Sudah direfund semua', 'Fully refunded')
-                          : `${tr('Kembalikan', 'Return')} ${String(q)} ${tr('dari', 'of')} ${String(left)}`}
+                          : `${tr('Kembalikan', 'Return')} ${qtyText(q)} ${tr('dari', 'of')} ${qtyText(left)}`}
                       </T>
                     </View>
                     <T size={14} weight={700}>
@@ -288,7 +293,7 @@ export function RefundScreen({
                           accessibilityRole="button"
                           accessibilityLabel={tr('Kurangi', 'Decrease')}
                           onPress={() => {
-                            set(i.id, { quantity: Math.max(0, q - 1) });
+                            set(i.id, { quantity: Math.max(0, round6(q - 1)) });
                           }}
                           style={{
                             width: 44,
@@ -299,14 +304,34 @@ export function RefundScreen({
                         >
                           <Icon as={Minus} color="action.primary" />
                         </Pressable>
-                        <T size={15} weight={700} style={{ minWidth: 28, textAlign: 'center' }}>
-                          {String(q)}
-                        </T>
+                        <TextInput
+                          accessibilityLabel={`${tr('Jumlah refund', 'Refund quantity')} ${i.name}`}
+                          keyboardType="decimal-pad"
+                          defaultValue={qtyText(q)}
+                          key={qtyText(q)}
+                          onEndEditing={(e) => {
+                            const v = Number(e.nativeEvent.text.replace(',', '.'));
+                            set(i.id, {
+                              quantity: Number.isFinite(v)
+                                ? Math.min(left, Math.max(0, round6(v)))
+                                : q,
+                            });
+                          }}
+                          style={{
+                            minWidth: 44,
+                            height: 44,
+                            padding: 0,
+                            textAlign: 'center',
+                            fontFamily: font[700],
+                            fontSize: 15,
+                            color: c['text.primary'],
+                          }}
+                        />
                         <Pressable
                           accessibilityRole="button"
                           accessibilityLabel={tr('Tambah', 'Increase')}
                           onPress={() => {
-                            set(i.id, { quantity: Math.min(left, q + 1) });
+                            set(i.id, { quantity: Math.min(left, round6(q + 1)) });
                           }}
                           style={{
                             width: 44,
