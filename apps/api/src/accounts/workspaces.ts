@@ -97,7 +97,7 @@ export async function team(actor: Actor) {
   staff(actor);
   const members = await actor.db.query<
     unknown[]
-  >(`SELECT m.id,m.display_name,(SELECT email FROM identity.profile(m.user_id)) email,m.status,m.is_owner,g.roles,g.allowed,g.denied,
+  >(`SELECT m.id,m.display_name,(SELECT email FROM identity.profile(m.user_id)) email,m.user_id IS NULL local,m.status,m.is_owner,g.roles,g.allowed,g.denied,
  ARRAY(SELECT outlet_id FROM core.member_outlet_access a WHERE a.membership_id=m.id) outlets
  FROM core.tenant_memberships m JOIN "authorization".grants g ON m.id=g.membership_id ORDER BY m.joined_at`);
   return { members: teamSchema.parse(members), permissionCodes: assignableCodes };

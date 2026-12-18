@@ -86,6 +86,8 @@ try {
   const { data: renamed } = await call(`outlets/${extra}`, { name: 'Cabang Dua' }, other);
   assert.equal(renamed.active.outletNames[renamed.active.outlets.indexOf(extra)], 'Cabang Dua');
   assert.ok(renamed.active.outlets.includes(main));
+  await call('workspace/profile', { name: ' ' }, renamed, 400);
+  await call('workspace/profile', { name: 'A', extra: 1 }, renamed, 400);
   const { data: profiled } = await call('workspace/profile', { name: 'Toko Baru' }, renamed);
   assert.equal(profiled.active.name, 'Toko Baru');
   assert.ok(profiled.workspaces.some((w) => w.name === 'Toko Baru'));
@@ -110,6 +112,9 @@ try {
   await call('team/accept', { code }, joined, 403);
   assert.ok(!joined.active.permissions.includes('products.view_cost'));
   await call('team', undefined, joined, 403);
+  // Staf bukan pemilik tidak dapat mengubah nama usaha atau outlet.
+  await call('workspace/profile', { name: 'Diambil alih' }, joined, 403);
+  await call(`outlets/${joined.active.outlets[0]}`, { name: 'Diambil alih' }, joined, 403);
   await catalogTests(call, active, joined, app, other.active.id);
   const inventoryVariant = await inventoryTests(call, active, joined, app, other.active.outlets[0]);
   const change = {
@@ -152,6 +157,7 @@ try {
   const emailOf = (id) => roster.members.find((m) => m.id === id)?.email;
   assert.equal(emailOf(joined.active.mid), staff.profile.email);
   assert.equal(emailOf(local.mid), null);
+  assert.equal(roster.members.find((m) => m.id === local.mid).local, true);
   const endpoint = 'identity/devices/' + did;
   const deviceHeader = { 'x-device-id': did };
   async function proof() {

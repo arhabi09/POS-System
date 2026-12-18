@@ -161,7 +161,7 @@ export function Team() {
                     </button>
                   )}
                   <span className="text-xs text-[var(--pos-text-muted)]">
-                    {m.email ?? tr('Kasir lokal', 'Local cashier')}
+                    {m.local ? tr('Kasir lokal', 'Local cashier') : (m.email ?? '—')}
                   </span>
                 </span>
               </span>

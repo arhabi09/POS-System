@@ -156,9 +156,13 @@ class AccountsController {
   }
   @Post('outlets/:id')
   renameOutlet(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
-    const oid = parse(z.uuid(), id);
     return this.sessions.authenticated(req, async (actor) =>
-      this.sessions.issue(actor.db, actor.uid, actor.sid, await renameOutlet(actor, oid, body)),
+      this.sessions.issue(
+        actor.db,
+        actor.uid,
+        actor.sid,
+        await renameOutlet(actor, parse(z.uuid(), id), body),
+      ),
     );
   }
   @Get('identity/sessions')
