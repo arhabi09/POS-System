@@ -75,4 +75,26 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      - name: Startup from a clean checkout
+        timeout-minutes: 8
+        env:
+          COMPOSE_PROJECT_NAME: pos-ci
+        run: |
+          pnpm infra:up
+          pnpm db:migrate
+          pnpm db:seed
+          setsid pnpm dev > "$RUNNER_TEMP/pos-dev.log" 2>&1 &
+          dev_pid=$!
+          trap 'kill -TERM -- "-$dev_pid" 2>/dev/null || true' EXIT
+          node --env-file=apps/worker/.env apps/worker/test/startup.mjs || {
+            tail -80 "$RUNNER_TEMP/pos-dev.log"
+            exit 1
+          }
+
+      - name: Remove CI services
+        if: always()
+        env:
+          COMPOSE_PROJECT_NAME: pos-ci
+        run: pnpm infra:down
+
       - run: pnpm turbo run test:integration
