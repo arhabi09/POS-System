@@ -144,7 +144,13 @@ export class SalesController {
     const input = parse(pushRequest, body);
     if (input.deviceId !== v.did) throw new ForbiddenException();
     const results: { eventId: string; status: PushStatus; message?: string }[] = [];
+    let halted = false;
     for (const e of [...input.events].sort((a, b) => a.deviceSeq - b.deviceSeq)) {
+      // Urutan perangkat dijaga: setelah satu event ditunda, sisanya ikut ditunda.
+      if (halted) {
+        results.push({ eventId: e.eventId, status: 'retry' });
+        continue;
+      }
       const hash = createHash('sha256').update(canonicalJson(e.payload)).digest('hex');
       if (hash !== e.payloadHash) {
         results.push({
@@ -157,6 +163,10 @@ export class SalesController {
       try {
         const status = await this.sessions.transaction(async (db): Promise<PushStatus> => {
           const ctx = await scope(db, v);
+          // Push bersamaan untuk event yang sama menunggu, lalu melihat kunci idempotensi.
+          await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))', [
+            v.tid + e.eventId,
+          ]);
           const [seen] = await db.query<{ payload_hash: string }[]>(
             'SELECT payload_hash FROM sync.idempotency_keys WHERE event_id=$1',
             [e.eventId],
@@ -180,6 +190,7 @@ export class SalesController {
           return 'accepted';
         });
         results.push({ eventId: e.eventId, status });
+        if (status === 'retry') halted = true;
       } catch (err) {
         if (err instanceof AppError) {
           results.push({
@@ -197,6 +208,7 @@ export class SalesController {
           });
         } else {
           results.push({ eventId: e.eventId, status: 'retry' });
+          halted = true;
         }
       }
     }

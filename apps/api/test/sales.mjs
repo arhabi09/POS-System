@@ -188,5 +188,87 @@ export async function salesTests(call, session, header, owner, app) {
   const row = day.shifts.find((s) => s.id === shift);
   assert.equal(row.expected, expected);
   assert.equal(day.orders.filter((o) => o.receipt === receipt).length, 1);
+  // Temuan review: stok kurang, tarif dari perangkat, push bersamaan dan penutupan setelah retry.
+  const shift2 = randomUUID();
+  const open2 = event('shift.opened', {
+    shift: shift2,
+    openedAt: new Date().toISOString(),
+    openingCash: '0',
+  });
+  assert.deepEqual(await push([open2]), ['accepted']);
+  let n = 1;
+  const saleOf = (quantity, price, rates = {}) => {
+    const line = {
+      id: randomUUID(),
+      variant: pcs.variantId,
+      unit: pcs.unitId,
+      factor: '1',
+      quantity,
+      price,
+      discount: { kind: 'amount', value: '0' },
+    };
+    const input = {
+      lines: [{ id: line.id, price, quantity, discount: line.discount }],
+      discount: { kind: 'amount', value: '0' },
+      serviceRate: '0',
+      taxRate: '0',
+      taxIncluded: false,
+      ...rates,
+    };
+    const t = calculateCart(input);
+    n += 1;
+    const payload = {
+      id: randomUUID(),
+      shift: shift2,
+      receipt: receipt.replace(/0001$/, String(n).padStart(4, '0')),
+      cashier: state.cashier,
+      lines: [line],
+      discount: input.discount,
+      serviceRate: input.serviceRate,
+      taxRate: input.taxRate,
+      taxIncluded: input.taxIncluded,
+      totals: t,
+      payment: { tendered: t.total, change: '0' },
+    };
+    return event('sales.order.completed', payload, { dependsOn: [open2.eventId] });
+  };
+  const flagsOf = async (id) =>
+    app.get(DATA_SOURCE).transaction(async (tx) => {
+      await selectTenant(tx, owner.active.id);
+      return (await tx.query('SELECT flags FROM sales.orders WHERE id=$1', [id]))[0]?.flags;
+    });
+  // Stok Toko kurang: tetap diposting, saldo minus satu, ditandai stock_short.
+  const left = Number(await storeStock(pcs.variantId));
+  const shortQty = String(left + 1);
+  const shortPrice = (await offer('0000123', shortQty)).price;
+  const short = saleOf(shortQty, shortPrice);
+  assert.deepEqual(await push([short]), ['accepted']);
+  assert.equal(Number(await storeStock(pcs.variantId)), -1);
+  assert.deepEqual(await flagsOf(short.payload.id), ['stock_short']);
+  const unit = (await offer('0000123', '1')).price;
+  const control = saleOf('1', unit);
+  assert.deepEqual(await push([control]), ['accepted']);
+  assert.deepEqual(await flagsOf(control.payload.id), ['stock_short']);
+  // Tarif pajak dari perangkat berbeda dari pengaturan outlet: ditandai untuk ditinjau.
+  const taxed = saleOf('1', unit, { taxRate: '11' });
+  assert.deepEqual(await push([taxed]), ['accepted']);
+  assert.ok((await flagsOf(taxed.payload.id)).includes('price_review'));
+  // Dua push bersamaan untuk event yang sama: satu diterima, satu duplikat.
+  const twice = saleOf('1', unit);
+  const both = await Promise.all([push([twice]), push([twice])]);
+  assert.deepEqual(both.flat().sort(), ['accepted', 'duplicate']);
+  // Event yang ditunda menghentikan batch sehingga tutup shift tidak mendahului penjualan.
+  const waiting = { ...saleOf('1', unit), dependsOn: [randomUUID()] };
+  const close2 = event('shift.closed', {
+    shift: shift2,
+    counted: {},
+    countedTotal: '0',
+    expected: '0',
+  });
+  assert.deepEqual(await push([waiting, close2]), ['retry', 'retry']);
+  assert.equal(
+    (await call('identity/cashier/sales', undefined, session, 200, header)).data.shift.id,
+    shift2,
+  );
   process.stdout.write('Shift, kas, penjualan, idempotensi, stok, jurnal dan tutup shift lulus.\n');
 }

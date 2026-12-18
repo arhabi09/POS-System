@@ -137,12 +137,17 @@ export async function moveCash(
 function percentOf(part: string, whole: string) {
   return Number(whole) > 0 ? (Number(part) / Number(whole)) * 100 : 0;
 }
-async function maxDiscount(db: EntityManager, oid: string) {
-  const [s] = await db.query<{ max: string }[]>(
-    'SELECT max_discount::text max FROM sales.settings WHERE outlet_id=$1',
+async function outletSettings(db: EntityManager, oid: string) {
+  const [s] = await db.query<{ max: string; service: string; tax: string; included: boolean }[]>(
+    'SELECT max_discount::text max,service_rate::text service,tax_rate::text tax,tax_included included FROM sales.settings WHERE outlet_id=$1',
     [oid],
   );
-  return Number(s?.max ?? '0');
+  return {
+    max: Number(s?.max ?? '0'),
+    service: Number(s?.service ?? '0'),
+    tax: Number(s?.tax ?? '0'),
+    included: s?.included ?? false,
+  };
 }
 
 export async function completeSale(
@@ -172,7 +177,15 @@ export async function completeSale(
   if (Number(p.payment.tendered) - Number(totals.total) !== Number(p.payment.change))
     fail('SALES_PAYMENT_MISMATCH', 'Pembayaran tunai atau kembalian tidak sesuai.');
   const flags = new Set<string>();
-  const limit = ctx.permissions.includes('products.update') ? 100 : await maxDiscount(db, ctx.oid);
+  const outlet = await outletSettings(db, ctx.oid);
+  const limit = ctx.permissions.includes('products.update') ? 100 : outlet.max;
+  // Tarif dari perangkat yang berbeda dari pengaturan outlet ditinjau, bukan ditolak.
+  if (
+    Number(p.serviceRate) !== outlet.service ||
+    Number(p.taxRate) !== outlet.tax ||
+    p.taxIncluded !== outlet.included
+  )
+    flags.add('price_review');
   const stockLines: { id: string; variant: string; quantity: string }[] = [];
   const factors: string[] = [];
   p.lines.forEach((l, i) => {

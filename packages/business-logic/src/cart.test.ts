@@ -41,6 +41,22 @@ describe('calculateCart', () => {
     expect(r.total).toBe('29999');
   });
 
+  it('never allocates a negative share of an order discount', () => {
+    const r = calculateCart(
+      base(
+        [
+          line('a', '1000', '1'),
+          line('b', '1000', '1'),
+          line('c', '1000', '1'),
+          line('d', '1000', '1'),
+        ],
+        { discount: { kind: 'amount', value: '2' } },
+      ),
+    );
+    expect(r.lines.every((l) => Number(l.orderDiscount) >= 0)).toBe(true);
+    expect(r.lines.reduce((n, l) => n + Number(l.orderDiscount), 0)).toBe(2);
+  });
+
   it('adds service then tax on top', () => {
     const r = calculateCart(base([line('a', '100000', '1')], { serviceRate: '5', taxRate: '11' }));
     expect(r).toMatchObject({ service: '5000', tax: '11550', total: '116550' });

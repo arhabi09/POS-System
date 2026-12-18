@@ -48,7 +48,7 @@ function discountOf(base: Decimal, d: Discount): Decimal {
   return amount;
 }
 
-/** Bagi `total` sebanding `weights`, dibulatkan ke rupiah, sisa pembulatan ke elemen terakhir. */
+/** Bagi `total` sebanding `weights`, dibulatkan ke bawah per rupiah agar tidak ada bagian negatif; sisa ke elemen terakhir. */
 export function allocate(total: Decimal, weights: Decimal[]): Decimal[] {
   const sum = weights.reduce((a, w) => a.plus(w), new D(0));
   const out: Decimal[] = [];
@@ -59,7 +59,7 @@ export function allocate(total: Decimal, weights: Decimal[]): Decimal[] {
         ? total.minus(used)
         : sum.isZero()
           ? new D(0)
-          : rupiah(total.times(w).div(sum));
+          : total.times(w).div(sum).toDecimalPlaces(0, Decimal.ROUND_DOWN);
     out.push(part);
     used = used.plus(part);
   });
