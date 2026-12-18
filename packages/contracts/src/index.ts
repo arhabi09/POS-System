@@ -8,3 +8,4 @@ export {
   type PageInfo,
 } from './envelope';
 export { healthResponseSchema, type HealthResponse } from './health';
+export * from './account';

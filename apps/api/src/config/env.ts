@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
+  AUTH_SECRET: z.string().min(32).optional(),
+  AUTH_PRIVATE_KEY: z.string().optional(),
+  SMTP_URL: z.string().optional(),
+  SMTP_FROM: z.email().optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   DATABASE_URL: z.string().min(1),

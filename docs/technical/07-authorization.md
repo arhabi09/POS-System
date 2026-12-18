@@ -1,8 +1,14 @@
 # TDD 07 — Otorisasi
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aturan peran, izin individual, prioritas izin dan persetujuan mengacu ke [domain 02](../database/02-auth.md#izin-per-membership). Cakupan outlet dijaga aplikasi sesuai [TDD 04](04-multi-tenancy.md#pembagian-penjagaan). Cache izin dan approval token mengacu ke [TDD 06](06-authentication.md).
+
+## Implementasi dashboard saat ini
+
+Pemilik utama membuat usaha dengan `POST /v1/workspaces`. Pengulangan dengan `requestId` yang sama untuk akun yang sama mengembalikan usaha yang sudah dibuat. Undangan staf berlaku tiga hari, sekali pakai dan terikat email serta outlet. Pengiriman email berlangsung setelah commit. Jika pengiriman gagal, undang kembali.
+
+Katalog awal berada di [modul authorization](../../packages/backend/authorization/src/permissions.ts). Seed menyelaraskan kode izin. Peran bawaan dan pengecualian disimpan sebagai array per keanggotaan. Penolakan mengalahkan izin individual dan peran. Hak khusus pemilik tidak dapat diberikan ke staf. API memeriksa ulang sesi, keanggotaan, status paket, izin dan cakupan outlet melalui PostgreSQL dalam transaksi dengan RLS. Cek hasil melalui `GET /v1/me/permissions`. Cache izin, peran kustom, pengalihan pemilik dan persetujuan transaksi belum tersedia. Kode izin untuk fitur bisnis berikutnya belum menyediakan operasi bisnis tersebut.
 
 ## Kode izin
 
@@ -94,3 +100,4 @@ Tes arsitektur membuat CI gagal jika ada use case tanpa deklarasi izin. Use case
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan kode izin, urutan evaluasi, kebijakan objek, titik penegakan, field sensitif, persetujuan, cache izin dan pemeriksaan offline. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 18 Desember 2026 | Bedakan cakupan dashboard awal dan rancangan lanjutan. |

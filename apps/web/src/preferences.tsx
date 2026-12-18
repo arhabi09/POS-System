@@ -88,7 +88,9 @@ export function Preferences() {
           <span className="logo">
             <Store size={21} />
           </span>
-          <strong>POS UMKM</strong>
+          <a href="/">
+            <strong>POS UMKM</strong>
+          </a>
           <span className="context">{t('dashboard')}</span>
         </div>
       </header>

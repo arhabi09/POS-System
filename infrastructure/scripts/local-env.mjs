@@ -14,12 +14,13 @@ function database(role, password) {
 const urls = {
   DATABASE_URL: database('pos_app', config.POS_APP_PASSWORD),
   MIGRATOR_DATABASE_URL: database('pos_migrator', config.POS_MIGRATOR_PASSWORD),
+  SMTP_URL: `smtp://127.0.0.1:${config.MAILPIT_SMTP_PORT}`,
   REDIS_URL: `redis://localhost:${config.REDIS_PORT}`,
 };
 for (const app of ['api', 'worker']) {
   const file = `apps/${app}/.env`;
   const contents = read(file + '.example').replace(
-    /^(DATABASE_URL|MIGRATOR_DATABASE_URL|REDIS_URL)=.*$/gm,
+    /^(DATABASE_URL|MIGRATOR_DATABASE_URL|REDIS_URL|SMTP_URL)=.*$/gm,
     (_, key) => key + '=' + urls[key],
   );
   try {

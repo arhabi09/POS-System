@@ -1,3 +1,9 @@
+import { AccountsTemplate1797562806000 } from '@pos/backend-accounting';
+import { Trials1797562805000 } from '@pos/backend-subscription';
+import { Locations1797562804000 } from '@pos/backend-inventory';
+import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization';
+import { Workspaces1797562802000 } from '@pos/backend-core';
+import { Accounts1797562801000 } from '@pos/backend-identity';
 import { Foundation1797557400000 } from '@pos/backend-shared-kernel/database';
 import { DataSource } from 'typeorm';
 import { installJobsSchema } from './jobs/install-schema.js';
@@ -28,7 +34,15 @@ export async function migrate(
     url,
     schema: 'shared_kernel',
     synchronize: false,
-    migrations: [Foundation1797557400000],
+    migrations: [
+      Foundation1797557400000,
+      Accounts1797562801000,
+      Workspaces1797562802000,
+      Access1797562803000,
+      Locations1797562804000,
+      Trials1797562805000,
+      AccountsTemplate1797562806000,
+    ],
   });
   await db.initialize();
   try {
@@ -48,8 +62,15 @@ export async function migrate(
     }
     if (action !== 'seed') throw new Error('Perintah database tidak dikenal.');
     if (await db.showMigrations()) throw new Error('Jalankan db:migrate terlebih dahulu.');
-    // Belum ada tabel domain pada fase basecode.
-    process.stdout.write('Belum ada seed sistem untuk tahap ini.\n');
+    await db.query(
+      'INSERT INTO "authorization".permissions(code) SELECT unnest($1::text[]) ON CONFLICT DO NOTHING',
+      [permissionCodes],
+    );
+    const stored = await db.query<{ code: string }[]>(
+      'SELECT code FROM "authorization".permissions',
+    );
+    if (stored.length !== permissionCodes.length)
+      throw new Error('Katalog izin tidak sesuai deklarasi.');
   } finally {
     await db.destroy();
   }
