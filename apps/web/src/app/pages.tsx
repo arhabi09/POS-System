@@ -1,23 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { Construction, Plus, Store, TabletSmartphone } from 'lucide-react';
-import {
-  catalogSchema,
-  inventorySchema,
-  salesDaySchema,
-  type Catalog,
-  type Inventory,
-  type SalesDay,
-} from '@pos/contracts';
+import { useNavigate } from '@tanstack/react-router';
+import { Construction, Plus, Store } from 'lucide-react';
+import { catalogSchema, inventorySchema, type Catalog, type Inventory } from '@pos/contracts';
 import { CatalogScreen } from '../catalog/catalog';
 import { InventoryScreen } from '../inventory/screen';
-import { SalesScreen } from '../sales/screen';
 import { Preferences } from '../preferences';
 import { Alert, Button, Card, Field } from '../ui/kit';
 import { NAV } from './nav';
 import { toSession, useApp } from './session';
 import { Team } from './team';
+import { CheckoutSettings } from '../settings/Checkout';
 import '../account.css';
 
 /** Judul halaman dashboard: 24/700 dengan subjudul. */
@@ -99,38 +92,6 @@ function Legacy<T>({
   return <div className="account legacy">{children(data)}</div>;
 }
 
-const jakarta = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-
-export function SalesPage() {
-  const { session, outlet, api, tr, busy, error, run } = useApp();
-  const navigate = useNavigate();
-  const active = session?.active;
-  if (!active || !outlet) return <NoOutlet />;
-  const date = jakarta();
-  return (
-    <Legacy<SalesDay>
-      key={outlet}
-      load={async () => salesDaySchema.parse(await api(`sales/${outlet}?date=${date}`))}
-    >
-      {(initial) => (
-        <SalesScreen
-          key={active.id}
-          active={{ ...active, outlets: [outlet, ...active.outlets.filter((o) => o !== outlet)] }}
-          initial={initial}
-          date={date}
-          tr={tr}
-          close={() => void navigate({ to: '/' })}
-          busy={busy}
-          error={error}
-          api={api}
-          run={run}
-        />
-      )}
-    </Legacy>
-  );
-}
-
 export function InventoryPage() {
   const { session, outlet, api, tr, busy, error, run } = useApp();
   const navigate = useNavigate();
@@ -202,6 +163,7 @@ export function SettingsPage() {
       />
       <div className="grid gap-5">
         <Outlets />
+        <CheckoutSettings />
         <Sessions />
         <div className="account legacy">
           <Preferences />
@@ -339,28 +301,6 @@ function Sessions() {
         </Button>
       </div>
     </Card>
-  );
-}
-
-/** Perangkat & Sinkronisasi dirombak di tahap Penjualan & Perangkat; sementara arahkan ke status perangkat. */
-export function DevicesPage() {
-  const { tr } = useApp();
-  return (
-    <>
-      <PageTitle title={tr('Perangkat & Sinkronisasi', 'Devices & Sync')} />
-      <Card className="grid justify-items-start gap-3 p-6">
-        <TabletSmartphone size={24} className="text-[var(--pos-action-primary)]" />
-        <p className="text-sm text-[var(--pos-text-secondary)]">
-          {tr(
-            'Status perangkat, antrean tinjau dan konflik sementara ada di halaman Penjualan.',
-            'Device status, the review queue and conflicts are on the Sales page for now.',
-          )}
-        </p>
-        <Link to="/penjualan">
-          <Button tone="secondary">{tr('Buka Penjualan', 'Open Sales')}</Button>
-        </Link>
-      </Card>
-    </>
   );
 }
 

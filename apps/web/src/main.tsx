@@ -13,16 +13,10 @@ import { ThemeStyles } from '@pos/ui-web';
 import { AppProvider, useApp } from './app/session';
 import { Shell } from './app/Shell';
 import { NAV } from './app/nav';
-import {
-  CatalogPage,
-  ComingSoon,
-  DevicesPage,
-  InventoryPage,
-  SalesPage,
-  SettingsPage,
-  TeamPage,
-} from './app/pages';
+import { CatalogPage, ComingSoon, InventoryPage, SettingsPage, TeamPage } from './app/pages';
 import { Home } from './app/home';
+import { SalesPage } from './sales/Sales';
+import { DevicesPage } from './devices/Devices';
 import { ChooseBusiness, Invite, Register, RETURN_TO, SignIn, Verify } from './auth/pages';
 import { Wizard } from './onboarding/Wizard';
 
