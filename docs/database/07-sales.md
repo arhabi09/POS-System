@@ -20,7 +20,7 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - **Ubah harga** per baris membawa `override.approval`; harga yang sama dengan persetujuan tidak ditandai `price_review`.
 - **Parkir** keranjang di perangkat dengan nomor antrean dan nama, bertahan setelah aplikasi dimulai ulang, tidak menahan stok.
 - **Serah terima** lewat event `shift.handover`; selisih kas di atas `tolerance` outlet memerlukan persetujuan minimal sebesar selisih. Shift berlanjut dengan kasir pengganti (`sales.shifts.cashier`). **Tutup paksa** dari dashboard oleh pemilik atau pemegang `sales.void.approve` dengan alasan; laporan shift dicetak dari browser.
-- **Penjualan offline** dicatat atas nama kasir di payload walau dikirim sesi kasir lain, setelah kasir itu terbukti aktif di outlet dengan `sales.create`.
+- **Penjualan offline** dicatat atas nama kasir di payload walau dikirim sesi kasir lain, bila kasir itu aktif di outlet dengan `sales.create`. Kasir yang sudah dinonaktifkan saat event tiba tetap dicatat dengan tanda `cashier_review` karena uang sudah diterima; ID yang bukan anggota usaha ditolak.
 - **Struk** teks dibagikan lewat share sheet Android dan dapat dibagikan ulang dengan nomor sama.
 - Belum tercakup: cetak thermal Bluetooth/USB (menunggu printer uji), item insidental dan promo (modul 3), diskon transaksi di layar kasir, PIN untuk pemilik di perangkat.
 

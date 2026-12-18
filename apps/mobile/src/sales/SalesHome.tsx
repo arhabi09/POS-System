@@ -73,6 +73,7 @@ export function SalesHome({
   permissionPrompt,
 }: Props) {
   const dbRef = useRef<SalesDb | undefined>(undefined);
+  const cartRef = useRef<Cart>(emptyCart);
   const [catalog, setCatalog] = useState<Awaited<ReturnType<typeof loadSnapshot>>>();
   const [online, setOnline] = useState(!!token);
   const [db, setDb] = useState<SalesDb>();
@@ -157,6 +158,18 @@ export function SalesHome({
       setCounts(await outboxCounts(d));
       return;
     }
+    // Push dulu agar snapshot berikutnya sudah memuat penjualan yang baru diterima server.
+    await pushOutbox(outboxStore(d), async (events) =>
+      pushResult.parse(
+        await request(
+          'sync/push',
+          { deviceId: did, schemaVersion: 1, deviceTime: new Date().toISOString(), events },
+          token,
+          did,
+        ),
+      ),
+    );
+    setCounts(await outboxCounts(d));
     try {
       const last = await loadSnapshot(d);
       await saveSnapshot(
@@ -171,17 +184,6 @@ export function SalesHome({
       if (!(err instanceof Unreachable)) throw err;
       setOnline(false);
     }
-    await pushOutbox(outboxStore(d), async (events) =>
-      pushResult.parse(
-        await request(
-          'sync/push',
-          { deviceId: did, schemaVersion: 1, deviceTime: new Date().toISOString(), events },
-          token,
-          did,
-        ),
-      ),
-    );
-    setCounts(await outboxCounts(d));
   }
   function run(work: (d: SalesDb) => Promise<void>) {
     if (!db || busy) return;
@@ -243,11 +245,23 @@ export function SalesHome({
       alive.current = false;
       clearInterval(tick);
       listener.remove();
+      // Sesi terkunci (batas offline atau validasi ulang online): keranjang diparkir otomatis.
+      const d = dbRef.current;
+      const open = cartRef.current;
+      if (d && open.lines.length)
+        void parkedCarts(d)
+          .then((list) =>
+            parkCart(d, 'Otomatis', JSON.stringify(open), nextQueue(list.map((x) => x.queue))),
+          )
+          .catch(() => undefined);
     };
     // Dimuat sekali per sesi kasir; komponen dipasang ulang saat kasir berganti.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
   const settings = server?.settings;
   let totals: CartTotals | undefined;
   let invalid = '';

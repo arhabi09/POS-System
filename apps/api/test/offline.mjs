@@ -42,11 +42,17 @@ export async function offlineTests(call, session, header, owner, app, helpers) {
   );
   const base = saleOf('1', mineral.units[0].price);
   const as = (cashier) => {
+    const ids = base.payload.lines.map(() => randomUUID());
     const payload = {
       ...base.payload,
       id: randomUUID(),
       shift,
       cashier,
+      lines: base.payload.lines.map((l, i) => ({ ...l, id: ids[i] })),
+      totals: {
+        ...base.payload.totals,
+        lines: base.payload.totals.lines.map((t, i) => ({ ...t, id: ids[i] })),
+      },
       receipt: base.payload.receipt.replace(
         /-\d{4}$/,
         '-' + String(Math.floor(Math.random() * 9000) + 1000),
@@ -63,5 +69,28 @@ export async function offlineTests(call, session, header, owner, app, helpers) {
   );
   assert.equal(cashier, k02);
   assert.deepEqual(await push([as(randomUUID())]), ['rejected']);
+  // Kasir dinonaktifkan sebelum penjualan offline-nya terkirim: tetap dicatat dan ditinjau.
+  const access = (status) =>
+    call(
+      'team/access',
+      {
+        id: k02,
+        roles: ['Kasir'],
+        allowed: ['sales.void.approve', 'sales.refund.approve', 'sales.price.approve'],
+        denied: [],
+        outlets: [owner.active.outlets[0]],
+        status,
+      },
+      owner,
+    );
+  await access('suspended');
+  const late = as(k02);
+  assert.deepEqual(await push([late]), ['accepted']);
+  const flags = await db(
+    async (tx) =>
+      (await tx.query('SELECT flags FROM sales.orders WHERE id=$1', [late.payload.id]))[0].flags,
+  );
+  assert.ok(flags.includes('cashier_review'));
+  await access('active');
   process.stdout.write('Snapshot offline dan atribusi kasir lulus.\n');
 }

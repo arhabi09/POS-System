@@ -168,8 +168,16 @@ export async function completeSale(
   const p: SaleCompleted = e.payload;
   const shift = await openShiftOf(db, ctx, p.shift);
   // Penjualan offline dapat dikirim sesi kasir lain; catat atas nama kasir yang menjual.
-  if (p.cashier !== ctx.mid && !(await hooks.permissionsOf(p.cashier)).includes('sales.create'))
-    fail('SALES_CASHIER_INVALID', 'Kasir penjualan tidak berwenang di outlet ini.');
+  const flags = new Set<string>();
+  if (p.cashier !== ctx.mid && !(await hooks.permissionsOf(p.cashier)).includes('sales.create')) {
+    // Uang sudah diterima: kasir yang kini nonaktif tetap dicatat dan ditinjau; ID asing ditolak.
+    const [member] = await db.query<unknown[]>(
+      'SELECT 1 FROM core.tenant_memberships WHERE id=$1',
+      [p.cashier],
+    );
+    if (!member) fail('SALES_CASHIER_INVALID', 'Kasir penjualan tidak dikenal.');
+    flags.add('cashier_review');
+  }
   const date = shift.business_date;
   const totals = calculateCart({
     lines: p.lines.map((l) => ({
@@ -187,7 +195,6 @@ export async function completeSale(
     fail('SALES_TOTAL_MISMATCH', 'Total penjualan tidak sesuai perhitungan server.');
   if (Number(p.payment.tendered) - Number(totals.total) !== Number(p.payment.change))
     fail('SALES_PAYMENT_MISMATCH', 'Pembayaran tunai atau kembalian tidak sesuai.');
-  const flags = new Set<string>();
   const outlet = await outletSettings(db, ctx.oid);
   const limit = ctx.permissions.includes('products.update') ? 100 : outlet.max;
   // Tarif dari perangkat yang berbeda dari pengaturan outlet ditinjau, bukan ditolak.
