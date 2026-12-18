@@ -1,4 +1,4 @@
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PREFERENCE_KEY, readPreferences, type DisplayPreferences } from '@pos/constants';
 import { sessionSchema, type Session } from '@pos/contracts';
 import { csrf, refresh, request, RequestError } from '../account-api';
@@ -97,8 +97,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setNotice('');
     setSession(next);
   }
+  // Ref, bukan state: dua klik cepat dalam satu render tetap terhitung sebagai satu aksi.
+  const inFlight = useRef(false);
   function run(work: () => Promise<void>) {
-    if (busy) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setBusy(true);
     setError('');
     setNotice('');
@@ -112,6 +115,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
       })
       .finally(() => {
+        inFlight.current = false;
         setBusy(false);
       });
   }

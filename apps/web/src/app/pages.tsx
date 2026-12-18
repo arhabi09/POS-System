@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { z } from 'zod';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Construction, TabletSmartphone } from 'lucide-react';
+import { Construction, Plus, Store, TabletSmartphone } from 'lucide-react';
 import {
   catalogSchema,
   inventorySchema,
@@ -13,9 +14,9 @@ import { CatalogScreen } from '../catalog/catalog';
 import { InventoryScreen } from '../inventory/screen';
 import { SalesScreen } from '../sales/screen';
 import { Preferences } from '../preferences';
-import { Alert, Button, Card } from '../ui/kit';
+import { Alert, Button, Card, Field } from '../ui/kit';
 import { NAV } from './nav';
-import { useApp } from './session';
+import { toSession, useApp } from './session';
 import { Team } from './team';
 import '../account.css';
 
@@ -197,12 +198,147 @@ export function SettingsPage() {
     <>
       <PageTitle
         title={tr('Pengaturan', 'Settings')}
-        sub={tr('Tampilan dan bahasa', 'Display and language')}
+        sub={tr('Outlet, keamanan dan tampilan', 'Outlets, security and display')}
       />
-      <div className="account legacy">
-        <Preferences />
+      <div className="grid gap-5">
+        <Outlets />
+        <Sessions />
+        <div className="account legacy">
+          <Preferences />
+        </div>
       </div>
     </>
+  );
+}
+
+/** Daftar outlet dan tambah outlet (pemilik, paket di atas Starter). */
+function Outlets() {
+  const { tr, session, api, run, busy, enter, setNotice } = useApp();
+  const active = session?.active;
+  const [name, setName] = useState('');
+  if (!active) return null;
+  const canAdd = active.is_owner && active.plan !== 'Starter';
+  return (
+    <Card className="grid gap-4 p-5">
+      <h2 className="text-lg font-bold">Outlet</h2>
+      <ul className="grid gap-2">
+        {active.outlets.map((id, i) => (
+          <li
+            key={id}
+            className="flex items-center gap-3 rounded-[var(--pos-radius-md)] bg-[var(--pos-bg-subtle)] px-3 py-2.5 text-sm"
+          >
+            <Store size={16} className="text-[var(--pos-text-secondary)]" />
+            <span className="flex-1 font-semibold">{active.outletNames[i]}</span>
+            <span className="text-xs text-[var(--pos-text-muted)]">WIB</span>
+          </li>
+        ))}
+      </ul>
+      {canAdd ? (
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(async () => {
+              enter(toSession(await api('outlets', { name: name.trim() })));
+              setName('');
+              setNotice(tr('Outlet dibuat.', 'Outlet created.'));
+            });
+          }}
+        >
+          <div className="min-w-60 flex-1">
+            <Field
+              label={tr('Nama outlet baru', 'New outlet name')}
+              height={44}
+              required
+              maxLength={120}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+            />
+          </div>
+          <Button size={44} icon={Plus} busy={busy}>
+            {tr('Tambah outlet', 'Add outlet')}
+          </Button>
+        </form>
+      ) : (
+        <p className="text-[13px] text-[var(--pos-text-muted)]">
+          {active.is_owner
+            ? tr(
+                'Tambah outlet tersedia mulai paket Business.',
+                'More outlets need the Business plan.',
+              )
+            : tr('Hanya pemilik yang dapat menambah outlet.', 'Only owners can add outlets.')}
+        </p>
+      )}
+    </Card>
+  );
+}
+
+const sessionList = z.array(
+  z.object({ id: z.string(), current: z.boolean(), issued_at: z.string() }),
+);
+/** Sesi masuk aktif: cabut per sesi atau keluar dari semua perangkat. */
+function Sessions() {
+  const { tr, api, run, busy, signOut, prefs } = useApp();
+  const [list, setList] = useState<z.infer<typeof sessionList>>();
+  return (
+    <Card className="grid gap-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold">{tr('Sesi aktif', 'Active sessions')}</h2>
+        <Button
+          tone="secondary"
+          busy={busy && !list}
+          onClick={() => {
+            run(async () => {
+              setList(sessionList.parse(await api('identity/sessions')));
+            });
+          }}
+        >
+          {list ? tr('Muat ulang', 'Reload') : tr('Lihat sesi aktif', 'View active sessions')}
+        </Button>
+      </div>
+      {list?.map((item) => (
+        <div key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>
+            {new Date(item.issued_at).toLocaleString(prefs.locale === 'id' ? 'id-ID' : 'en-GB')} ·{' '}
+            <span className="font-mono text-xs text-[var(--pos-text-muted)]">
+              {item.id.slice(0, 8)}
+            </span>
+          </span>
+          {item.current ? (
+            <span className="text-xs font-semibold text-[var(--pos-status-success)]">
+              {tr('Sesi ini', 'This session')}
+            </span>
+          ) : (
+            <Button
+              tone="ghost"
+              size={36}
+              onClick={() => {
+                run(async () => {
+                  await api('identity/revoke', { id: item.id });
+                  setList(list.filter((entry) => entry.id !== item.id));
+                });
+              }}
+            >
+              {tr('Cabut', 'Revoke')}
+            </Button>
+          )}
+        </div>
+      ))}
+      <div>
+        <Button
+          tone="danger"
+          busy={busy}
+          onClick={() => {
+            if (confirm(tr('Keluar dari semua perangkat?', 'Sign out on every device?')))
+              signOut(true);
+          }}
+        >
+          {tr('Keluar dari semua perangkat', 'Sign out everywhere')}
+        </Button>
+      </div>
+    </Card>
   );
 }
 

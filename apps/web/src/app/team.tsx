@@ -21,10 +21,18 @@ export function Team() {
   const { session, api, run, tr, error, notice, setNotice, busy } = useApp();
   const active = session?.active;
   const [team, setTeam] = useState<z.infer<typeof teamResult>>();
+  const [failed, setFailed] = useState('');
   useEffect(() => {
-    run(async () => {
-      setTeam(teamResult.parse(await api('team')));
-    });
+    api('team').then(
+      (d) => {
+        setTeam(teamResult.parse(d));
+      },
+      (err: unknown) => {
+        setFailed(
+          err instanceof Error ? err.message : tr('Gagal memuat tim.', 'Failed to load team.'),
+        );
+      },
+    );
     // Dimuat ulang saat usaha aktif berganti.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id]);
@@ -40,7 +48,7 @@ export function Team() {
   if (!active) return null;
   return (
     <div className="account legacy">
-      <Alert text={error} />
+      <Alert text={failed || error} />
       <Alert text={notice} tone="success" />
       <section>
         <fieldset disabled={busy}>

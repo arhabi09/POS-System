@@ -23,7 +23,7 @@ import {
   TeamPage,
 } from './app/pages';
 import { Home } from './app/home';
-import { ChooseBusiness, Invite, Register, SignIn, Verify } from './auth/pages';
+import { ChooseBusiness, Invite, Register, RETURN_TO, SignIn, Verify } from './auth/pages';
 import { Wizard } from './onboarding/Wizard';
 
 function Root() {
@@ -43,7 +43,10 @@ function Gate() {
 /** Halaman dashboard: wajib masuk dan punya usaha aktif. */
 function Dashboard() {
   const { session } = useApp();
-  if (!session) return <Navigate to="/masuk" />;
+  if (!session) {
+    sessionStorage.setItem(RETURN_TO, location.pathname + location.search);
+    return <Navigate to="/masuk" />;
+  }
   if (!session.active) return <Navigate to="/onboarding" />;
   return (
     <Shell>

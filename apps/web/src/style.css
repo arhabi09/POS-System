@@ -178,8 +178,8 @@ button:focus-visible {
   opacity: 0.45;
 }
 @media (max-width: 640px) {
-  [role='radiogroup'],
-  .languages [role='radiogroup'] {
+  .account [role='radiogroup'],
+  .account .languages [role='radiogroup'] {
     grid-template-columns: 1fr;
     gap: 10px;
   }

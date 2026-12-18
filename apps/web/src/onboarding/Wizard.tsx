@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, Navigate, useNavigate } from '@tanstack/react-router';
 import {
   ArrowLeft,
   ArrowRight,
@@ -94,7 +94,7 @@ export function Wizard() {
   if (step === last) primary = { label: tr('Selesai', 'Finish'), onClick: finish };
   // Langkah 3 menyimpan lewat tombolnya sendiri.
   const showPrimary = step !== 2;
-  if (session === undefined) return null;
+  if (!session) return <Navigate to="/masuk" />;
   return (
     <div className="min-h-dvh bg-[var(--pos-bg-canvas)] text-[var(--pos-text-primary)]">
       <header className="flex h-16 items-center gap-3 border-b border-[var(--pos-border-default)] bg-[var(--pos-bg-surface)] px-4 lg:px-8">
@@ -379,23 +379,34 @@ function Toggle({
 
 /** Frame "Onboarding 3 · Pajak": tarif pajak dan layanan outlet pertama. */
 function TaxStep({ onSaved }: { onSaved: () => void }) {
-  const { tr, api, run, busy, outlet } = useApp();
+  const { tr, api, run, busy, outlet, setError } = useApp();
   const [day, setDay] = useState<SalesDay>();
   const [choice, setChoice] = useState<TaxChoice>({ tax: 'none', included: false, service: '' });
   useEffect(() => {
     if (!outlet) return;
     const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
-    void api(`sales/${outlet}?date=${date}`).then((d) => {
-      const parsed = salesDaySchema.parse(d);
-      setDay(parsed);
-      const rate = Number(parsed.settings.taxRate);
-      setChoice({
-        tax: rate === 10 ? 'pb1' : rate === 11 ? 'ppn' : 'none',
-        included: parsed.settings.taxIncluded,
-        service: Number(parsed.settings.serviceRate) ? parsed.settings.serviceRate : '',
-      });
-    });
-  }, [api, outlet]);
+    api(`sales/${outlet}?date=${date}`).then(
+      (d) => {
+        const parsed = salesDaySchema.parse(d);
+        setDay(parsed);
+        const rate = Number(parsed.settings.taxRate);
+        setChoice({
+          tax: rate === 10 ? 'pb1' : rate === 11 ? 'ppn' : 'none',
+          included: parsed.settings.taxIncluded,
+          service: Number(parsed.settings.serviceRate) ? parsed.settings.serviceRate : '',
+        });
+      },
+      (err: unknown) => {
+        setError(
+          err instanceof Error
+            ? err.message
+            : tr('Gagal memuat pengaturan.', 'Failed to load settings.'),
+        );
+      },
+    );
+    // Dimuat sekali per outlet; api berubah tiap render penyedia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outlet]);
   if (!day)
     return (
       <p className="text-sm text-[var(--pos-text-secondary)]">
@@ -607,16 +618,34 @@ function InviteStep() {
 
 /** Frame "Onboarding 8 · Perangkat kasir": daftarkan lewat aplikasi kasir, pantau yang terhubung. */
 function DeviceStep() {
-  const { tr, api, run, busy, session } = useApp();
+  const { tr, api, session } = useApp();
   const [list, setList] = useState<z.infer<typeof devices>>();
+  const [busy, setBusy] = useState(false);
   const load = () => {
-    run(async () => {
-      setList(devices.parse(await api('identity/devices')));
-    });
+    setBusy(true);
+    api('identity/devices')
+      .then((d) => {
+        setList(devices.parse(d));
+      })
+      .catch(() => {
+        setList([]);
+      })
+      .finally(() => {
+        setBusy(false);
+      });
   };
   // Dimuat sekali saat langkah dibuka; tombol Periksa lagi memuat ulang.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(load, []);
+  useEffect(() => {
+    api('identity/devices').then(
+      (d) => {
+        setList(devices.parse(d));
+      },
+      () => {
+        setList([]);
+      },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const steps = [
     tr(
       'Pasang aplikasi "POS UMKM Kasir" di ponsel atau tablet Android.',

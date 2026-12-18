@@ -18,6 +18,8 @@ import { Alert, BizLogo, Button, Field, IconBadge, Soon, cx } from '../ui/kit';
 import { LangSwitch } from '../app/switches';
 
 const REGISTER_EMAIL = 'pos.register.email';
+/** Path dashboard yang dibuka sebelum sesi habis. */
+export const RETURN_TO = 'pos.returnTo';
 const palette = [
   'var(--pos-action-primary)',
   'var(--pos-chart-3)',
@@ -101,7 +103,11 @@ function Head({ title, sub }: { title: string; sub?: string | undefined }) {
 /** Setelah masuk: pilih usaha bila lebih dari satu, onboarding bila belum ada, selain itu Beranda. */
 function afterSignIn(workspaces: number, active: boolean) {
   if (!active) return '/onboarding';
-  return workspaces > 1 ? '/pilih-usaha' : '/';
+  if (workspaces > 1) return '/pilih-usaha';
+  // Kembali ke halaman yang dibuka sebelum diminta masuk.
+  const back = sessionStorage.getItem(RETURN_TO);
+  sessionStorage.removeItem(RETURN_TO);
+  return back && back.startsWith('/') && !back.startsWith('//') ? back : '/';
 }
 
 /** Frame "Auth — Masuk". */
@@ -110,7 +116,8 @@ export function SignIn() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  if (session && session.active && session.workspaces.length <= 1) return <Navigate to="/" />;
+  if (session && !busy)
+    return <Navigate to={afterSignIn(session.workspaces.length, !!session.active)} />;
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     run(async () => {

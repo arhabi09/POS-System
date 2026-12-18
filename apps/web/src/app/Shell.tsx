@@ -249,7 +249,7 @@ function UserMenu({ compact }: { compact?: boolean }) {
     <div className="relative">
       <button
         type="button"
-        aria-haspopup="menu"
+        aria-controls="user-menu"
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);
@@ -272,13 +272,14 @@ function UserMenu({ compact }: { compact?: boolean }) {
           <button
             type="button"
             aria-label={tr('Tutup menu', 'Close menu')}
+            tabIndex={-1}
             className="fixed inset-0 z-30 cursor-default"
             onClick={() => {
               setOpen(false);
             }}
           />
           <div
-            role="menu"
+            id="user-menu"
             className="absolute right-0 z-40 mt-2 grid w-64 gap-0.5 rounded-[var(--pos-radius-lg)] border border-[var(--pos-border-default)] bg-[var(--pos-bg-elevated)] p-1.5 shadow-[var(--pos-shadow-md)]"
           >
             <div className="px-3 py-2">
@@ -288,7 +289,6 @@ function UserMenu({ compact }: { compact?: boolean }) {
               </p>
             </div>
             <Link
-              role="menuitem"
               to="/pilih-usaha"
               className={item}
               onClick={() => {
@@ -299,7 +299,6 @@ function UserMenu({ compact }: { compact?: boolean }) {
               {tr('Ganti usaha', 'Switch business')}
             </Link>
             <Link
-              role="menuitem"
               to="/undangan"
               className={item}
               onClick={() => {
@@ -310,7 +309,6 @@ function UserMenu({ compact }: { compact?: boolean }) {
               {tr('Terima undangan', 'Accept invitation')}
             </Link>
             <button
-              role="menuitem"
               type="button"
               disabled={busy}
               className={item}
@@ -322,7 +320,6 @@ function UserMenu({ compact }: { compact?: boolean }) {
               {tr('Keluar', 'Sign out')}
             </button>
             <button
-              role="menuitem"
               type="button"
               disabled={busy}
               className={cx(item, 'text-[var(--pos-status-danger)]')}
@@ -412,6 +409,16 @@ function BottomNav() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [more, setMore] = useState(false);
   const items = visible(session?.active);
+  useEffect(() => {
+    if (!more) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMore(false);
+    };
+    addEventListener('keydown', close);
+    return () => {
+      removeEventListener('keydown', close);
+    };
+  }, [more]);
   const main = BOTTOM.map((k) => items.find((n) => n.key === k)).filter((n): n is NavItem => !!n);
   const rest = items.filter((n) => !BOTTOM.includes(n.key));
   const on = current(path);
@@ -476,6 +483,7 @@ function BottomNav() {
           <button
             type="button"
             aria-label={tr('Tutup', 'Close')}
+            tabIndex={-1}
             className="absolute inset-0 bg-[#0E112080]"
             onClick={() => {
               setMore(false);
@@ -487,6 +495,7 @@ function BottomNav() {
               <button
                 type="button"
                 aria-label={tr('Tutup', 'Close')}
+                autoFocus
                 onClick={() => {
                   setMore(false);
                 }}
