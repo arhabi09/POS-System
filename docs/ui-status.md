@@ -1,0 +1,107 @@
+# Status UI terhadap desain
+
+Draft v0.1 · 18 Desember 2026
+
+Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
+
+**Temuan utama:** hingga PR #17, layar web dan kasir dibangun tanpa mengikuti frame desain. Hanya token warna, radius dan font yang diambil dari `POS.pen`. Dashboard web berupa satu halaman kartu tanpa Sidebar, TopBar maupun rute per menu. Kasir Android berupa satu layar bergulir tanpa katalog grid, Cart Bar, sheet keranjang, keypad PIN maupun menu ☰. Semua layar yang fiturnya sudah ada perlu dirombak sebelum modul berikutnya.
+
+Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 sebagian, ❌ belum dibangun. Kolom **UI**: ✅ sesuai frame, ⚠️ ada tetapi belum sesuai desain, ❌ belum ada layar.
+
+## Dashboard web
+
+| Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
+|---|---|---|---|---|
+| Web Dashboard | Shell: Sidebar, Sidebar Collapsed, TopBar, Mobile TopBar, Bottom Nav | — | ❌ | Belum ada kerangka navigasi dan rute per menu (`apps/web/src/main.tsx`, `account.tsx`) |
+| Web Dashboard | Auth — Masuk, Verifikasi OTP, Pilih Usaha, Undangan Staf | ✅ | ⚠️ | PR #10 |
+| Web Dashboard | Auth — MFA TOTP, Kode Pemulihan | ❌ | ❌ | |
+| Web Dashboard | Onboarding 1 Profil usaha, 2 Outlet & zona waktu | 🟡 | ⚠️ | Nama usaha, outlet pertama dan paket dalam satu formulir |
+| Web Dashboard | Onboarding 3 Pajak | 🟡 | ❌ | Pajak dan layanan ada di pengaturan kasir (PR #14) |
+| Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ❌ | Templat akun dibuat otomatis; saldo awal hanya stok |
+| Web Dashboard | Onboarding 6 Impor produk | ✅ | ⚠️ | Impor Excel katalog (PR #12) |
+| Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ⚠️ | Tim dan perangkat ada di beranda |
+| Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Executive Dashboard, Pusat notifikasi, Sheet Lainnya | 🟡 | ⚠️ | Beranda hanya berisi info akun dan tombol modul; KPI dan notifikasi belum ada |
+| Penjualan | Daftar transaksi | ✅ | ⚠️ | Layar Penjualan per tanggal (PR #14), `apps/web/src/sales/screen.tsx` |
+| Penjualan | Detail transaksi | 🟡 | ❌ | Data pesanan, baris, refund ada di backend |
+| Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
+| Penjualan | Verifikasi pembayaran, Piutang tempo | ❌ | ❌ | Modul 3 |
+| Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | PR #12, `apps/web/src/catalog` |
+| Katalog | Editor paket, Promosi | ❌ | ❌ | Paket modul 6, promo modul 3 |
+| F&B | Menu & resep, Order produksi, Produksi multi-hasil, Editor denah meja, Status meja, Analisis menu | ❌ | ❌ | Modul 6 |
+| Persediaan | Ringkasan stok, Kartu stok, Transfer internal, Penyesuaian stok | ✅ | ⚠️ | PR #13, `apps/web/src/inventory` |
+| Persediaan | Opname 1–3 | 🟡 | ⚠️ | Hitung dan setujui ada; hitung buta belum menyembunyikan saldo |
+| Persediaan | Pusat konflik stok | 🟡 | ❌ | Antrean tinjau `stock_short` ada di layar Penjualan (PR #17) |
+| Pembelian | Semua 7 frame | ❌ | ❌ | Modul 4 |
+| Kas & Bank | Semua 5 frame | 🟡 | ❌ | Hanya laci shift dan kas masuk/keluar kasir; modul 3 dan 5 |
+| Pembukuan | Semua 13 frame | 🟡 | ❌ | Jurnal stok, penjualan, refund dan kas ada di backend tanpa layar; modul 5 |
+| Laporan | Katalog, Penampil, Laporan terjadwal | ❌ | ❌ | Modul 7 |
+| Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
+| Perangkat | Daftar perangkat | ✅ | ⚠️ | Status perangkat di layar Penjualan dan daftar terminal di beranda (PR #11, #17) |
+| Perangkat | Detail perangkat | 🟡 | ❌ | |
+| Perangkat | Selesaikan konflik | 🟡 | ⚠️ | Tandai selesai dengan catatan (PR #17) |
+| Staf & Akses | Anggota, Detail anggota | ✅ | ⚠️ | PR #10 |
+| Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
+| Staf & Akses | Editor peran kustom | ❌ | ❌ | |
+| Pengaturan | Profil usaha & outlet | 🟡 | ⚠️ | Tambah outlet ada; profil usaha belum |
+| Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Pajak, layanan, diskon, toleransi, kebijakan stok di layar Penjualan (PR #14–#17); metode bayar modul 3 |
+| Pengaturan | Tampilan | ✅ | ⚠️ | `/preferences` tema dan bahasa |
+| Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
+| Langganan | Langganan | 🟡 | ❌ | Uji coba 14 hari saja; modul 8 |
+| Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ⚠️ | Aksi ada tanpa dialog konfirmasi sesuai desain |
+
+## Kasir Android
+
+Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya punya satu tata letak untuk semua ukuran. Kasir tidak memakai bottom nav; navigasi layar lain lewat ikon menu ☰ di Top bar.
+
+| Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
+|---|---|---|---|---|
+| POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ⚠️ | Satu layar formulir (PR #11), `apps/mobile/src/app/index.tsx`; Masuk dengan Google dan status printer belum ada |
+| POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ⚠️ | PIN online/offline dan penguncian 5 kali; belum keypad, titik PIN dan kartu kasir |
+| POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ⚠️ | Batas 24 jam (PR #16) |
+| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ⚠️ | PR #14, #15, `apps/mobile/src/sales/SalesHome.tsx` |
+| Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ⚠️ | Cari dan pindai ada; belum katalog grid, Cart Bar dan Top bar dengan strip offline |
+| Jual | Sheet keranjang | ✅ | ⚠️ | Keranjang berupa kartu dalam layar, bukan sheet |
+| Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
+| Jual | Modifier / Modifier F&B | ❌ | ❌ | Modul 6 |
+| Jual | Persetujuan supervisor / Stok habis, butuh persetujuan | ✅ | ⚠️ | PR #15, #17, `apps/mobile/src/sales/Approval.tsx` |
+| Jual (Tablet) | Stok Toko menipis, minta dari Gudang | ✅ | ⚠️ | PR #13, #15 |
+| Jual (Tablet) | Harga manual & item bebas | 🟡 | ⚠️ | Ubah harga berizin ada; item bebas modul 3 |
+| Jual (Tablet) | Diskon transaksi & pelanggan | 🟡 | ❌ | Diskon transaksi ada di logika tanpa layar; pelanggan belum |
+| Jual (Tablet) | Parkir keranjang | ✅ | ⚠️ | PR #15 |
+| Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ❌ | ❌ | Modul 6 |
+| Jual | Bayar — Tunai | ✅ | ⚠️ | Belum layar bayar terpisah |
+| Jual | Bayar — QRIS statis, Campuran, Tempo, Transfer & uang muka | ❌ | ❌ | Modul 3 |
+| Jual | Bayar — Berhasil (printer gagal) | 🟡 | ⚠️ | Nomor struk dan bagikan teks; printer belum |
+| Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ❌ | Struk teks saja; cetak thermal menunggu printer uji |
+| Lainnya | Riwayat transaksi shift | 🟡 | ⚠️ | Daftar struk shift untuk dibagikan ulang |
+| Lainnya | Refund & tukar | 🟡 | ⚠️ | Refund ada (PR #15); tukar modul 3 |
+| Lainnya | Refund — Offline | ✅ | ⚠️ | Pesan perlu koneksi |
+| Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ⚠️ | `apps/mobile/src/StockPanel.tsx` |
+| Lainnya | Pusat sinkron | 🟡 | ⚠️ | Jumlah tertunda/gagal dan tombol kirim; daftar event belum |
+| Lainnya | Pengaturan — Umum | 🟡 | ⚠️ | Bahasa dan tema (`PreferencesScreen.tsx`) |
+| Lainnya | Pengaturan — Printer, laci & pemindai | ❌ | ❌ | Menunggu printer uji |
+| Lainnya | Update wajib | ❌ | ❌ | |
+| Konfirmasi aksi sensitif | Kasir · Void transaksi, Persetujuan refund & tukar | ✅ | ⚠️ | |
+| Konfirmasi aksi sensitif | Kasir · Kosongkan keranjang | 🟡 | ❌ | Hapus baris ada, tanpa dialog |
+
+## Lintas layar
+
+| Halaman desain | Isi | Status |
+|---|---|---|
+| Design System | Token, komponen dasar | Token ✅ lewat `extract-pen.ts`; komponen web (`packages/ui-web`) dan mobile (`packages/ui-mobile`) belum mengikuti komponen desain |
+| State data | Panel kosong, memuat, galat, offline per modul | ❌ belum dipakai di layar mana pun |
+| English QA | Varian EN | 🟡 teks dua bahasa ada di layar yang dibangun; tata letak belum sesuai |
+
+## Urutan perombakan
+
+1. Kasir Android: kerangka Top bar dan menu ☰, daftar perangkat, login PIN, shift, Jual dengan katalog, Cart Bar dan sheet, bayar tunai dan berhasil, lalu layar Lainnya. Varian tablet menyusul.
+2. Dashboard web: kerangka Sidebar, TopBar, Bottom Nav dan rute, lalu Auth dan onboarding, Beranda, Penjualan, Katalog, Persediaan, Perangkat, Staf & Akses dan Pengaturan.
+3. Komponen State data dan dialog konfirmasi aksi sensitif dipakai di layar yang dirombak.
+
+Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesuai aturan di `AGENTS.md`.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 18 Desember 2026 | Petakan semua frame POS.pen ke status fitur dan UI setelah PR #17. |
