@@ -1,6 +1,6 @@
 # TDD 02 — Arsitektur backend
 
-Aktif v1.2 · 17 Desember 2026
+Aktif v1.3 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Struktur dan contoh kode di bawah adalah target implementasi. Prinsip lapisan dan contoh alur penjualan ada di [arsitektur backend](../architecture.md). Lokasi paket ada di [TDD 01](01-monorepo.md). Aturan bisnis tiap domain ada di [desain database](../database/README.md).
 
@@ -179,7 +179,7 @@ Konkurensi, penguncian dan idempotensi dirinci di TDD 08.
 
 ## Shared kernel
 
-`@pos/backend-shared-kernel` hanya berisi abstraksi berikut. Helper atau aturan bisnis yang belum jelas pemiliknya tidak masuk ke sini.
+Ekspor utama `@pos/backend-shared-kernel` hanya berisi abstraksi berikut. Helper atau aturan bisnis yang belum jelas pemiliknya tidak masuk ke sini.
 
 ```text
 shared-kernel/
@@ -187,6 +187,8 @@ shared-kernel/
   application/     unit-of-work, event-bus, clock, id-generator
   infrastructure/  transaction-context, request-context
 ```
+
+API dan worker mendaftarkan `DatabaseModule` dari `@pos/backend-shared-kernel/database` di modul akar masing-masing. Jalur impor terpisah ini memuat adapter TypeORM, `TenantUnitOfWork` dan migrasi fondasi. Health check dan transaksi berbagi pool dalam satu proses. Koneksi dibuka pada penggunaan pertama.
 
 ## Request context
 
@@ -322,3 +324,4 @@ Dokumen ini merangkum dan menautkan sumber. Aturan yang sama tidak disalin dari 
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 17 Desember 2026 | Ganti adapter object storage development dari MinIO ke SeaweedFS karena MinIO tidak lagi menyediakan image publik. |
 | 1.2 | 17 Desember 2026 | Catat Fastify sebagai HTTP adapter dan backend ESM. |
+| 1.3 | 18 Desember 2026 | Pisahkan adapter database bersama dari ekspor utama shared kernel. |

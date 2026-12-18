@@ -1,6 +1,6 @@
 # TDD 04 — Multi-tenancy dan RLS
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menjabarkan [isolasi tenant](../architecture.md#keputusan-sistem) untuk memenuhi SaaS-02 di [PRD](../prd.md). Aturan akun dan superadmin mengacu ke [core](../database/01-core.md) dan [autentikasi](../database/02-auth.md). Role database mengacu ke [TDD 03](03-database.md#role-database).
 
@@ -24,18 +24,18 @@ Request → verifikasi sesi
 
 ## Kebijakan RLS
 
-Setiap tabel yang memiliki `tenant_id` memakai pola berikut melalui fungsi migrasi `enable_tenant_rls('<schema>.<tabel>')`.
+Setiap tabel yang memiliki `tenant_id` memakai pola berikut melalui fungsi migrasi `shared_kernel.enable_tenant_rls('<schema>.<tabel>')`.
 
 ```sql
 ALTER TABLE sales.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sales.orders FORCE ROW LEVEL SECURITY;
 
 CREATE POLICY tenant_isolation ON sales.orders
-  USING      (tenant_id = current_setting('app.tenant_id', true)::uuid)
-  WITH CHECK (tenant_id = current_setting('app.tenant_id', true)::uuid);
+  USING      (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 ```
 
-Tanpa `app.tenant_id`, query mengembalikan nol baris dan penulisan ditolak. CI memeriksa bahwa setiap tabel dengan `tenant_id` mengaktifkan dan memaksa RLS serta memiliki kebijakan `tenant_isolation`.
+Setelah transaksi selesai, PostgreSQL dapat mengembalikan string kosong untuk pengaturan lokal. `NULLIF` mengubahnya menjadi NULL sebelum konversi UUID. Tanpa `app.tenant_id`, query mengembalikan nol baris dan penulisan ditolak. CI memeriksa bahwa setiap tabel dengan `tenant_id` mengaktifkan dan memaksa RLS serta memiliki kebijakan `tenant_isolation`.
 
 ## Pembagian penjagaan
 
@@ -95,3 +95,4 @@ Suite integrasi wajib di CI memakai tenant A dan B dengan SKU yang sama.
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan penetapan tenant per transaksi, pola RLS, tabel global, operasi lintas tenant, akses superadmin, prefix tenant dan suite uji isolasi. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 18 Desember 2026 | Tangani nilai tenant kosong setelah koneksi pool dipakai kembali. |

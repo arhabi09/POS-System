@@ -1,3 +1,4 @@
+import { DatabaseModule } from '@pos/backend-shared-kernel/database';
 import { Module, type DynamicModule } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 
@@ -11,7 +12,10 @@ export class WorkerModule {
   static register(env: WorkerEnv): DynamicModule {
     return {
       module: WorkerModule,
-      imports: [LoggerModule.forRoot(buildLoggerParams(env))],
+      imports: [
+        DatabaseModule.register(env.DATABASE_URL),
+        LoggerModule.forRoot(buildLoggerParams(env)),
+      ],
       providers: [{ provide: WORKER_ENV, useValue: env }, JobRunner, HeartbeatHandler],
     };
   }

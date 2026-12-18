@@ -1,6 +1,6 @@
 # TDD 03 — Database fisik
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menjelaskan penerapan fisik [konvensi database](../database/conventions.md) di PostgreSQL. Penamaan, UUID v7, kolom standar, presisi dan aturan koreksi tetap mengacu ke konvensi tersebut. Batas modul mengikuti [TDD 02](02-backend-architecture.md). RLS dibahas di TDD 04.
 
@@ -17,6 +17,10 @@ Keputusan di dokumen ini sudah disepakati. Dokumen ini menjelaskan penerapan fis
 Setiap modul backend memiliki schema PostgreSQL sendiri, misalnya `sales.orders` dan `inventory.stock_movements`. Nama tabel di dalam schema mengikuti konvensi snake_case jamak. Modul hanya menulis ke schema miliknya. `reporting` membaca melalui view dan read model di schema `reporting`. Grant per schema menegaskan batas ini.
 
 ## Migrasi
+
+Saat volume lokal pertama kali dibuat, [skrip inisialisasi](../../infrastructure/docker/postgres/init/00-roles.sh) membuat empat role dan membatasi hak database. Lingkungan lain harus menyediakan role yang sama sebelum migrasi. Runner di `apps/worker/src/migrate.ts` memakai `pos_migrator` untuk menyiapkan `shared_kernel` sebagai tempat riwayat migrasi. Migrasi fondasi membuat 21 schema lain sesuai [daftar modul](02-backend-architecture.md#modul-backend). Tanda hubung pada nama modul menjadi garis bawah. Schema `jobs` dikelola pg-boss secara terpisah.
+
+Daftarkan kelas migrasi baru pada daftar `migrations` di runner. Tabel modul baru tidak otomatis mendapat grant. Panggil [fungsi RLS](04-multi-tenancy.md#kebijakan-rls) dalam migrasi pembuat tabel tenant untuk memberikan DML kepada aplikasi dan SELECT kepada pembaca. Berikan hak tabel global secara eksplisit sesuai kebutuhan.
 
 - Gunakan migrasi TypeORM dengan `synchronize: false`.
 - Setiap modul menyimpan migrasi di folder `migrations/` miliknya. Satu runner menjalankan semua migrasi berdasarkan urutan timestamp.
@@ -94,3 +98,4 @@ Seed sistem bersifat idempotent sehingga aman dijalankan ulang.
 | 0.1 | 17 Desember 2026 | Tetapkan PostgreSQL 18+, schema per modul, migrasi, role, index, partisi, penomoran, constraint dan seed. |
 | 0.2 | 17 Desember 2026 | Rujuk role pemeliharaan di TDD 04. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 18 Desember 2026 | Catat bootstrap role, runner TypeORM dan pemberian hak akses tabel. |
