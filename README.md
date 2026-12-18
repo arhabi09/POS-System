@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.37 · 18 Desember 2026
+Aktif v0.38 · 18 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -78,6 +78,16 @@ Setelah memperbarui kode, jalankan `pnpm install --frozen-lockfile`, `pnpm db:mi
 3. Masukkan harga Rp20.000 sebagai `20000`. Tambahkan harga grosir `18000` untuk 10 PCS dan satuan DUS berisi 12 PCS dengan harga terpisah. Simpan. Buka baris produk untuk mencetak label Code 128 atau mengubah data. Pemilik bisa memeriksa riwayat harga.
 4. Di **Cek harga**, coba 9 dan 10 PCS. Hasil per PCS harus berubah dari Rp20.000 menjadi Rp18.000. Di Android, masuk online dengan PIN kasir. Ketik nama, kategori, SKU atau barcode lalu pilih **Cari**, atau pilih **Pindai** dan izinkan kamera. Harga dan isi mengikuti satuan yang dipindai.
 5. Tab **Excel** mengekspor berkas XLSX yang juga bisa dijadikan template impor produk baru. Simpan barcode sebagai teks. Periksa pratinjau sebelum konfirmasi. Rincian ada di [domain katalog](docs/database/04-catalog.md#implementasi-awal).
+
+### Mencoba inventori dan gudang
+
+Jalankan `pnpm db:migrate` lalu mulai ulang aplikasi. Hanya produk dengan pelacakan stok yang muncul.
+
+1. Di dashboard, pilih **Inventori & gudang** dan outletnya. Isi saldo awal Toko dan Gudang beserta biaya satuan, misalnya 5 di Toko dan 48 di Gudang @Rp10.000.
+2. Atur minimum 10, target 30, rak dan bin untuk Toko. Saran isi ulang muncul saat stok tersedia mencapai minimum.
+3. Buat permintaan 5 dari Gudang, kirim, lalu terima 3. Total tetap 53, 2 dalam perjalanan dan nilai persediaan tidak berubah. Kartu stok menampilkan setiap mutasi dan jurnalnya bagi pengguna yang boleh melihat modal.
+4. Catat opname, lalu minta pengguna lain dengan izin persetujuan menyetujui atau menolaknya.
+5. Di Android, masuk online dengan PIN kasir, cari produk di **Cek harga** lalu ketuk hasilnya. Panel stok menampilkan Toko dan Gudang tanpa harga modal dan memungkinkan permintaan, penerimaan serta pembatalan. Rincian ada di [domain inventori](docs/database/05-inventory.md#implementasi-awal).
 
 ## Dokumen
 
@@ -200,3 +210,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.35 | 18 Desember 2026 | Tambahkan langkah verifikasi email, pembuatan usaha dan pengelolaan tim. |
 | 0.36 | 18 Desember 2026 | Jelaskan setup terminal, kasir lokal dan uji PIN offline. |
 | 0.37 | 18 Desember 2026 | Tambahkan panduan katalog, harga jual, Excel dan pemindaian Android. |
+| 0.38 | 18 Desember 2026 | Tambahkan panduan inventori, gudang, opname dan stok di kasir Android. |

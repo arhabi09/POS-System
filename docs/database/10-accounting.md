@@ -1,10 +1,17 @@
 # 10 — Akuntansi dan buku besar
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 Gunakan pembukuan berpasangan, basis akrual dan persediaan perpetual. Buku besar berasal dari baris jurnal yang telah diposting. Saldo dan snapshot dapat dibangun ulang. Mode sederhana dan mode akuntansi memakai sumber data yang sama. Lihat [PRD](../prd.md#pembukuan-dan-laporan) dan [izin pembukuan](02-auth.md#pembukuan).
 
 Mode sederhana menampilkan omzet, modal barang, laba rugi, kas, utang, piutang, neraca dan ringkasan penutupan. Mode akuntansi menambahkan daftar akun, jurnal, penyesuaian, buku besar, neraca saldo dan rincian penutupan sesuai izin.
+
+## Implementasi awal
+
+- `accounting.stock_journals` menyimpan satu jurnal per mutasi stok bernilai tidak nol dengan akun debit, akun kredit dan jumlah positif. Tabel ini tidak bisa diubah atau dihapus oleh aplikasi.
+- Saldo awal mendebit 1104 Persediaan dan mengkredit 3101 Modal pemilik. Penambahan lain mendebit 1104 dan mengkredit 6101 Beban operasional. Pengurangan mendebit 6101 dan mengkredit 1104. Pemetaan ini sementara sampai pembelian, penjualan dan HPP memakai akun masing-masing.
+- `accounting.closed_periods` menyimpan rentang tanggal tertutup. Mutasi stok dengan tanggal bisnis di dalamnya ditolak. Pengelolaan periode belum memiliki layar.
+- Jurnal umum, buku besar dan rancangan 24 tabel di bawah belum dibangun.
 
 ## Templat daftar akun
 
@@ -90,3 +97,4 @@ Ikuti [konvensi database](conventions.md). Buku besar tidak memerlukan salinan t
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Catat keputusan akuntansi, pemetaan posting, migrasi, rekonsiliasi dan laporan. |
+| 0.2 | 18 Desember 2026 | Catat jurnal mutasi stok awal dan periode tertutup. |

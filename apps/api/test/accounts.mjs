@@ -1,3 +1,4 @@
+import { inventoryTests } from './inventory.mjs';
 import { catalogTests } from './catalog.mjs';
 // Hanya pada database terisolasi setelah migrasi dan seed.
 import assert from 'node:assert/strict';
@@ -95,6 +96,7 @@ try {
   assert.ok(!joined.active.permissions.includes('products.view_cost'));
   await call('team', undefined, joined, 403);
   await catalogTests(call, active, joined, app, other.active.id);
+  const inventoryVariant = await inventoryTests(call, active, joined, app, other.active.outlets[0]);
   const change = {
     id: joined.active.mid,
     roles: ['Admin', 'Gudang'],
@@ -173,6 +175,71 @@ try {
   await unlock(signed, 401);
   await call('identity/cashier', undefined, session, 401);
   await call('identity/cashier', undefined, session, 200, deviceHeader);
+  const { data: stock } = await call(
+    'identity/cashier/inventory',
+    { variant: inventoryVariant },
+    session,
+    201,
+    deviceHeader,
+  );
+  assert.equal(stock.items[0].average, undefined);
+  assert.equal(stock.items[0].store.available, '20');
+  // Alur layar stok Android: minta dari Gudang, lalu batalkan; aksi lain ditolak.
+  const ask = {
+    kind: 'request',
+    requestId: randomUUID(),
+    variant: inventoryVariant,
+    location: 'warehouse',
+    quantity: '2',
+    reason: 'Rak kosong',
+  };
+  const { data: asked } = await call(
+    'identity/cashier/inventory',
+    { variant: inventoryVariant, action: ask },
+    session,
+    201,
+    deviceHeader,
+  );
+  const mine = asked.documents.find((d) => d.id === ask.requestId);
+  assert.equal(mine?.status, 'pending');
+  assert.equal(asked.items[0].store.incoming, '2');
+  const { data: cancelled } = await call(
+    'identity/cashier/inventory',
+    {
+      variant: inventoryVariant,
+      action: {
+        kind: 'cancel',
+        requestId: randomUUID(),
+        variant: inventoryVariant,
+        location: 'warehouse',
+        reference: ask.requestId,
+      },
+    },
+    session,
+    201,
+    deviceHeader,
+  );
+  assert.equal(
+    cancelled.documents.some((d) => d.id === ask.requestId),
+    false,
+  );
+  await call(
+    'identity/cashier/inventory',
+    {
+      variant: inventoryVariant,
+      action: {
+        kind: 'out',
+        requestId: randomUUID(),
+        variant: inventoryVariant,
+        location: 'store',
+        quantity: '1',
+        reason: 'uji',
+      },
+    },
+    session,
+    403,
+    deviceHeader,
+  );
   const { data: scan } = await call(
     'identity/cashier/catalog',
     { query: '0000123', quantity: '10' },

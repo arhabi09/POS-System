@@ -1,4 +1,5 @@
 import { PriceLookup } from '../PriceLookup';
+import { StockPanel } from '../StockPanel';
 import { useRef, useEffect, useEffectEvent, useState } from 'react';
 import {
   Alert,
@@ -53,6 +54,7 @@ export default function Screen() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [stockVariant, setStockVariant] = useState<string>();
   const [epoch] = useState(() => {
     let value = 0;
     return {
@@ -77,6 +79,7 @@ export default function Screen() {
   }
   function lock() {
     epoch.advance();
+    setStockVariant(undefined);
     // Clear local access immediately even when the terminal cannot reach the API.
     if (account)
       void request('identity/devices/finish', {}, account.accessToken).catch(() => undefined);
@@ -541,8 +544,27 @@ export default function Screen() {
                       onDenied={() => {
                         lock();
                       }}
+                      {...(cashier.permissions.includes('inventory.read')
+                        ? { selected: stockVariant, onSelect: setStockVariant }
+                        : {})}
                     />
                   )}
+                  {cashier.accessToken &&
+                    stockVariant &&
+                    cashier.permissions.includes('inventory.read') && (
+                      <StockPanel
+                        key={stockVariant}
+                        variant={stockVariant}
+                        token={cashier.accessToken}
+                        device={binding.did}
+                        permissions={cashier.permissions}
+                        colors={c}
+                        tr={tr}
+                        onDenied={() => {
+                          lock();
+                        }}
+                      />
+                    )}
                   {button(tr('Kunci & ganti kasir', 'Lock & switch cashier'), lock, true)}
                 </>
               ) : (

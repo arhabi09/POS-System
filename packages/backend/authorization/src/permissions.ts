@@ -22,7 +22,16 @@ const stock = [
   'suppliers.read',
 ];
 export const rolePermissions = {
-  Admin: [...clerk, ...stock, 'products.create', 'products.update', 'sales.void', 'sales.refund'],
+  Admin: [
+    ...clerk,
+    ...stock,
+    'inventory.send_store',
+    'inventory.receive_warehouse',
+    'products.create',
+    'products.update',
+    'sales.void',
+    'sales.refund',
+  ],
   Kasir: clerk,
   Gudang: stock,
   Akuntan: [
@@ -45,6 +54,7 @@ export const permissionCodes = Array.from(
   new Set([
     ...Object.values(rolePermissions).flat(),
     ...protectedCodes,
+    'inventory.approve',
     'devices.manage',
     'sales.refund.approve',
     'sales.void.approve',

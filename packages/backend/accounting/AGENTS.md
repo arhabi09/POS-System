@@ -1,6 +1,6 @@
 # Pedoman modul accounting
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 18 Desember 2026
 
 ## Tanggung jawab
 
@@ -10,7 +10,7 @@ Daftar akun, jurnal, buku besar dan penutupan periode. Acuan [TDD 02](../../../d
 
 ## Batas modul
 
-- Ekspor publik `AccountingModule` melalui `@pos/backend-accounting`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`initializeAccounts`). Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Ekspor publik `AccountingModule` melalui `@pos/backend-accounting`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`initializeAccounts`) dan `postStockJournal`. Ikuti [jurnal stok](../../../docs/database/10-accounting.md#implementasi-awal). Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
 - Jalankan `pnpm --filter @pos/backend-accounting test` dan `pnpm test:architecture` dari root.
 
@@ -20,3 +20,4 @@ Daftar akun, jurnal, buku besar dan penutupan periode. Acuan [TDD 02](../../../d
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |
 | 0.2 | 18 Desember 2026 | Catat migrasi dan kontrak awal untuk akun dan onboarding. |
+| 0.3 | 18 Desember 2026 | Catat jurnal mutasi stok dan periode tertutup. |

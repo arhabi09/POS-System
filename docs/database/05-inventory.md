@@ -1,8 +1,23 @@
 # 05 — Inventori dan gudang
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 Keputusan MVP berlaku untuk semua paket termasuk Starter. Satu outlet memiliki satu gudang untuk perhitungan nilai persediaan dengan dua lokasi fisik otomatis, **Toko** dan **Gudang**. Gudang fisik dapat berada di kios atau lantai berbeda. Karyawan melihat nama lokasi, alamat atau petunjuk akses dan, bila diisi, rak dan bin. Saldo kedua lokasi selalu terpisah.
+
+## Implementasi awal
+
+Bagian ini mencatat cakupan yang sudah dibangun untuk INV-03 dan INV-06 sampai INV-09 di [PRD](../prd.md). Rancangan di bawahnya tetap menjadi acuan pengembangan lanjutan.
+
+- **Tabel.** `inventory.inventory_balances` menyimpan fisik, reservasi, rusak, minimum, target, rak dan bin per gudang, lokasi (`store` atau `warehouse`) dan varian. `inventory.stock_assets` menyimpan nilai persediaan dan jumlah dalam perjalanan per varian per gudang. `inventory.stock_documents` menyimpan permintaan pindah, reservasi dan observasi opname yang masih `pending` atau `sent`. `inventory.stock_movements` adalah ledger yang hanya bisa ditambah, memuat saldo sebelum, perubahan fisik, reservasi, rusak, transit dan nilai.
+- **Aksi.** `POST /v1/inventory` menerima maksimal 500 aksi untuk satu outlet dalam satu transaksi: `opening`, `in`, `out`, `damage`, `restore`, `reserve`, `request`, `cancel`, `send`, `receive`, `count`, `approve`, `reject` dan `rules`. `requestId` dari klien menjadi ID mutasi atau dokumen. Pengiriman ulang dengan isi sama tidak menggandakan dampak, sedangkan ID sama dengan isi berbeda ditolak 409. Saldo dan nilai dikunci per varian dengan `FOR UPDATE` sesuai [TDD 08](../technical/08-transactions.md).
+- **Perpindahan.** `request` dicatat pada lokasi sumber dan menahan stok sumber. `send` melepas reservasi, mengurangi sumber dan menambah transit. `receive` boleh sebagian dan tidak melebihi sisa. `cancel` hanya untuk dokumen yang belum dikirim. Pengaju boleh membatalkan miliknya sendiri, dokumen orang lain memerlukan `inventory.adjust`. Contoh tabel di atas dari 53 unit menghasilkan transit 2 dan nilai tetap.
+- **Saran isi ulang.** Lokasi ditandai rendah bila target lebih dari nol dan stok tersedia tidak melebihi minimum. Saran sama dengan target dikurangi stok tersedia dan kiriman masuk yang belum diterima, dibatasi stok tersedia di lokasi lawan.
+- **Valuasi.** Moving Average per varian per gudang. Penambahan dengan biaya memakai biaya tersebut. Pengurangan dan penambahan tanpa biaya memakai rata-rata saat itu, sehingga penambahan pertama wajib berbiaya. Nilai dibulatkan ke rupiah. Perpindahan internal tidak mengubah nilai.
+- **Opname.** `count` menyimpan fisik dan saldo acuan saat dihitung dalam satu `batch`. Hanya satu observasi tertunda per varian dan lokasi. `approve` menerapkan selisih terhadap saldo terkini sehingga contoh 20 → 16 di atas terpenuhi. Penghitung tidak boleh menyetujui observasinya sendiri kecuali pemilik.
+- **Jurnal.** Setiap mutasi bernilai tidak nol langsung diposting lewat `postStockJournal`. Lihat [domain 10](10-accounting.md#implementasi-awal). Mutasi pada periode tertutup ditolak.
+- **Bacaan.** `GET /v1/inventory/:outlet` mengembalikan saldo kedua lokasi, total, transit dan dokumen aktif. `GET /v1/inventory/:outlet/:variant` mengembalikan kartu stok. Nilai, biaya rata-rata dan referensi jurnal hanya tampil dengan `products.view_cost`.
+- **Kasir Android.** `POST /v1/identity/cashier/inventory` membaca stok satu varian di outlet perangkat dan hanya menerima `request`, `receive` dan `cancel`. Lihat [TDD 12](../technical/12-mobile.md#stok-di-kasir).
+- **Belum tercakup.** Penawaran permintaan dari keranjang, kebijakan stok minus, sinkronisasi offline, rak sebagai sublokasi, blind count yang menyembunyikan saldo dari penghitung di API dan tabel penyesuaian terpisah.
 
 ## Alur kasir dan pengisian ulang
 
@@ -75,3 +90,4 @@ FIFO menentukan urutan konsumsi lapisan biaya. FEFO memprioritaskan pengambilan 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan pemisahan stok Toko dan Gudang, perpindahan internal, opname, valuasi serta cakupan fase 2. |
+| 0.2 | 18 Desember 2026 | Catat skema awal, aksi stok, valuasi, opname, jurnal dan akses kasir Android. |

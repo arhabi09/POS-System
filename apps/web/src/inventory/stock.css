@@ -1,0 +1,37 @@
+.stock-line {
+  display: grid;
+  grid-template-columns: 2fr 1.3fr 1.3fr 0.7fr 0.7fr 1fr;
+  align-items: center;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pos-border-default);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.stock-line svg:not(:first-child) {
+  color: var(--pos-status-danger);
+}
+.inventory .cat-grid {
+  align-items: end;
+}
+.inventory .cat-pack {
+  gap: 8px;
+}
+.inventory details article {
+  margin-top: 14px;
+}
+.inventory [role='status'] {
+  margin: 0;
+}
+.inventory .cat-card p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 780px) {
+  .stock-line {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .stock-line > div:first-child,
+  .stock-line > button {
+    grid-column: span 2;
+  }
+}

@@ -1,3 +1,6 @@
+import { inventorySchema, type Inventory } from '@pos/contracts';
+import { InventoryScreen } from './inventory/screen';
+import { Warehouse } from 'lucide-react';
 import { catalogSchema, type Catalog } from '@pos/contracts';
 import { CatalogScreen } from './catalog/catalog';
 import { useState, useEffect, type SubmitEvent } from 'react';
@@ -81,6 +84,7 @@ function Shop() {
 export function Account() {
   const [{ theme, locale }] = useState(preferences);
   const tr = (id: string, en: string) => (locale === 'id' ? id : en);
+  const [stock, setStock] = useState<Inventory>();
   const [catalog, setCatalog] = useState<Catalog>();
   const [session, setSession] = useState<Session>();
   const [page, setPage] = useState<Page>('login');
@@ -106,6 +110,7 @@ export function Account() {
     };
   }, [theme, locale]);
   function open(next: Page) {
+    setStock(undefined);
     setCatalog(undefined);
     setError('');
     setNotice('');
@@ -268,6 +273,26 @@ export function Account() {
       </div>
     </header>
   );
+  if (stock && active)
+    return (
+      <div className="account">
+        <ThemeStyles />
+        {header}
+        <InventoryScreen
+          key={active.id}
+          active={active}
+          initial={stock}
+          tr={tr}
+          close={() => {
+            open('home');
+          }}
+          busy={busy}
+          error={error}
+          api={api}
+          run={run}
+        />
+      </div>
+    );
   if (catalog && active)
     return (
       <div className="account">
@@ -521,6 +546,23 @@ export function Account() {
                         : active.roles.join(', ') || '—'}
                   </b>
                 </div>
+                {active.permissions.includes('inventory.read') && active.outlets.length > 0 && (
+                  <button
+                    className="primary"
+                    onClick={() => {
+                      run(async () => {
+                        setStock(
+                          inventorySchema.parse(
+                            await api('inventory/' + String(active.outlets[0])),
+                          ),
+                        );
+                      });
+                    }}
+                  >
+                    <Warehouse size={18} />
+                    {tr('Inventori & gudang', 'Inventory & warehouse')}
+                  </button>
+                )}
                 {active.permissions.includes('products.read') && (
                   <button
                     className="primary"
