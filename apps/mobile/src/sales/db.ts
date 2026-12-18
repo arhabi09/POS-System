@@ -1,0 +1,195 @@
+import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
+import { canonicalJson } from '@pos/business-logic';
+import type { SyncEvent } from '@pos/contracts';
+import { vault } from '../terminal';
+import type { OutboxRow, OutboxStatus, OutboxStore } from './outbox';
+import { uuidv7 } from './uuid';
+
+const migrations = [
+  `CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+   CREATE TABLE shifts(id TEXT PRIMARY KEY, business_date TEXT NOT NULL, opening_cash TEXT NOT NULL,
+     opened_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open');
+   CREATE TABLE cash_movements(id TEXT PRIMARY KEY, shift TEXT NOT NULL, direction TEXT NOT NULL,
+     amount TEXT NOT NULL, reason TEXT NOT NULL, created TEXT NOT NULL);
+   CREATE TABLE sales(id TEXT PRIMARY KEY, shift TEXT NOT NULL, receipt TEXT NOT NULL UNIQUE,
+     total TEXT NOT NULL, payload TEXT NOT NULL, created TEXT NOT NULL);
+   CREATE TABLE local_outbox(event_id TEXT PRIMARY KEY, device_seq INTEGER NOT NULL UNIQUE,
+     type TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', message TEXT);`,
+];
+
+export type SalesDb = SQLiteDatabase;
+export type LocalShift = { id: string; businessDate: string; openingCash: string };
+
+/** Satu berkas per tenant, dienkripsi SQLCipher dengan kunci dari Keystore. */
+export async function openSalesDb(tenant: string): Promise<SalesDb> {
+  const db = await openDatabaseAsync(`sales-${tenant}.db`);
+  const key = await vault.databaseKey(tenant);
+  await db.execAsync(`PRAGMA key = "x'${key}'"`);
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const version = row?.user_version ?? 0;
+  for (let i = version; i < migrations.length; i++) {
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      await tx.execAsync(migrations[i] ?? '');
+      await tx.execAsync(`PRAGMA user_version = ${String(i + 1)}`);
+    });
+  }
+  return db;
+}
+
+async function meta(db: SQLiteDatabase, k: string) {
+  return (await db.getFirstAsync<{ v: string }>('SELECT v FROM meta WHERE k=?', k))?.v;
+}
+async function setMeta(db: SQLiteDatabase, k: string, v: string) {
+  await db.runAsync('INSERT OR REPLACE INTO meta(k,v) VALUES(?,?)', k, v);
+}
+
+type Write = (tx: SQLiteDatabase) => Promise<void>;
+/**
+ * Simpan baris bisnis dan event outbox dalam satu transaksi SQLite. `payloadHash` dihitung native
+ * sebelum transaksi dibuka.
+ */
+export async function record<T extends SyncEvent['type']>(
+  db: SalesDb,
+  type: T,
+  payload: Extract<SyncEvent, { type: T }>['payload'],
+  businessDate: string,
+  dependsOn: string[],
+  write: Write,
+): Promise<string> {
+  const payloadHash = await vault.sha256(canonicalJson(payload));
+  const eventId = uuidv7();
+  await db.withExclusiveTransactionAsync(async (tx) => {
+    const seq = Number((await meta(tx, 'device_seq')) ?? '0') + 1;
+    await setMeta(tx, 'device_seq', String(seq));
+    const event = {
+      eventId,
+      deviceSeq: seq,
+      type,
+      occurredAt: new Date().toISOString(),
+      businessDate,
+      dependsOn,
+      payloadHash,
+      payload,
+    };
+    await write(tx);
+    await tx.runAsync(
+      'INSERT INTO local_outbox(event_id,device_seq,type,body) VALUES(?,?,?,?)',
+      eventId,
+      seq,
+      type,
+      JSON.stringify(event),
+    );
+  });
+  return eventId;
+}
+
+/** Nomor urut struk berikutnya untuk tanggal bisnis, tidak pernah lebih kecil dari catatan server. */
+export async function nextReceipt(tx: SQLiteDatabase, date: string, serverLast: number) {
+  const k = 'receipt.' + date;
+  const next = Math.max(Number((await meta(tx, k)) ?? '0'), serverLast) + 1;
+  await setMeta(tx, k, String(next));
+  return next;
+}
+
+export function outboxStore(db: SalesDb): OutboxStore {
+  return {
+    async pending() {
+      const rows = await db.getAllAsync<{
+        event_id: string;
+        device_seq: number;
+        status: OutboxStatus;
+        body: string;
+      }>(
+        "SELECT event_id,device_seq,status,body FROM local_outbox WHERE status IN ('pending','retry') ORDER BY device_seq",
+      );
+      return rows.map((r): OutboxRow => ({
+        eventId: r.event_id,
+        deviceSeq: r.device_seq,
+        status: r.status,
+        body: r.body,
+      }));
+    },
+    async mark(eventId, status, message) {
+      await db.runAsync(
+        'UPDATE local_outbox SET status=?,message=? WHERE event_id=?',
+        status,
+        message ?? null,
+        eventId,
+      );
+    },
+  };
+}
+
+export async function outboxCounts(db: SalesDb) {
+  const row = await db.getFirstAsync<{ pending: number; failed: number }>(
+    `SELECT sum(status IN ('pending','retry')) pending,sum(status IN ('conflict','rejected')) failed FROM local_outbox`,
+  );
+  return { pending: row?.pending ?? 0, failed: row?.failed ?? 0 };
+}
+
+export async function currentShift(db: SalesDb): Promise<LocalShift | null> {
+  const row = await db.getFirstAsync<{ id: string; business_date: string; opening_cash: string }>(
+    "SELECT id,business_date,opening_cash FROM shifts WHERE status='open' ORDER BY opened_at DESC",
+  );
+  return row
+    ? { id: row.id, businessDate: row.business_date, openingCash: row.opening_cash }
+    : null;
+}
+
+/** Event pembukaan shift ini, menjadi dependensi event berikutnya di shift yang sama. */
+export async function shiftEvent(db: SalesDb, shift: string) {
+  const row = await db.getFirstAsync<{ event_id: string }>(
+    "SELECT event_id FROM local_outbox WHERE type='shift.opened' AND json_extract(body,'$.payload.shift')=?",
+    shift,
+  );
+  return row?.event_id;
+}
+
+/** Kas seharusnya di laci menurut catatan lokal. */
+export async function localExpected(db: SalesDb, shift: LocalShift) {
+  const sales = await db.getFirstAsync<{ s: number | null }>(
+    'SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=?',
+    shift.id,
+  );
+  const cash = await db.getFirstAsync<{ s: number | null }>(
+    "SELECT sum(CASE direction WHEN 'in' THEN CAST(amount AS INTEGER) ELSE -CAST(amount AS INTEGER) END) s FROM cash_movements WHERE shift=?",
+    shift.id,
+  );
+  return Number(shift.openingCash) + (sales?.s ?? 0) + (cash?.s ?? 0);
+}
+
+/** Buka shift lokal; pemanggil menyediakan id baru. */
+export async function openShiftLocal(db: SalesDb, businessDate: string, openingCash: string) {
+  const shift = uuidv7();
+  const openedAt = new Date().toISOString();
+  await record(
+    db,
+    'shift.opened',
+    { shift, openedAt, openingCash },
+    businessDate,
+    [],
+    async (tx) => {
+      await tx.runAsync(
+        'INSERT INTO shifts(id,business_date,opening_cash,opened_at) VALUES(?,?,?,?)',
+        shift,
+        businessDate,
+        openingCash,
+        openedAt,
+      );
+    },
+  );
+  return { id: shift, businessDate, openingCash };
+}
+
+/** Pakai shift dari server bila perangkat belum mengenalnya, misalnya setelah instal ulang. */
+export async function adoptShift(db: SalesDb, s: LocalShift) {
+  await db.runAsync(
+    'INSERT OR IGNORE INTO shifts(id,business_date,opening_cash,opened_at) VALUES(?,?,?,?)',
+    s.id,
+    s.businessDate,
+    s.openingCash,
+    new Date().toISOString(),
+  );
+}
+
+export { meta, setMeta };

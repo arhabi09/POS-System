@@ -128,5 +128,15 @@ class TerminalModule : Module() {
         .put("boot", boot()).put("attempts", 0).toString())
     }
     AsyncFunction("offline") { code: String, pin: String -> offline(code, pin) }
+    // Kunci SQLCipher per tenant: 32 byte acak, disimpan terenkripsi oleh Keystore.
+    AsyncFunction("databaseKey") { tenant: String ->
+      val id = "db.$tenant"
+      read(id) ?: ByteArray(32).also { SecureRandom().nextBytes(it) }
+        .joinToString("") { "%02x".format(it) }.also { save(id, it) }
+    }
+    AsyncFunction("sha256") { value: String ->
+      MessageDigest.getInstance("SHA-256").digest(value.toByteArray())
+        .joinToString("") { "%02x".format(it) }
+    }
   }
 }
