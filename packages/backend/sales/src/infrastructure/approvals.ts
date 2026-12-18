@@ -2,7 +2,7 @@ import { AuthorizationError, DomainError } from '@pos/backend-shared-kernel';
 import type { approvalActions } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
-import type { SalesContext } from './events.js';
+import type { SalesContext } from './context.js';
 
 type Action = (typeof approvalActions)[number];
 const needed: Record<Action, string> = {

@@ -1,7 +1,7 @@
 import type { SalesDay, SalesState } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
-import type { SalesContext } from './events.js';
+import type { SalesContext } from './context.js';
 
 /** Kode bawaan bila pemilik belum mengatur: huruf awal dan enam karakter heksadesimal ID. */
 const fallback = (prefix: string, id: string) =>

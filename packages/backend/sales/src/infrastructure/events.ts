@@ -5,14 +5,9 @@ import type { EntityManager } from 'typeorm';
 
 import { useApproval } from './approvals.js';
 
-export type SalesContext = {
-  tid: string;
-  oid: string;
-  did: string;
-  register: string;
-  mid: string;
-  permissions: string[];
-};
+import type { SalesContext } from './context.js';
+
+export type { SalesContext };
 type Line = { debit: string; credit: string; amount: string };
 type DrawerKind = 'opening' | 'sale' | 'in' | 'out' | 'refund';
 /** Fungsi modul lain yang disuntikkan aplikasi, agar modul sales tidak mengimpor modul bisnis lain. */
