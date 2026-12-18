@@ -86,6 +86,8 @@ export const saleCompleted = z.strictObject({
   taxIncluded: z.boolean(),
   totals: cartTotalsSchema,
   payment: z.strictObject({ tendered: rupiahSchema, change: rupiahSchema }),
+  /** Persetujuan supervisor untuk menjual melebihi stok Toko (kebijakan allow_with_approval). */
+  stockApproval: z.uuid().optional(),
 });
 export const shiftClosed = z.strictObject({
   shift: z.uuid(),
@@ -138,7 +140,7 @@ export const pushResult = z.object({
     z.object({ eventId: z.uuid(), status: pushStatus, message: z.string().optional() }),
   ),
 });
-export const approvalActions = ['void', 'refund', 'price', 'handover'] as const;
+export const approvalActions = ['void', 'refund', 'price', 'handover', 'stock'] as const;
 export const approveRequest = z.strictObject({
   code: z.string().trim().min(1).max(32),
   pin: z.string().regex(/^\d{6}$/),
@@ -177,7 +179,9 @@ export const receiptLookup = z.object({
     }),
   ),
 });
+export const stockPolicies = ['block', 'allow', 'allow_with_approval'] as const;
 export const salesSettingsSchema = z.object({
+  stockPolicy: z.enum(stockPolicies),
   serviceRate: rate,
   taxRate: rate,
   taxIncluded: z.boolean(),
@@ -199,6 +203,7 @@ export const salesSettingsInput = z.strictObject({
   taxIncluded: z.boolean(),
   maxDiscount: rate,
   tolerance: rupiahSchema,
+  stockPolicy: z.enum(stockPolicies),
   outletCode: codeSchema,
   registers: z.array(z.strictObject({ id: z.uuid(), code: codeSchema })).max(50),
 });
@@ -282,3 +287,53 @@ export const snapshotSchema = z.object({
   stock: z.array(z.object({ variant: z.uuid(), available: z.string() })).optional(),
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
+
+export const deviceStatus = z.strictObject({
+  pending: z.number().int().nonnegative(),
+  failed: z.number().int().nonnegative(),
+  lastSync: z.iso.datetime().nullable(),
+  deviceTime: z.iso.datetime(),
+  appVersion: z.string().max(40),
+});
+export const devicesSchema = z.array(
+  z.object({
+    device: z.uuid(),
+    register: z.string(),
+    cashier: z.string().nullable(),
+    pending: z.number(),
+    failed: z.number(),
+    lastSync: z.string().nullable(),
+    reportedAt: z.string().nullable(),
+    stale: z.boolean(),
+    clockSkew: z.boolean(),
+  }),
+);
+export const reviewQueueSchema = z.object({
+  orders: z.array(
+    z.object({
+      id: z.uuid(),
+      receipt: z.string(),
+      cashier: z.string(),
+      total: z.string(),
+      flags: z.array(z.string()),
+      stockApproved: z.boolean(),
+      occurredAt: z.string(),
+    }),
+  ),
+  conflicts: z.array(
+    z.object({
+      id: z.uuid(),
+      eventId: z.uuid(),
+      type: z.string(),
+      device: z.string(),
+      received: z.string(),
+    }),
+  ),
+});
+export const reviewInput = z.strictObject({
+  kind: z.enum(['order', 'conflict']),
+  id: z.uuid(),
+  note: z.string().trim().min(1).max(250),
+});
+export type DeviceStatus = z.infer<typeof deviceStatus>;
+export type ReviewQueue = z.infer<typeof reviewQueueSchema>;

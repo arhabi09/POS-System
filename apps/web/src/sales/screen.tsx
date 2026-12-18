@@ -41,6 +41,7 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
         taxIncluded: f.get('included') === 'on',
         maxDiscount: text(f, 'discount') || '0',
         tolerance: text(f, 'tolerance') || '0',
+        stockPolicy: text(f, 'policy') as 'block' | 'allow' | 'allow_with_approval',
         outletCode: text(f, 'code').toUpperCase(),
         registers: data.settings.registers.map((r) => ({
           id: r.id,
@@ -207,6 +208,16 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
             <label>
               {tr('Toleransi selisih kas (Rp)', 'Cash difference tolerance (Rp)')}
               <input name="tolerance" inputMode="numeric" defaultValue={data.settings.tolerance} />
+            </label>
+            <label>
+              {tr('Jika stok Toko kurang', 'When store stock is short')}
+              <select name="policy" defaultValue={data.settings.stockPolicy}>
+                <option value="block">{tr('Tolak penjualan', 'Block the sale')}</option>
+                <option value="allow">{tr('Izinkan dan tandai', 'Allow and flag')}</option>
+                <option value="allow_with_approval">
+                  {tr('Izinkan dengan persetujuan', 'Allow with approval')}
+                </option>
+              </select>
             </label>
             <button className="primary">{tr('Simpan', 'Save')}</button>
           </fieldset>

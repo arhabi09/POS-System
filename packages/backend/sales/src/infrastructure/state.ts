@@ -13,12 +13,13 @@ type Settings = {
   tax_included: boolean;
   max_discount: string;
   tolerance: string;
+  stock_policy: 'block' | 'allow' | 'allow_with_approval';
   code: string;
 };
 async function settings(db: EntityManager, oid: string) {
   const [s] = await db.query<Settings[]>(
     `SELECT trim_scale(service_rate)::text service_rate,trim_scale(tax_rate)::text tax_rate,tax_included,
- trim_scale(max_discount)::text max_discount,trim_scale(tolerance)::text tolerance,code FROM sales.settings WHERE outlet_id=$1`,
+ trim_scale(max_discount)::text max_discount,trim_scale(tolerance)::text tolerance,stock_policy,code FROM sales.settings WHERE outlet_id=$1`,
     [oid],
   );
   return {
@@ -27,6 +28,7 @@ async function settings(db: EntityManager, oid: string) {
     taxIncluded: s?.tax_included ?? false,
     maxDiscount: s?.max_discount ?? '0',
     tolerance: s?.tolerance ?? '0',
+    stockPolicy: s?.stock_policy ?? 'block',
     outletCode: s?.code ?? fallback('O', oid),
   };
 }
@@ -82,10 +84,8 @@ export async function salesDay(db: EntityManager, oid: string, date: string): Pr
  WHERE r.outlet_id=$1 ORDER BY r.name`,
     [oid],
   );
-  const { serviceRate, taxRate, taxIncluded, maxDiscount, tolerance, outletCode } = await settings(
-    db,
-    oid,
-  );
+  const { serviceRate, taxRate, taxIncluded, maxDiscount, tolerance, stockPolicy, outletCode } =
+    await settings(db, oid);
   return {
     shifts,
     orders,
@@ -95,6 +95,7 @@ export async function salesDay(db: EntityManager, oid: string, date: string): Pr
       taxIncluded,
       maxDiscount,
       tolerance,
+      stockPolicy,
       outletCode,
       registers: registers.map((r) => ({
         id: r.id,
@@ -115,14 +116,15 @@ export async function saveSettings(
     taxIncluded: boolean;
     maxDiscount: string;
     tolerance: string;
+    stockPolicy: 'block' | 'allow' | 'allow_with_approval';
     outletCode: string;
     registers: { id: string; code: string }[];
   },
 ) {
   await db.query(
-    `INSERT INTO sales.settings(tenant_id,outlet_id,code,service_rate,tax_rate,tax_included,max_discount,tolerance) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+    `INSERT INTO sales.settings(tenant_id,outlet_id,code,service_rate,tax_rate,tax_included,max_discount,tolerance,stock_policy) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
  ON CONFLICT(tenant_id,outlet_id) DO UPDATE SET code=excluded.code,service_rate=excluded.service_rate,tax_rate=excluded.tax_rate,
- tax_included=excluded.tax_included,max_discount=excluded.max_discount,tolerance=excluded.tolerance`,
+ tax_included=excluded.tax_included,max_discount=excluded.max_discount,tolerance=excluded.tolerance,stock_policy=excluded.stock_policy`,
     [
       tid,
       input.outlet,
@@ -132,6 +134,7 @@ export async function saveSettings(
       input.taxIncluded,
       input.maxDiscount,
       input.tolerance,
+      input.stockPolicy,
     ],
   );
   for (const r of input.registers)
