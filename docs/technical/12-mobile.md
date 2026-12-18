@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.1 · 18 Desember 2026
+Aktif v1.2 · 18 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -9,6 +9,12 @@ Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native d
 Modul Expo lokal `Terminal` menyimpan kunci privat Ed25519, identitas terminal dan paket verifikasi di SQLite terpisah. Nilai tiap rekaman dienkripsi dengan AES-GCM dan kunci dari Android Keystore. Nama rekaman, termasuk kode karyawan, masih terlihat di metadata SQLite. Kunci privat hanya digunakan dalam modul native. Penyimpanan transaksi dengan SQLCipher di bawah tetap merupakan target terpisah.
 
 Pemeriksaan PIN offline memakai Argon2id serta tanda tangan server. Penghitung percobaan disimpan sebelum menghitung hash. Batas waktu memakai waktu server, jam perangkat, waktu monoton dan nomor boot. Validasi offline tidak memperbarui batas 24 jam. Lihat [TDD 06](06-authentication.md#implementasi-kasir-android) untuk protokol dan batas sesi.
+
+## Pencarian harga
+
+Kasir dengan `products.read` dapat memakai kamera setelah memberi izin atau memasukkan kode secara manual. Dialog izin Android tidak mengakhiri sesi. Kamera hanya aktif saat memilih **Pindai**. Hasil pindai dikirim sebagai teks ke `POST /v1/identity/cashier/catalog` beserta jumlah, JWT kasir dan `X-Device-Id`. Server memvalidasi sesi dan menentukan outlet dari perangkat. Perubahan jumlah mengosongkan hasil sampai pengguna mencari ulang. Lihat [prioritas harga](../database/04-catalog.md#implementasi-awal).
+
+Pencarian saat ini memerlukan koneksi. Penyimpanan dan sinkronisasi katalog offline masih mengikuti rancangan di bawah.
 
 ## Platform
 
@@ -94,3 +100,4 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 | 0.1 | 17 Desember 2026 | Usulkan platform, pustaka mobile, data lokal terenkripsi, integrasi perangkat kasir, target performa dan pembaruan aplikasi. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 18 Desember 2026 | Jelaskan penyimpanan terenkripsi dan validasi waktu terminal. |
+| 1.2 | 18 Desember 2026 | Catat pencarian dan pemindaian harga saat kasir online. |

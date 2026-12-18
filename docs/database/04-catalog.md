@@ -1,8 +1,17 @@
 # 04 — Produk dan katalog
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 18 Desember 2026
 
 Katalog mengelola identitas barang dan menu, varian, satuan, barcode, harga jual dan paket. Gunakan [konvensi database](conventions.md) dan kriteria penerimaan CAT-01 hingga CAT-04, POS-02 serta SaaS-05 di [PRD](../prd.md).
+
+## Implementasi awal
+
+- Katalog memakai tabel kategori, satuan, produk, varian, satuan varian dan barcode. Kombinasi atribut disimpan sebagai nama varian unik per produk. Sistem membuat UUID v7 di PostgreSQL. SKU manual dinormalisasi ke huruf kapital. SKU dan kode internal kosong diisi server. SKU tetap unik selama produk nonaktif.
+- Kuota awal menghitung semua produk induk, termasuk produk nonaktif. Paket Starter membatasi 500 produk. Penulisan dikunci per tenant, memeriksa versi produk, lalu menyimpan semua perubahan dalam satu transaksi. Nonaktifkan varian lama tanpa menghapus ID. Saat modul transaksi tersedia, panggil `markVariantUsed` dalam transaksi pertama untuk mengunci jenis produk dan satuan dasar.
+- `pricing.product_prices` menyimpan harga dasar per satuan varian dan aturan bertingkat dalam JSONB. Gunakan tanggal lokal usaha dan rentang tanggal inklusif. Utamakan outlet yang cocok, lalu grup pelanggan yang cocok, lalu ambang terbesar yang terpenuhi. Bila tidak ada aturan yang cocok, pakai harga dasar. Tolak periode bertumpuk untuk ambang dan cakupan identik. Perubahan tersimpan di `pricing.product_price_histories` yang hanya bisa ditambah oleh aplikasi. Dashboard pemilik menampilkan 100 perubahan terbaru.
+- `GET /v1/catalog` membaca katalog usaha. `POST /v1/catalog/master` menyimpan satuan atau kategori, `POST /v1/catalog/products` menyimpan produk dan `POST /v1/catalog/quote` menghitung harga di server. Pemilik atau Admin dengan izin yang sesuai mengelola data. Harga outlet lain di luar akses pengguna tidak ditampilkan dan produk dengan aturan tersebut tidak boleh ditimpa. Hasil cek harga dibatasi 50 satuan, kecocokan barcode persis didahulukan.
+- Impor XLSX hanya membuat produk baru, maksimal 500 produk per permintaan dalam batas body API. Buat kategori dan satuan sebelum impor. Gunakan satu baris per satuan dan tulis satuan dasar lebih dulu. Samakan Grup untuk semua varian satu produk dan nama varian untuk semua satuannya. Barcode pemasok dipisahkan koma. Kolom harga khusus mengikuti JSON hasil ekspor dengan ID outlet usaha asal. Kode ganda, format angka barcode, satuan tak dikenal dan kuota berlebih menghalangi konfirmasi.
+- Rancangan 17 tabel di bawah tetap menjadi acuan pengembangan lanjutan. Merek, foto, atribut terpisah, pemasok, komponen paket, resep, stok, HPP dan transaksi belum ditangani oleh formulir ini. Katalog dibaca online. Pengiriman event sinkronisasi belum aktif.
 
 ## Identitas dan histori
 
@@ -86,10 +95,11 @@ Inventory menyimpan saldo, mutasi, batas minimum dan nilai persediaan. Purchasin
 
 ## Detail yang masih terbuka
 
-Tentukan prioritas bila harga outlet dan golongan pelanggan sama-sama berlaku, perlakuan produk nonaktif terhadap kuota dan aturan migrasi sisa stok ke produk pengganti.
+Konfirmasi prioritas harga dan aturan kuota sementara di atas. Tentukan aturan migrasi sisa stok ke produk pengganti.
 
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Catat keputusan katalog, rancangan tabel, kuota induk, penguncian histori dan uji integrasi stok. |
+| 0.2 | 18 Desember 2026 | Catat skema awal, kuota, prioritas harga, histori dan batas impor. |

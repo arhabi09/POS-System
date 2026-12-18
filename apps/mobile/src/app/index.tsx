@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { PriceLookup } from '../PriceLookup';
+import { useRef, useEffect, useEffectEvent, useState } from 'react';
 import {
   Alert,
   AppState,
@@ -61,6 +62,7 @@ export default function Screen() {
       read: () => value,
     };
   });
+  const permissionPrompt = useRef(false);
   const active = account?.active;
   const setup = !binding || admin;
   const manage = active?.permissions.includes('devices.manage');
@@ -109,7 +111,8 @@ export default function Screen() {
         setBusy(false);
       });
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') onLock(false);
+      // Android reports the system permission dialog as background.
+      if (state === 'background' && !permissionPrompt.current) onLock(false);
     });
     return () => {
       subscription.remove();
@@ -526,6 +529,20 @@ export default function Screen() {
                       'Identity verified. Shift not opened.',
                     )}
                   </Text>
+                  {cashier.accessToken && cashier.permissions.includes('products.read') && (
+                    <PriceLookup
+                      token={cashier.accessToken}
+                      device={binding.did}
+                      permissionPrompt={(open) => {
+                        permissionPrompt.current = open;
+                      }}
+                      colors={c}
+                      tr={tr}
+                      onDenied={() => {
+                        lock();
+                      }}
+                    />
+                  )}
                   {button(tr('Kunci & ganti kasir', 'Lock & switch cashier'), lock, true)}
                 </>
               ) : (

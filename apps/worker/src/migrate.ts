@@ -1,3 +1,5 @@
+import { Catalog1797562809000 } from '@pos/backend-catalog';
+import { Prices1797562810000 } from '@pos/backend-pricing';
 import { AccountsTemplate1797562806000 } from '@pos/backend-accounting';
 import { Trials1797562805000 } from '@pos/backend-subscription';
 import { Locations1797562804000 } from '@pos/backend-inventory';
@@ -44,6 +46,8 @@ export async function migrate(
       AccountsTemplate1797562806000,
       Registers1797562807000,
       Devices1797562808000,
+      Catalog1797562809000,
+      Prices1797562810000,
     ],
   });
   await db.initialize();
