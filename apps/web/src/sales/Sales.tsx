@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, Lock, Printer, Search, TriangleAlert, Check } from 'lucide-react';
-import { salesDaySchema, type SalesDay } from '@pos/contracts';
+import { orderDetailSchema, salesDaySchema, type OrderDetail, type SalesDay } from '@pos/contracts';
 import { useApp } from '../app/session';
 import { Alert, Button, Card, cx } from '../ui/kit';
-import { Badge, Confirm, Table } from '../ui/dialog';
+import { Badge, Confirm, Modal, Table } from '../ui/dialog';
 import { filterOrders, shiftDifference, tabCounts, type Tab } from './filter';
 
 const rupiah = (v: string | number) => 'Rp' + Math.round(Number(v)).toLocaleString('id-ID');
@@ -20,6 +20,12 @@ export function SalesPage() {
   const [cashier, setCashier] = useState('');
   const [query, setQuery] = useState('');
   const [closing, setClosing] = useState<string>();
+  const [detail, setDetail] = useState<OrderDetail>();
+  const openDetail = (id: string) => {
+    run(async () => {
+      setDetail(orderDetailSchema.parse(await api(`sales/${outlet}/orders/${id}`)));
+    });
+  };
   const [failedState, setFailedState] = useState({ key: '', message: '' });
   const key = `${outlet}|${day}`;
   // Hanya balasan untuk filter terbaru yang dipakai; balasan lama yang datang belakangan diabaikan.
@@ -242,8 +248,22 @@ export function SalesPage() {
           ]}
         >
           {shown.map((o) => (
-            <tr key={o.id}>
-              <td className="font-semibold">{o.receipt}</td>
+            <tr
+              key={o.id}
+              onClick={() => {
+                openDetail(o.id);
+              }}
+              className="cursor-pointer hover:bg-[var(--pos-bg-subtle)]"
+            >
+              <td className="font-semibold">
+                <button
+                  type="button"
+                  className="hover:underline"
+                  aria-label={`${o.receipt}, ${tr('lihat detail', 'view detail')}`}
+                >
+                  {o.receipt}
+                </button>
+              </td>
               <td className="font-medium">{time(o.occurredAt)}</td>
               <td className="font-medium">{o.cashier}</td>
               <td className="text-right font-bold">{rupiah(o.total)}</td>
@@ -333,6 +353,93 @@ export function SalesPage() {
           </p>
         )}
       </div>
+      {detail && (
+        <Modal
+          open
+          wide
+          title={`${tr('Transaksi', 'Transaction')} ${detail.receipt}`}
+          onClose={() => {
+            setDetail(undefined);
+          }}
+        >
+          <div className="grid gap-4 text-sm">
+            <p className="text-[var(--pos-text-secondary)]">
+              {time(detail.occurredAt)} · {detail.cashier} · {detail.register}
+            </p>
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-xs text-[var(--pos-text-secondary)]">
+                  <th className="py-2 font-semibold">{tr('Barang', 'Item')}</th>
+                  <th className="py-2 text-right font-semibold">{tr('Jumlah', 'Qty')}</th>
+                  <th className="py-2 text-right font-semibold">{tr('Harga', 'Price')}</th>
+                  <th className="py-2 text-right font-semibold">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {detail.lines.map((l) => (
+                  <tr key={l.id} className="border-t border-[var(--pos-border-default)]">
+                    <td className="py-2.5">
+                      <span className="font-medium">{l.name}</span>
+                      {Number(l.refunded) > 0 && (
+                        <span className="ml-2 text-xs font-semibold text-[var(--pos-status-danger)]">
+                          {tr('direfund', 'refunded')} {l.refunded}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      {l.quantity} {l.unit}
+                    </td>
+                    <td className="py-2.5 text-right">{rupiah(l.price)}</td>
+                    <td className="py-2.5 text-right font-semibold">{rupiah(l.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="grid gap-1.5 rounded-[var(--pos-radius-md)] bg-[var(--pos-bg-subtle)] p-4">
+              {[
+                ['Subtotal', detail.subtotal],
+                [tr('Diskon', 'Discount'), detail.discount],
+                [tr('Layanan', 'Service'), detail.service],
+                [tr('Pajak', 'Tax'), detail.tax],
+              ].map(([k, v]) => (
+                <div key={k} className="flex justify-between text-[var(--pos-text-secondary)]">
+                  <span>{k}</span>
+                  <span>{rupiah(v ?? '0')}</span>
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-[var(--pos-border-default)] pt-2 text-base font-bold">
+                <span>Total</span>
+                <span>{rupiah(detail.total)}</span>
+              </div>
+              <div className="flex justify-between text-[var(--pos-text-secondary)]">
+                <span>{tr('Tunai diterima · kembalian', 'Cash received · change')}</span>
+                <span>
+                  {rupiah(detail.tendered)} · {rupiah(detail.change)}
+                </span>
+              </div>
+            </div>
+            {detail.refunds.length > 0 && (
+              <div className="grid gap-2">
+                <h3 className="font-semibold">Refund</h3>
+                {detail.refunds.map((f) => (
+                  <div key={f.id} className="flex justify-between gap-3">
+                    <span className="text-[var(--pos-text-secondary)]">{f.reason}</span>
+                    <span className="font-semibold text-[var(--pos-status-danger)]">
+                      −{rupiah(f.amount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="text-xs text-[var(--pos-text-muted)]">
+              {tr(
+                'Refund dilakukan dari aplikasi kasir dengan persetujuan supervisor.',
+                'Refunds are made from the register with supervisor approval.',
+              )}
+            </p>
+          </div>
+        </Modal>
+      )}
       <Confirm
         open={!!closing}
         danger

@@ -52,6 +52,7 @@ import {
   moveCash,
   openShift,
   salesDay,
+  orderDetail,
   salesState,
   saveSettings,
   shiftExists,
@@ -419,7 +420,21 @@ export class SalesController {
       const a = actor.context.active;
       if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
         throw new ForbiddenException();
-      return salesDay(actor.db, oid, day);
+      return salesDay(actor.db, oid, day, a.is_owner || a.permissions.includes('reports.profit'));
+    });
+  }
+
+  @Get('sales/:outlet/orders/:id')
+  order(@Req() req: FastifyRequest, @Param('outlet') outlet: string, @Param('id') id: string) {
+    const oid = parse(z.uuid(), outlet);
+    const order = parse(z.uuid(), id);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
+        throw new ForbiddenException();
+      const detail = await orderDetail(actor.db, oid, order);
+      if (!detail) throw new NotFoundException();
+      return detail;
     });
   }
 

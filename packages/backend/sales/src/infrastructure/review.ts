@@ -14,12 +14,13 @@ export async function devices(db: EntityManager, oid: string) {
       reportedAt: string | null;
       stale: boolean;
       clockSkew: boolean;
+      appVersion: string | null;
     }[]
   >(
     `SELECT d.id device,r.name register,m.display_name cashier,coalesce(s.pending,0) pending,coalesce(s.failed,0) failed,
  s.last_sync::text "lastSync",s.reported_at::text "reportedAt",
  coalesce(s.reported_at<clock_timestamp()-interval '15 minutes',true) stale,
- coalesce(abs(extract(epoch FROM s.device_time-s.reported_at))>300,false) "clockSkew"
+ coalesce(abs(extract(epoch FROM s.device_time-s.reported_at))>300,false) "clockSkew",s.app_version "appVersion"
  FROM identity.devices d JOIN core.registers r ON r.id=d.register_id
  LEFT JOIN sync.device_status s ON s.device_id=d.id LEFT JOIN core.tenant_memberships m ON m.id=s.membership_id
  WHERE d.outlet_id=$1 AND d.revoked_at IS NULL ORDER BY r.name`,

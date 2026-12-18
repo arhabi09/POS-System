@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.6 · 18 Desember 2026
+Draft v0.7 · 19 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -22,6 +22,7 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - **Serah terima** lewat event `shift.handover`; selisih kas di atas `tolerance` outlet memerlukan persetujuan minimal sebesar selisih. Shift berlanjut dengan kasir pengganti (`sales.shifts.cashier`). **Tutup paksa** dari dashboard oleh pemilik atau pemegang `sales.void.approve` dengan alasan; laporan shift dicetak dari browser.
 - **Penjualan offline** dicatat atas nama kasir di payload walau dikirim sesi kasir lain, bila kasir itu aktif di outlet dengan `sales.create`. Kasir yang sudah dinonaktifkan saat event tiba tetap dicatat dengan tanda `cashier_review` karena uang sudah diterima; ID yang bukan anggota usaha ditolak.
 - **Tinjau.** Penjualan bertanda dan bukti konflik yang belum ditinjau tampil di dashboard (`GET /v1/sales/:outlet/review`). Pemilik atau pemegang `sales.void.approve` menandai selesai dengan catatan di `sales.reviews`; tanda pesanan tidak diubah.
+- **Ringkasan dan detail dashboard.** `GET /v1/sales/:outlet?date=` menyertakan `summary`: pendapatan bersih tanpa layanan dan pajak serta HPP (dari `inventory.stock_movements` jual dengan ID sama dengan `sales.order_items.id`, dikurangi bagian yang direfund), hanya untuk pemilik atau pemegang `reports.profit`, dan lima produk terlaris. `GET /v1/sales/:outlet/orders/:id` mengembalikan baris, jumlah yang sudah direfund, pembayaran dan refund. Status perangkat menyertakan versi aplikasi terakhir.
 - **Struk** teks dibagikan lewat share sheet Android dan dapat dibagikan ulang dengan nomor sama.
 - Belum tercakup: cetak thermal Bluetooth/USB (menunggu printer uji), item insidental dan promo (modul 3), diskon transaksi di layar kasir, PIN untuk pemilik di perangkat.
 
@@ -107,3 +108,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.4 | 18 Desember 2026 | Catat persetujuan supervisor, void, refund, ubah harga, parkir, serah terima, tutup paksa dan struk bagikan. |
 | 0.5 | 18 Desember 2026 | Catat atribusi kasir penjualan offline. |
 | 0.6 | 18 Desember 2026 | Catat antrean tinjau dan persetujuan stok. |
+| 0.7 | 19 Desember 2026 | Catat ringkasan laba dan produk terlaris, detail transaksi dashboard dan versi aplikasi perangkat. |

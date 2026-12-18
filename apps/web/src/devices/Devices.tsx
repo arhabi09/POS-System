@@ -189,6 +189,7 @@ export function DevicesPage() {
         <Table
           head={[
             { label: tr('Perangkat', 'Device') },
+            { label: tr('Versi app', 'App version') },
             { label: tr('Koneksi', 'Connection') },
             { label: tr('Lapor terakhir', 'Last report') },
             { label: tr('Sinkron sukses', 'Last sync') },
@@ -209,6 +210,7 @@ export function DevicesPage() {
                     {d.cashier ?? tr('Belum ada kasir', 'No cashier')}
                   </span>
                 </td>
+                <td className="font-medium">{d.appVersion ?? '—'}</td>
                 <td>
                   <span className="flex flex-wrap gap-1">
                     <Badge
@@ -262,7 +264,7 @@ export function DevicesPage() {
           })}
           {devices.length === 0 && (
             <tr>
-              <td colSpan={7} className="text-center text-[var(--pos-text-secondary)]">
+              <td colSpan={8} className="text-center text-[var(--pos-text-secondary)]">
                 {tr('Belum ada perangkat di outlet ini.', 'No devices at this outlet.')}
               </td>
             </tr>
