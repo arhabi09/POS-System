@@ -15,6 +15,8 @@ const migrations = [
      total TEXT NOT NULL, payload TEXT NOT NULL, created TEXT NOT NULL);
    CREATE TABLE local_outbox(event_id TEXT PRIMARY KEY, device_seq INTEGER NOT NULL UNIQUE,
      type TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', message TEXT);`,
+  `CREATE TABLE parked_carts(queue INTEGER PRIMARY KEY, name TEXT NOT NULL, cart TEXT NOT NULL, created TEXT NOT NULL);
+   ALTER TABLE sales ADD COLUMN printout TEXT;`,
 ];
 
 export type SalesDb = SQLiteDatabase;
@@ -193,3 +195,32 @@ export async function adoptShift(db: SalesDb, s: LocalShift) {
 }
 
 export { meta, setMeta };
+
+export type Parked = { queue: number; name: string; cart: string; created: string };
+/** Parkir keranjang dengan nomor antrean; tidak menahan stok. */
+export async function parkCart(db: SalesDb, name: string, cart: string, queue: number) {
+  await db.runAsync(
+    'INSERT INTO parked_carts(queue,name,cart,created) VALUES(?,?,?,?)',
+    queue,
+    name,
+    cart,
+    new Date().toISOString(),
+  );
+}
+export async function parkedCarts(db: SalesDb): Promise<Parked[]> {
+  return db.getAllAsync<Parked>('SELECT queue,name,cart,created FROM parked_carts ORDER BY queue');
+}
+export async function takeParked(db: SalesDb, queue: number) {
+  const row = await db.getFirstAsync<Parked>(
+    'SELECT queue,name,cart,created FROM parked_carts WHERE queue=?',
+    queue,
+  );
+  await db.runAsync('DELETE FROM parked_carts WHERE queue=?', queue);
+  return row;
+}
+export async function shiftReceipts(db: SalesDb, shift: string) {
+  return db.getAllAsync<{ receipt: string; total: string; printout: string | null }>(
+    'SELECT receipt,total,printout FROM sales WHERE shift=? ORDER BY created DESC',
+    shift,
+  );
+}
