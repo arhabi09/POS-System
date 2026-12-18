@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   Body,
   Controller,
@@ -18,8 +18,15 @@ import { z } from 'zod';
 import { AppError } from '@pos/backend-shared-kernel';
 import { selectTenant } from '@pos/backend-core';
 import { canonicalJson } from '@pos/business-logic';
-import { pushRequest, salesSettingsInput, type PushStatus, type SyncEvent } from '@pos/contracts';
-import { applyStock, type SaleAction } from '@pos/backend-inventory';
+import {
+  approveRequest,
+  pushRequest,
+  refundRequest,
+  salesSettingsInput,
+  type PushStatus,
+  type SyncEvent,
+} from '@pos/contracts';
+import { applyStock, type ReturnAction, type SaleAction } from '@pos/backend-inventory';
 import { markVariantUsed } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
 import { postEventJournal, postStockJournal } from '@pos/backend-accounting';
@@ -28,6 +35,13 @@ import { drawerExpected, recordDrawer } from '@pos/backend-cash-management';
 import {
   closeShift,
   completeSale,
+  createApproval,
+  forceCloseShift,
+  handoverShift,
+  receiptLookup,
+  refundSale,
+  voidCart,
+  type RefundHooks,
   moveCash,
   openShift,
   salesDay,
@@ -39,7 +53,7 @@ import {
 } from '@pos/backend-sales';
 import { parse } from './security.js';
 import { Sessions } from './sessions.js';
-import { cashier } from './terminals.js';
+import { cashier, checkPin } from './terminals.js';
 
 type Verified = { tid: string; did: string; oid: string; sid: string; mid: string };
 
@@ -109,7 +123,50 @@ function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
       postEventJournal(db, ctx.tid, source, businessDate, kind, lines),
     drawer: (e) => recordDrawer(db, ctx.tid, { ...e, actor: ctx.mid }),
     drawerExpected: (shift) => drawerExpected(db, shift),
+    async permissionsOf(mid) {
+      try {
+        return (await cashier(db, mid, ctx.oid)).permissions;
+      } catch {
+        return [];
+      }
+    },
     payment: (p) => recordCashPayment(db, ctx.tid, p),
+  };
+}
+
+function refundHooks(db: EntityManager, ctx: SalesContext): RefundHooks {
+  const base = hooks(db, ctx);
+  return {
+    journal: (source, date, kind, lines) => base.journal(source, date, kind, lines),
+    drawer: (e) => base.drawer(e),
+    async saleCost(item) {
+      const [row] = await db.query<{ cost: string }[]>(
+        `SELECT trim_scale(round(CASE WHEN delta<>0 THEN abs(amount/delta) ELSE 0 END,6))::text cost
+ FROM inventory.stock_movements WHERE id=$1 AND kind='sale'`,
+        [item],
+      );
+      return row?.cost ?? '0';
+    },
+    async returnStock(lines, reason, businessDate) {
+      const actions: ReturnAction[] = lines.map((l) => ({
+        kind: 'return',
+        requestId: randomUUID(),
+        variant: l.variant,
+        location: 'store',
+        quantity: l.quantity,
+        reason,
+        cost: l.cost,
+        damaged: l.damaged,
+      }));
+      await applyStock(
+        db,
+        { tid: ctx.tid, mid: ctx.mid, oid: ctx.oid, owner: false, permissions: ctx.permissions },
+        actions,
+        (id) => markVariantUsed(db, id),
+        (id) => postStockJournal(db, id),
+        { businessDate },
+      );
+    },
   };
 }
 
@@ -124,6 +181,10 @@ async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
       return completeSale(db, ctx, e, h);
     case 'shift.closed':
       return closeShift(db, ctx, e, h);
+    case 'sales.cart.voided':
+      return voidCart(db, ctx, e);
+    case 'shift.handover':
+      return handoverShift(db, ctx, e, h);
   }
 }
 const shiftOf = (e: SyncEvent) => ('shift' in e.payload ? e.payload.shift : null);
@@ -136,6 +197,55 @@ export class SalesController {
   async state(@Req() req: FastifyRequest) {
     const v = await this.sessions.security.verifyCashier(req);
     return this.sessions.transaction(async (db) => salesState(db, await scope(db, v)));
+  }
+
+  @Post('identity/cashier/approve')
+  async approve(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(approveRequest, body);
+    const result = await this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      const checked = await checkPin(db, input.code, input.pin, ctx.oid);
+      if ('error' in checked) return checked;
+      const [m] = await db.query<{ owner: boolean }[]>(
+        'SELECT is_owner owner FROM core.tenant_memberships WHERE id=$1',
+        [checked.mid],
+      );
+      const profile = await cashier(db, checked.mid, ctx.oid);
+      const approval = await createApproval(
+        db,
+        ctx,
+        { mid: checked.mid, permissions: profile.permissions, owner: m?.owner ?? false },
+        input,
+      );
+      return { approval };
+    });
+    if ('error' in result)
+      throw new HttpException(
+        result.error === 423 ? 'PIN terkunci selama 15 menit.' : 'Kode atau PIN salah.',
+        result.error,
+      );
+    return result;
+  }
+
+  @Post('identity/cashier/refund')
+  async refund(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(refundRequest, body);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      return refundSale(db, ctx, input, refundHooks(db, ctx));
+    });
+  }
+
+  @Get('identity/cashier/receipts/:receipt')
+  async receipt(@Req() req: FastifyRequest, @Param('receipt') receipt: string) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const number = parse(z.string().regex(/^[A-Z0-9-]{8,40}$/), receipt);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      return receiptLookup(db, number, ctx.oid);
+    });
   }
 
   @Post('sync/push')
@@ -224,6 +334,28 @@ export class SalesController {
       if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
         throw new ForbiddenException();
       return salesDay(actor.db, oid, day);
+    });
+  }
+
+  @Post('sales/shifts/:id/close')
+  forceClose(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const shift = parse(z.uuid(), id);
+    const { reason } = parse(z.strictObject({ reason: z.string().trim().min(3).max(250) }), body);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      const [row] = await actor.db.query<{ oid: string }[]>(
+        'SELECT outlet_id oid FROM sales.shifts WHERE id=$1',
+        [shift],
+      );
+      if (
+        !a ||
+        !row ||
+        !a.outlets.includes(row.oid) ||
+        !(a.is_owner || a.permissions.includes('sales.void.approve'))
+      )
+        throw new ForbiddenException();
+      await forceCloseShift(actor.db, shift, a.mid, reason, await drawerExpected(actor.db, shift));
+      return { ok: true };
     });
   }
 

@@ -1,3 +1,4 @@
+import { approvalTests, refundTests, shiftControlTests } from './sales-b.mjs';
 import { salesTests } from './sales.mjs';
 import { inventoryTests } from './inventory.mjs';
 import { catalogTests } from './catalog.mjs';
@@ -241,7 +242,10 @@ try {
     403,
     deviceHeader,
   );
-  await salesTests(call, session, deviceHeader, active, app);
+  const salesHelpers = await salesTests(call, session, deviceHeader, active, app);
+  const { approve } = await approvalTests(call, session, deviceHeader, active, app);
+  await refundTests(call, session, deviceHeader, active, app, approve, salesHelpers);
+  await shiftControlTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   const { data: scan } = await call(
     'identity/cashier/catalog',
     { query: '0000123', quantity: '10' },

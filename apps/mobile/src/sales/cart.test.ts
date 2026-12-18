@@ -64,6 +64,13 @@ describe('cartReducer', () => {
     });
     expect(ok.lines[0]?.discount).toEqual({ kind: 'amount', value: '2000' });
   });
+  it('applies an approved price override and restores a parked cart', () => {
+    let s = cartReducer(emptyCart, add(offer()));
+    s = cartReducer(s, { type: 'override', id: 'l1', price: '15000', approval: 'a1' });
+    expect(s.lines[0]).toMatchObject({ price: '15000', override: { approval: 'a1' } });
+    const restored = cartReducer(emptyCart, { type: 'restore', cart: s });
+    expect(restored).toEqual(s);
+  });
   it('builds the shared calculation input', () => {
     const s = cartReducer(emptyCart, add(offer()));
     expect(toCartInput(s, { serviceRate: '5', taxRate: '11', taxIncluded: false })).toMatchObject({

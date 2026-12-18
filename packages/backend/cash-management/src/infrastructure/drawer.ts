@@ -3,7 +3,7 @@ import type { EntityManager } from 'typeorm';
 export type DrawerEntry = {
   id: string;
   shift: string;
-  kind: 'opening' | 'sale' | 'in' | 'out';
+  kind: 'opening' | 'sale' | 'in' | 'out' | 'refund';
   amount: string;
   reason: string;
   actor: string;
@@ -19,7 +19,7 @@ export async function recordDrawer(db: EntityManager, tid: string, e: DrawerEntr
 /** Kas seharusnya: kas awal + penjualan tunai bersih + kas masuk − kas keluar. */
 export async function drawerExpected(db: EntityManager, shift: string): Promise<string> {
   const [row] = await db.query<{ expected: string }[]>(
-    `SELECT trim_scale(coalesce(sum(CASE WHEN kind='out' THEN -amount ELSE amount END),0))::text expected
+    `SELECT trim_scale(coalesce(sum(CASE WHEN kind IN ('out','refund') THEN -amount ELSE amount END),0))::text expected
  FROM cash_management.drawer_movements WHERE shift_id=$1`,
     [shift],
   );

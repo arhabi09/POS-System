@@ -23,7 +23,18 @@ export type SaleAction = {
   quantity: string;
   reason: string;
 };
-export type AnyAction = StockAction | SaleAction;
+/** Retur penjualan: barang kembali ke Toko dengan HPP asli per unit, rusak dipisahkan. */
+export type ReturnAction = {
+  kind: 'return';
+  requestId: string;
+  variant: string;
+  location: 'store';
+  quantity: string;
+  reason: string;
+  cost: string;
+  damaged: boolean;
+};
+export type AnyAction = StockAction | SaleAction | ReturnAction;
 export type Balance = { physical: bigint; reserved: bigint; damaged: bigint };
 export const available = (b: Balance) => b.physical - b.reserved - b.damaged;
 export function suggestion(
@@ -108,6 +119,10 @@ export function movement(a: AnyAction, b: Balance, total: bigint, value: bigint,
       case 'opening':
       case 'in':
         delta = qty;
+        break;
+      case 'return':
+        delta = qty;
+        if (a.damaged) damaged = qty;
         break;
       case 'out':
       case 'sale':

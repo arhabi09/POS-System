@@ -40,6 +40,7 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
         taxRate: text(f, 'tax') || '0',
         taxIncluded: f.get('included') === 'on',
         maxDiscount: text(f, 'discount') || '0',
+        tolerance: text(f, 'tolerance') || '0',
         outletCode: text(f, 'code').toUpperCase(),
         registers: data.settings.registers.map((r) => ({
           id: r.id,
@@ -91,7 +92,16 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
           <RefreshCw size={18} />
         </button>
       </div>
-      <h1>{tr('Penjualan', 'Sales')}</h1>
+      <div className="cat-row">
+        <h1>{tr('Penjualan', 'Sales')}</h1>
+        <button
+          onClick={() => {
+            window.print();
+          }}
+        >
+          {tr('Cetak laporan shift', 'Print shift report')}
+        </button>
+      </div>
       {!!error && <p className="error">{error}</p>}
       <div className="cat-metrics">
         <div>
@@ -114,7 +124,7 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
         {data.shifts.length === 0 && <p>{tr('Belum ada shift.', 'No shifts yet.')}</p>}
         {data.shifts.map((s) => (
           <p key={s.id}>
-            <strong>{s.register}</strong> · {s.openedBy} ·{' '}
+            <strong>{s.register}</strong> · {s.openedBy} → {s.cashier} ·{' '}
             {s.status === 'open' ? tr('Terbuka', 'Open') : tr('Ditutup', 'Closed')} ·{' '}
             {tr('Kas awal', 'Opening')} {rupiah(s.openingCash)}
             {s.expected !== null &&
@@ -123,6 +133,24 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
               )} · ${tr('Selisih', 'Difference')} ${rupiah(
                 String(Number(s.countedTotal ?? '0') - Number(s.expected)),
               )}`}
+            {` · ${tr('Refund', 'Refunds')} ${rupiah(s.refunds)} · Void ${String(s.voids)}`}
+            {s.forcedReason && ` · ${tr('Ditutup paksa', 'Force closed')}: ${s.forcedReason}`}
+            {s.status === 'open' &&
+              (active.is_owner || active.permissions.includes('sales.void.approve')) && (
+                <button
+                  disabled={busy}
+                  onClick={() => {
+                    const reason = window.prompt(tr('Alasan tutup paksa', 'Reason to force close'));
+                    if (!reason) return;
+                    run(async () => {
+                      await api(`sales/shifts/${s.id}/close`, { reason });
+                      setData(salesDaySchema.parse(await api(`sales/${outlet}?date=${day}`)));
+                    });
+                  }}
+                >
+                  {tr('Tutup paksa', 'Force close')}
+                </button>
+              )}
           </p>
         ))}
       </section>
@@ -171,6 +199,10 @@ export function SalesScreen({ active, initial, date, tr, close, busy, error, api
             <label>
               {tr('Diskon maksimal kasir (%)', 'Cashier max discount (%)')}
               <input name="discount" inputMode="decimal" defaultValue={data.settings.maxDiscount} />
+            </label>
+            <label>
+              {tr('Toleransi selisih kas (Rp)', 'Cash difference tolerance (Rp)')}
+              <input name="tolerance" inputMode="numeric" defaultValue={data.settings.tolerance} />
             </label>
             <button className="primary">{tr('Simpan', 'Save')}</button>
           </fieldset>

@@ -12,6 +12,7 @@ export type CartLine = {
   quantity: string;
   price: string;
   discount: Discount;
+  override?: { approval: string };
 };
 export type Cart = { lines: CartLine[]; discount: Discount };
 export type CartAction =
@@ -19,6 +20,8 @@ export type CartAction =
   | { type: 'quantity'; id: string; quantity: string; price: string }
   | { type: 'discount'; id: string; discount: Discount; max: string }
   | { type: 'orderDiscount'; discount: Discount; max: string }
+  | { type: 'override'; id: string; price: string; approval: string }
+  | { type: 'restore'; cart: Cart }
   | { type: 'remove'; id: string }
   | { type: 'clear' };
 
@@ -85,6 +88,17 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
       if (discountPercent(action.discount, base) > Number(action.max)) return state;
       return { ...state, discount: action.discount };
     }
+    case 'override':
+      return {
+        ...state,
+        lines: state.lines.map((l) =>
+          l.id === action.id
+            ? { ...l, price: whole(action.price), override: { approval: action.approval } }
+            : l,
+        ),
+      };
+    case 'restore':
+      return action.cart;
     case 'remove':
       return { ...state, lines: state.lines.filter((l) => l.id !== action.id) };
     case 'clear':

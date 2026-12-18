@@ -1,7 +1,7 @@
 import type { SalesDay, SalesState } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
-import type { SalesContext } from './events.js';
+import type { SalesContext } from './context.js';
 
 /** Kode bawaan bila pemilik belum mengatur: huruf awal dan enam karakter heksadesimal ID. */
 const fallback = (prefix: string, id: string) =>
@@ -12,12 +12,13 @@ type Settings = {
   tax_rate: string;
   tax_included: boolean;
   max_discount: string;
+  tolerance: string;
   code: string;
 };
 async function settings(db: EntityManager, oid: string) {
   const [s] = await db.query<Settings[]>(
     `SELECT trim_scale(service_rate)::text service_rate,trim_scale(tax_rate)::text tax_rate,tax_included,
- trim_scale(max_discount)::text max_discount,code FROM sales.settings WHERE outlet_id=$1`,
+ trim_scale(max_discount)::text max_discount,trim_scale(tolerance)::text tolerance,code FROM sales.settings WHERE outlet_id=$1`,
     [oid],
   );
   return {
@@ -25,6 +26,7 @@ async function settings(db: EntityManager, oid: string) {
     taxRate: s?.tax_rate ?? '0',
     taxIncluded: s?.tax_included ?? false,
     maxDiscount: s?.max_discount ?? '0',
+    tolerance: s?.tolerance ?? '0',
     outletCode: s?.code ?? fallback('O', oid),
   };
 }
@@ -60,8 +62,12 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
 export async function salesDay(db: EntityManager, oid: string, date: string): Promise<SalesDay> {
   const shifts = await db.query<SalesDay['shifts']>(
     `SELECT s.id,r.name register,s.status,m.display_name "openedBy",trim_scale(s.opening_cash)::text "openingCash",
- trim_scale(s.expected)::text expected,trim_scale(s.counted_total)::text "countedTotal"
+ trim_scale(s.expected)::text expected,trim_scale(s.counted_total)::text "countedTotal",
+ c.display_name cashier,s.forced_reason "forcedReason",
+ (SELECT trim_scale(coalesce(sum(amount),0))::text FROM sales.refunds f WHERE f.shift_id=s.id) refunds,
+ (SELECT count(*)::int FROM sales.voids v WHERE v.shift_id=s.id) voids
  FROM sales.shifts s JOIN core.registers r ON r.id=s.register_id JOIN core.tenant_memberships m ON m.id=s.opened_by
+ JOIN core.tenant_memberships c ON c.id=coalesce(s.cashier,s.opened_by)
  WHERE s.outlet_id=$1 AND s.business_date=$2 ORDER BY s.opened_at`,
     [oid, date],
   );
@@ -76,7 +82,10 @@ export async function salesDay(db: EntityManager, oid: string, date: string): Pr
  WHERE r.outlet_id=$1 ORDER BY r.name`,
     [oid],
   );
-  const { serviceRate, taxRate, taxIncluded, maxDiscount, outletCode } = await settings(db, oid);
+  const { serviceRate, taxRate, taxIncluded, maxDiscount, tolerance, outletCode } = await settings(
+    db,
+    oid,
+  );
   return {
     shifts,
     orders,
@@ -85,6 +94,7 @@ export async function salesDay(db: EntityManager, oid: string, date: string): Pr
       taxRate,
       taxIncluded,
       maxDiscount,
+      tolerance,
       outletCode,
       registers: registers.map((r) => ({
         id: r.id,
@@ -104,14 +114,15 @@ export async function saveSettings(
     taxRate: string;
     taxIncluded: boolean;
     maxDiscount: string;
+    tolerance: string;
     outletCode: string;
     registers: { id: string; code: string }[];
   },
 ) {
   await db.query(
-    `INSERT INTO sales.settings(tenant_id,outlet_id,code,service_rate,tax_rate,tax_included,max_discount) VALUES($1,$2,$3,$4,$5,$6,$7)
+    `INSERT INTO sales.settings(tenant_id,outlet_id,code,service_rate,tax_rate,tax_included,max_discount,tolerance) VALUES($1,$2,$3,$4,$5,$6,$7,$8)
  ON CONFLICT(tenant_id,outlet_id) DO UPDATE SET code=excluded.code,service_rate=excluded.service_rate,tax_rate=excluded.tax_rate,
- tax_included=excluded.tax_included,max_discount=excluded.max_discount`,
+ tax_included=excluded.tax_included,max_discount=excluded.max_discount,tolerance=excluded.tolerance`,
     [
       tid,
       input.outlet,
@@ -120,6 +131,7 @@ export async function saveSettings(
       input.taxRate,
       input.taxIncluded,
       input.maxDiscount,
+      input.tolerance,
     ],
   );
   for (const r of input.registers)

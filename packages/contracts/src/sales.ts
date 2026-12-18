@@ -71,6 +71,8 @@ export const saleLine = z.strictObject({
   quantity: quantitySchema,
   price: rupiahSchema,
   discount: discountSchema,
+  /** Harga diganti kasir dengan persetujuan; `price` adalah harga yang dipakai. */
+  override: z.strictObject({ approval: z.uuid() }).optional(),
 });
 export const saleCompleted = z.strictObject({
   id: z.uuid(),
@@ -92,6 +94,22 @@ export const shiftClosed = z.strictObject({
   expected: rupiahSchema,
 });
 
+export const cartVoided = z.strictObject({
+  id: z.uuid(),
+  shift: z.uuid(),
+  lines: z.array(saleLine).min(1).max(200),
+  total: rupiahSchema,
+  reason,
+  approval: z.uuid(),
+});
+export const shiftHandover = z.strictObject({
+  shift: z.uuid(),
+  to: z.string().trim().min(1).max(32),
+  counted: z.partialRecord(z.enum(denominations), z.string().regex(/^\d{1,6}$/)),
+  countedTotal: rupiahSchema,
+  expected: rupiahSchema,
+  approval: z.uuid().optional(),
+});
 const envelope = {
   eventId: z.uuid(),
   deviceSeq: z.number().int().positive(),
@@ -105,6 +123,8 @@ export const syncEvent = z.discriminatedUnion('type', [
   z.strictObject({ ...envelope, type: z.literal('cash.moved'), payload: cashMoved }),
   z.strictObject({ ...envelope, type: z.literal('sales.order.completed'), payload: saleCompleted }),
   z.strictObject({ ...envelope, type: z.literal('shift.closed'), payload: shiftClosed }),
+  z.strictObject({ ...envelope, type: z.literal('sales.cart.voided'), payload: cartVoided }),
+  z.strictObject({ ...envelope, type: z.literal('shift.handover'), payload: shiftHandover }),
 ]);
 export const pushRequest = z.strictObject({
   deviceId: z.uuid(),
@@ -118,11 +138,51 @@ export const pushResult = z.object({
     z.object({ eventId: z.uuid(), status: pushStatus, message: z.string().optional() }),
   ),
 });
+export const approvalActions = ['void', 'refund', 'price', 'handover'] as const;
+export const approveRequest = z.strictObject({
+  code: z.string().trim().min(1).max(32),
+  pin: z.string().regex(/^\d{6}$/),
+  action: z.enum(approvalActions),
+  reference: z.uuid(),
+  amount: rupiahSchema,
+});
+export const refundRequest = z.strictObject({
+  order: z.uuid(),
+  lines: z
+    .array(
+      z.strictObject({
+        item: z.uuid(),
+        quantity: quantitySchema,
+        condition: z.enum(['resellable', 'damaged']),
+      }),
+    )
+    .min(1)
+    .max(200),
+  reason,
+  approval: z.uuid(),
+});
+export const refundResult = z.object({ refund: z.uuid(), amount: rupiahSchema });
+export const receiptLookup = z.object({
+  id: z.uuid(),
+  receipt: z.string(),
+  total: z.string(),
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      unit: z.string(),
+      quantity: z.string(),
+      refunded: z.string(),
+      total: z.string(),
+    }),
+  ),
+});
 export const salesSettingsSchema = z.object({
   serviceRate: rate,
   taxRate: rate,
   taxIncluded: z.boolean(),
   maxDiscount: rate,
+  tolerance: rupiahSchema,
   outletCode: codeSchema,
   registerCode: codeSchema,
 });
@@ -138,6 +198,7 @@ export const salesSettingsInput = z.strictObject({
   taxRate: rate,
   taxIncluded: z.boolean(),
   maxDiscount: rate,
+  tolerance: rupiahSchema,
   outletCode: codeSchema,
   registers: z.array(z.strictObject({ id: z.uuid(), code: codeSchema })).max(50),
 });
@@ -151,6 +212,10 @@ export const salesDaySchema = z.object({
       openingCash: z.string(),
       expected: z.string().nullable(),
       countedTotal: z.string().nullable(),
+      cashier: z.string(),
+      forcedReason: z.string().nullable(),
+      refunds: z.string(),
+      voids: z.number(),
     }),
   ),
   orders: z.array(
@@ -175,3 +240,6 @@ export type PushStatus = z.infer<typeof pushStatus>;
 export type SaleCompleted = z.infer<typeof saleCompleted>;
 export type SalesState = z.infer<typeof salesState>;
 export type SalesDay = z.infer<typeof salesDaySchema>;
+export type ApproveRequest = z.infer<typeof approveRequest>;
+export type RefundRequest = z.infer<typeof refundRequest>;
+export type ReceiptLookup = z.infer<typeof receiptLookup>;

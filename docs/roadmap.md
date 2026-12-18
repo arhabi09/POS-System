@@ -1,6 +1,6 @@
 # Roadmap pengembangan MVP
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 18 Desember 2026
 
 Dokumen ini mengatur urutan pembangunan kebutuhan [PRD](prd.md) setelah basecode. Kebutuhan dan kriteria penerimaan tetap di PRD. Rincian teknis tetap di [TDD](technical/README.md) dan [desain database](database/README.md). Setiap PR mencantumkan ID kebutuhan yang dikerjakan.
 
@@ -12,6 +12,7 @@ Dokumen ini mengatur urutan pembangunan kebutuhan [PRD](prd.md) setelah basecode
 | #11 | Registrasi terminal Android dan masuk kasir online atau offline dengan PIN | Dasar NFR-01 dan NFR-04 |
 | #12 | Produk, varian, satuan, barcode, harga jual, histori dan impor Excel katalog | CAT-01 sampai CAT-03, sebagian SaaS-05 |
 | #13 | Saldo Toko dan Gudang, perpindahan, opname, valuasi dan jurnal stok | INV-03, INV-06 sampai INV-09 |
+| #14 | Shift, keranjang, pembayaran tunai, nomor struk, outbox lokal, stok dan jurnal penjualan | POS-01, POS-02, POS-03, POS-04 tunai |
 
 ## Urutan berikutnya
 
@@ -19,9 +20,9 @@ Penjualan dibangun lebih dulu karena kas, HPP, jurnal dan laporan bergantung pad
 
 | Urutan | Modul | ID PRD | Perkiraan |
 |---|---|---|---|
-| 1 | Penjualan kasir inti (PR A: shift, keranjang, tunai, struk, stok dan jurnal — sedang dikerjakan): shift, keranjang, pembayaran tunai, struk, pembatalan dan retur, parkir transaksi, kontrol harga dan serah terima shift | POS-01 sampai POS-06, POS-08, POS-10, POS-14, sisa INV-06 | 2–3 PR |
+| 1 | Penjualan kasir inti (PR B sedang dikerjakan: persetujuan, void, refund, parkir, ubah harga, serah terima, struk bagikan; cetak thermal menyusul setelah ada printer uji): shift, keranjang, pembayaran tunai, struk, pembatalan dan retur, parkir transaksi, kontrol harga dan serah terima shift | POS-01 sampai POS-06, POS-08, POS-10, POS-14, sisa INV-06 | 2–3 PR |
 | 2 | Offline dan sinkronisasi penjualan | NFR-01, NFR-02, NFR-09, NFR-10, NFR-11, INV-05 | 2–3 PR |
-| 3 | Pembayaran dan kas: QRIS, transfer, kas kecil, tutup hari, tempo, kasbon, tukar barang dan insentif | PAY-01 sampai PAY-07, POS-07, POS-09, POS-11 sampai POS-13 | 2 PR |
+| 3 | Pembayaran dan kas: QRIS, transfer, kas kecil, tutup hari, tempo, kasbon, tukar barang, insentif, item insidental dan promo | PAY-01 sampai PAY-07, POS-07, POS-09, POS-11 sampai POS-13 | 2 PR |
 | 4 | Pembelian dan HPP: penerimaan, biaya tambahan, pembayaran supplier, retur dan saran pengadaan | INV-01, INV-02, INV-04, PUR-01 sampai PUR-05 | 2 PR |
 | 5 | Pembukuan lengkap: jurnal otomatis, kas dan bank, utang piutang, laporan keuangan dan periode | ACC-01 sampai ACC-13 | 2–3 PR |
 | 6 | F&B: resep, dapur, meja, pisah tagihan, produksi dan paket | FNB-01 sampai FNB-10, CAT-04 | 2–3 PR |
@@ -37,3 +38,4 @@ Perkiraan total 15 sampai 20 PR. Urutan boleh berubah bila ada keputusan baru di
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan urutan sembilan modul setelah inventori. |
 | 0.2 | 18 Desember 2026 | Catat PR A penjualan inti sedang dikerjakan. |
+| 0.3 | 18 Desember 2026 | PR A selesai (#14), PR B berjalan; item insidental dan promo pindah ke modul 3, cetak thermal menjadi PR terpisah. |
