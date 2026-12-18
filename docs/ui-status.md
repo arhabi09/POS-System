@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.3 · 18 Desember 2026
+Draft v0.4 · 18 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -73,11 +73,11 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Jual | Bayar — QRIS statis, Campuran, Tempo, Transfer & uang muka | ❌ | ❌ | Modul 3 |
 | Jual | Bayar — Berhasil (printer gagal) | 🟡 | ✅ ponsel | Bagikan struk lewat share sheet; Cetak segera hadir |
 | Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ❌ | Struk teks saja; cetak thermal menunggu printer uji |
-| Lainnya | Riwayat transaksi shift | 🟡 | ⚠️ | Daftar struk shift untuk dibagikan ulang |
-| Lainnya | Refund & tukar | 🟡 | ⚠️ | Refund ada (PR #15); tukar modul 3 |
-| Lainnya | Refund — Offline | ✅ | ⚠️ | Pesan perlu koneksi |
-| Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ⚠️ | `apps/mobile/src/StockPanel.tsx` |
-| Lainnya | Pusat sinkron | 🟡 | ⚠️ | Jumlah tertunda/gagal dan tombol kirim; daftar event belum |
+| Lainnya | Riwayat transaksi shift | 🟡 | ✅ ponsel | `apps/mobile/src/more/History.tsx`; status kirim dari outbox lokal, bagikan ulang menggantikan cetak ulang |
+| Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Tukar segera hadir (modul 3) |
+| Lainnya | Refund — Offline | ✅ | ✅ ponsel | Coba lagi mengarahkan kasir masuk ulang online |
+| Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ✅ ponsel | `apps/mobile/src/more/Stock.tsx`; daftar dari katalog lokal, detail Toko/Gudang, minta dan terima per barang di sheet |
+| Lainnya | Pusat sinkron | 🟡 | ✅ ponsel | `apps/mobile/src/more/SyncCenter.tsx`; cadangan terenkripsi dan pulihkan segera hadir |
 | Lainnya | Pengaturan — Umum | 🟡 | ✅ ponsel | `apps/mobile/src/shell/Settings.tsx`; ukuran struk dan printer segera hadir |
 | Lainnya | Pengaturan — Printer, laci & pemindai | ❌ | ❌ | Menunggu printer uji |
 | Lainnya | Update wajib | ❌ | ❌ | |
@@ -107,3 +107,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.1 | 18 Desember 2026 | Petakan semua frame POS.pen ke status fitur dan UI setelah PR #17. |
 | 0.2 | 18 Desember 2026 | Kerangka kasir, daftar perangkat, login PIN, kunci offline, layar shift dan pengaturan ponsel sesuai frame. |
 | 0.3 | 18 Desember 2026 | Layar Jual, sheet keranjang, persetujuan supervisor, bayar tunai dan berhasil ponsel sesuai frame. |
+| 0.4 | 18 Desember 2026 | Riwayat, refund, stok dan pusat sinkron ponsel sesuai frame. |

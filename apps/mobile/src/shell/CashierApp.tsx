@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, ScrollView, Share, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import {
-  History,
+  History as HistoryIcon,
   LogOut,
   Package,
   RefreshCw,
@@ -12,23 +12,18 @@ import {
   Wallet,
   Lock,
 } from 'lucide-react-native';
-import { searchItems } from '@pos/business-logic';
-import { Avatar, Button, Card, KV, Message, T } from '../ui/kit';
-import { PageHead, PhoneStatus, TopBar } from '../ui/bars';
+import { Avatar, Button, T } from '../ui/kit';
+import { PhoneStatus, TopBar } from '../ui/bars';
 import { Drawer, Sheet, type MenuItem } from '../ui/overlays';
 import { useUi } from '../ui/theme';
-import { money } from '../ui/format';
 import { request, type Binding, type Cashier } from '../terminal';
-import { useRegister, jakartaDate } from '../sales/register';
+import { useRegister } from '../sales/register';
 import { pendingTotal } from '../sales/db';
 import { canSell } from '../sales/offline';
 import { useSale } from '../sales/sale';
 import { SellScreen } from '../sell/SellScreen';
 import { PayScreen, PaidScreen } from '../sell/PayScreen';
 import { Approval } from '../sales/Approval';
-import { Refund } from '../sales/Refund';
-import { PriceLookup } from '../PriceLookup';
-import { StockPanel } from '../StockPanel';
 import type { DisplayPreferences } from '@pos/constants';
 import { Settings } from './Settings';
 import { OpenShift } from '../shift/OpenShift';
@@ -37,6 +32,10 @@ import { CloseShift } from '../shift/CloseShift';
 import { Handover } from '../shift/Handover';
 import { shiftName } from '../shift/logic';
 import { OfflineLock } from '../device/OfflineLock';
+import { History } from '../more/History';
+import { RefundScreen } from '../more/RefundScreen';
+import { Stock } from '../more/Stock';
+import { SyncCenter } from '../more/SyncCenter';
 
 type Route =
   'sell' | 'history' | 'refund' | 'stock' | 'sync' | 'cash' | 'handover' | 'close' | 'settings';
@@ -57,7 +56,7 @@ export function CashierApp({
   onPrefs: (next: DisplayPreferences) => void;
   permissionPrompt: (open: boolean) => void;
 }) {
-  const { c, tr, locale } = useUi();
+  const { tr, locale } = useUi();
   const reg = useRegister({
     binding,
     token: cashier.accessToken,
@@ -70,7 +69,6 @@ export function CashierApp({
   const [step, setStep] = useState<'catalog' | 'pay'>('catalog');
   const [route, setRoute] = useState<Route>('sell');
   const [menu, setMenu] = useState(false);
-  const [stockVariant, setStockVariant] = useState<string>();
   const [now, setNow] = useState(() => Date.now());
   const [unsent, setUnsent] = useState(0);
   const validUntil = cashier.accessToken ? undefined : cashier.validUntil;
@@ -182,13 +180,13 @@ export function CashierApp({
 
   const items: MenuItem[] = [
     { key: 'sell', label: tr('Jual', 'Sell'), icon: ShoppingCart },
-    { key: 'history', label: tr('Riwayat transaksi', 'Transaction history'), icon: History },
+    { key: 'history', label: tr('Riwayat transaksi', 'Transaction history'), icon: HistoryIcon },
     { key: 'refund', label: tr('Refund & tukar', 'Refund & exchange'), icon: Undo2 },
     {
       key: 'stock',
       label: tr('Stok', 'Stock'),
       icon: Package,
-      disabled: !cashier.accessToken || !cashier.permissions.includes('inventory.read'),
+      disabled: !cashier.permissions.includes('inventory.read'),
     },
     {
       key: 'sync',
@@ -207,16 +205,6 @@ export function CashierApp({
       danger: true,
     },
   ];
-  const tools = { colors: c, tr, device: binding.did, onDenied: onLock };
-  const page = (title: string, child: React.ReactNode) => (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ padding: 16, gap: 12 }}
-    >
-      <PageHead title={title} onBack={back} />
-      {child}
-    </ScrollView>
-  );
   return (
     <>
       <TopBar
@@ -262,89 +250,18 @@ export function CashierApp({
               }}
             />
           ))}
-        {route === 'refund' &&
-          page(
-            tr('Refund & tukar', 'Refund & exchange'),
-            <>
-              {!cashier.accessToken && (
-                <Message text={tr('Refund memerlukan koneksi.', 'Refunds need a connection.')} />
-              )}
-              <Refund
-                token={cashier.accessToken ?? ''}
-                device={binding.did}
-                colors={c}
-                tr={tr}
-                askApproval={reg.approve}
-              />
-            </>,
-          )}
-        {route === 'stock' &&
-          cashier.accessToken &&
-          page(
-            tr('Stok', 'Stock'),
-            <>
-              <PriceLookup
-                {...tools}
-                token={cashier.accessToken}
-                permissionPrompt={permissionPrompt}
-                local={(q, qty) =>
-                  reg.catalog
-                    ? searchItems(reg.catalog.items, q, qty, binding.oid, jakartaDate())
-                    : []
-                }
-                selected={stockVariant}
-                onSelect={setStockVariant}
-              />
-              {stockVariant && (
-                <StockPanel
-                  key={stockVariant}
-                  {...tools}
-                  variant={stockVariant}
-                  token={cashier.accessToken}
-                  permissions={cashier.permissions}
-                />
-              )}
-            </>,
-          )}
-        {route === 'history' &&
-          page(
-            tr('Riwayat shift ini', 'This shift'),
-            reg.receipts.map((x) => (
-              <Card key={x.receipt}>
-                <KV k={x.receipt} v={money(x.total)} />
-                {x.printout && (
-                  <Button
-                    label={tr('Bagikan ulang', 'Share again')}
-                    tone="secondary"
-                    height={40}
-                    size={14}
-                    onPress={() => {
-                      Share.share({ message: x.printout ?? '' }).catch(reg.fail);
-                    }}
-                  />
-                )}
-              </Card>
-            )),
-          )}
-        {route === 'sync' &&
-          page(
-            tr('Pusat sinkron', 'Sync center'),
-            <>
-              <Card>
-                <KV k={tr('Tunda', 'Pending')} v={String(pending)} />
-                <KV k={tr('Gagal', 'Failed')} v={String(reg.counts.failed)} />
-              </Card>
-              <Message text={reg.message} />
-              <Button
-                label={tr('Kirim sekarang', 'Send now')}
-                icon={RefreshCw}
-                busy={reg.busy}
-                onPress={() => {
-                  reg.run(reg.sync);
-                }}
-              />
-            </>,
-          )}
+        {route === 'refund' && <RefundScreen reg={reg} onBack={back} onRelogin={onLock} />}
+        {route === 'stock' && (
+          <Stock
+            reg={reg}
+            outlet={binding.oid}
+            permissions={cashier.permissions}
+            onBack={back}
+            onDenied={onLock}
+          />
+        )}
+        {route === 'history' && <History reg={reg} onBack={back} />}
+        {route === 'sync' && <SyncCenter reg={reg} onBack={back} />}
         {route === 'settings' && (
           <Settings prefs={prefs} onChange={onPrefs} onBack={back} onLock={onLock} />
         )}

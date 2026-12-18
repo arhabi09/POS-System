@@ -155,10 +155,12 @@ export function Strip({ text }: { text: string }) {
 /** Kepala halaman Lainnya: tombol kembali dan judul 19/700. */
 export function PageHead({
   title,
+  sub,
   onBack,
   right,
 }: {
   title: string;
+  sub?: string | undefined;
   onBack: () => void;
   right?: ReactNode;
 }) {
@@ -173,9 +175,16 @@ export function PageHead({
       >
         <BackIcon />
       </Pressable>
-      <T size={19} weight={700} style={{ flex: 1 }}>
-        {title}
-      </T>
+      <View style={{ flex: 1 }}>
+        <T size={19} weight={700}>
+          {title}
+        </T>
+        {sub && (
+          <T size={12} weight={500} color="text.secondary">
+            {sub}
+          </T>
+        )}
+      </View>
       {right}
     </View>
   );
