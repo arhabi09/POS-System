@@ -20,3 +20,4 @@ export { UuidV7Generator, type IdGenerator } from './application/id-generator.js
 export type { UnitOfWork } from './application/unit-of-work.js';
 export { RequestContextStore, type RequestContext } from './infrastructure/request-context.js';
 export { TransactionContext } from './infrastructure/transaction-context.js';
+export { SharedKernelModule } from './shared-kernel.module.js';

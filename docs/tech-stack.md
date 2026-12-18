@@ -1,6 +1,6 @@
 # Stack teknologi — POS UMKM
 
-Draft v0.14 · 17 Desember 2026
+Draft v0.15 · 18 Desember 2026
 
 Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk dokumen ini.
 
@@ -17,7 +17,7 @@ Pilihan berikut sudah disepakati untuk [MVP](prd.md). Status draft berlaku untuk
 | Build paket bersama | tsup | Menghasilkan ESM, CommonJS dan deklarasi tipe agar paket dapat dipakai NestJS, Vite dan Metro |
 | Kontrak | Zod 4 | Validasi runtime dan tipe lintas aplikasi |
 | Worker | NestJS 12 standalone + pg-boss 12 | Proses terpisah dengan pekerjaan persisten di schema `jobs` |
-| Kualitas kode | ESLint + Prettier | Pemeriksaan dan pemformatan konsisten |
+| Kualitas kode | ESLint + Prettier + dependency-cruiser 18 | Pemeriksaan, pemformatan dan pengujian batas impor |
 | Git hooks | Husky + lint-staged | Pemeriksaan berkas yang akan di-commit |
 | Commit | Commitlint + Conventional Commits | Validasi pesan commit |
 | Versi paket | Changesets | Riwayat perubahan paket bersama |
@@ -71,3 +71,4 @@ Validasi pilihan perangkat terhadap NFR-01, NFR-03 dan NFR-06 di [PRD](prd.md#4-
 | 0.12 | 17 Desember 2026 | Catat tsup, Zod 4, uuid dan versi Vitest untuk paket bersama. |
 | 0.13 | 17 Desember 2026 | Catat NestJS 12, Fastify, nestjs-pino, pg-boss 12, TypeORM 1, ioredis, Testcontainers dan unplugin-swc untuk API dan worker. |
 | 0.14 | 17 Desember 2026 | Tautkan alasan backend ESM ke TDD 01 agar tidak duplikat. |
+| 0.15 | 18 Desember 2026 | Catat dependency-cruiser untuk uji arsitektur. |
