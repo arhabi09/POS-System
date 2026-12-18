@@ -1,0 +1,240 @@
+import { createHash } from 'node:crypto';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  HttpException,
+  Inject,
+  Param,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
+import type { EntityManager } from 'typeorm';
+import { z } from 'zod';
+import { AppError } from '@pos/backend-shared-kernel';
+import { selectTenant } from '@pos/backend-core';
+import { canonicalJson } from '@pos/business-logic';
+import { pushRequest, salesSettingsInput, type PushStatus, type SyncEvent } from '@pos/contracts';
+import { applyStock, type SaleAction } from '@pos/backend-inventory';
+import { markVariantUsed } from '@pos/backend-catalog';
+import { quote } from '@pos/backend-pricing';
+import { postEventJournal, postStockJournal } from '@pos/backend-accounting';
+import { recordCashPayment } from '@pos/backend-payment';
+import { drawerExpected, recordDrawer } from '@pos/backend-cash-management';
+import {
+  closeShift,
+  completeSale,
+  moveCash,
+  openShift,
+  salesDay,
+  salesState,
+  saveSettings,
+  shiftExists,
+  type SalesContext,
+  type SalesHooks,
+} from '@pos/backend-sales';
+import { parse } from './security.js';
+import { Sessions } from './sessions.js';
+import { cashier } from './terminals.js';
+
+type Verified = { tid: string; did: string; oid: string; sid: string; mid: string };
+
+/** Membuka transaksi kasir dan memastikan sesi, perangkat dan izin masih berlaku. */
+async function scope(db: EntityManager, v: Verified): Promise<SalesContext> {
+  await selectTenant(db, v.tid);
+  const [row] = await db.query<{ register: string }[]>(
+    `SELECT d.register_id register FROM identity.device_sessions s JOIN identity.devices d ON s.device_id=d.id
+ WHERE s.id=$1 AND d.id=$2 AND d.outlet_id=$3 AND s.membership_id=$4 AND s.ended_at IS NULL AND d.revoked_at IS NULL`,
+    [v.sid, v.did, v.oid, v.mid],
+  );
+  if (!row) throw new UnauthorizedException();
+  const profile = await cashier(db, v.mid, v.oid);
+  return {
+    tid: v.tid,
+    oid: v.oid,
+    did: v.did,
+    register: row.register,
+    mid: v.mid,
+    permissions: profile.permissions,
+  };
+}
+
+function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
+  return {
+    async price(variant, unit, quantity, date) {
+      const [row] = await db.query<{ price: string; rules: never[]; factor: string }[]>(
+        `SELECT trim_scale(p.price)::text price,p.rules,trim_scale(u.factor)::text factor FROM pricing.product_prices p
+ JOIN catalog.product_units u USING(tenant_id,variant_id,unit_id) WHERE p.variant_id=$1 AND p.unit_id=$2`,
+        [variant, unit],
+      );
+      if (!row) return null;
+      const q = quote(
+        {
+          unit,
+          factor: row.factor,
+          internal: '',
+          supplier: [],
+          price: row.price,
+          rules: row.rules,
+        },
+        { query: '-', quantity, outlet: ctx.oid, group: 'all' },
+        date,
+      );
+      return { price: q.price, factor: row.factor };
+    },
+    async stock(lines, receipt, businessDate) {
+      const actions: SaleAction[] = lines.map((l) => ({
+        kind: 'sale',
+        requestId: l.id,
+        variant: l.variant,
+        location: 'store',
+        quantity: l.quantity,
+        reason: receipt,
+      }));
+      const result = await applyStock(
+        db,
+        { tid: ctx.tid, mid: ctx.mid, oid: ctx.oid, owner: false, permissions: ctx.permissions },
+        actions,
+        (id) => markVariantUsed(db, id),
+        (id) => postStockJournal(db, id),
+        { businessDate },
+      );
+      return result.short;
+    },
+    journal: (source, businessDate, kind, lines) =>
+      postEventJournal(db, ctx.tid, source, businessDate, kind, lines),
+    drawer: (e) => recordDrawer(db, ctx.tid, { ...e, actor: ctx.mid }),
+    drawerExpected: (shift) => drawerExpected(db, shift),
+    payment: (p) => recordCashPayment(db, ctx.tid, p),
+  };
+}
+
+async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
+  const h = hooks(db, ctx);
+  switch (e.type) {
+    case 'shift.opened':
+      return openShift(db, ctx, e, h);
+    case 'cash.moved':
+      return moveCash(db, ctx, e, h);
+    case 'sales.order.completed':
+      return completeSale(db, ctx, e, h);
+    case 'shift.closed':
+      return closeShift(db, ctx, e, h);
+  }
+}
+const shiftOf = (e: SyncEvent) => ('shift' in e.payload ? e.payload.shift : null);
+
+@Controller()
+export class SalesController {
+  constructor(@Inject(Sessions) private readonly sessions: Sessions) {}
+
+  @Get('identity/cashier/sales')
+  async state(@Req() req: FastifyRequest) {
+    const v = await this.sessions.security.verifyCashier(req);
+    return this.sessions.transaction(async (db) => salesState(db, await scope(db, v)));
+  }
+
+  @Post('sync/push')
+  async push(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(pushRequest, body);
+    if (input.deviceId !== v.did) throw new ForbiddenException();
+    const results: { eventId: string; status: PushStatus; message?: string }[] = [];
+    for (const e of [...input.events].sort((a, b) => a.deviceSeq - b.deviceSeq)) {
+      const hash = createHash('sha256').update(canonicalJson(e.payload)).digest('hex');
+      if (hash !== e.payloadHash) {
+        results.push({
+          eventId: e.eventId,
+          status: 'rejected',
+          message: 'payloadHash tidak cocok.',
+        });
+        continue;
+      }
+      try {
+        const status = await this.sessions.transaction(async (db): Promise<PushStatus> => {
+          const ctx = await scope(db, v);
+          const [seen] = await db.query<{ payload_hash: string }[]>(
+            'SELECT payload_hash FROM sync.idempotency_keys WHERE event_id=$1',
+            [e.eventId],
+          );
+          if (seen) return seen.payload_hash === hash ? 'duplicate' : 'conflict';
+          const shift = shiftOf(e);
+          if (e.type !== 'shift.opened' && shift && !(await shiftExists(db, shift))) return 'retry';
+          if (e.dependsOn.length) {
+            const [{ n } = { n: 0 }] = await db.query<{ n: number }[]>(
+              'SELECT count(*)::int n FROM sync.idempotency_keys WHERE event_id=ANY($1::uuid[])',
+              [e.dependsOn],
+            );
+            if (n < e.dependsOn.length) return 'retry';
+          }
+          await apply(db, ctx, e);
+          await db.query(
+            `INSERT INTO sync.idempotency_keys(tenant_id,event_id,device_id,type,payload_hash,status,payload)
+ VALUES($1,$2,$3,$4,$5,'accepted',$6)`,
+            [ctx.tid, e.eventId, v.did, e.type, hash, JSON.stringify(e.payload)],
+          );
+          return 'accepted';
+        });
+        results.push({ eventId: e.eventId, status });
+      } catch (err) {
+        if (err instanceof AppError) {
+          results.push({
+            eventId: e.eventId,
+            status: err.kind === 'conflict' ? 'conflict' : 'rejected',
+            message: err.message,
+          });
+        } else if (err instanceof HttpException && [401, 403].includes(err.getStatus())) {
+          results.push({ eventId: e.eventId, status: 'rejected', message: 'Akses kasir ditolak.' });
+        } else if ((err as { code?: string }).code === '23505') {
+          results.push({
+            eventId: e.eventId,
+            status: 'conflict',
+            message: 'Data sudah ada dengan isi berbeda.',
+          });
+        } else {
+          results.push({ eventId: e.eventId, status: 'retry' });
+        }
+      }
+    }
+    return { events: results };
+  }
+
+  @Get('sales/:outlet')
+  day(@Req() req: FastifyRequest, @Param('outlet') outlet: string, @Query('date') date?: string) {
+    const oid = parse(z.uuid(), outlet);
+    const day = parse(z.iso.date(), date);
+    return this.sessions.authenticated(req, (actor) => {
+      const a = actor.context.active;
+      if (!a?.outlets.includes(oid) || !(a.is_owner || a.permissions.includes('products.update')))
+        throw new ForbiddenException();
+      return salesDay(actor.db, oid, day);
+    });
+  }
+
+  @Post('sales/settings')
+  settings(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const input = parse(salesSettingsInput, body);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      if (
+        !a?.outlets.includes(input.outlet) ||
+        !(a.is_owner || a.permissions.includes('products.update'))
+      )
+        throw new ForbiddenException();
+      await saveSettings(actor.db, a.id, input);
+      return salesDay(
+        actor.db,
+        input.outlet,
+        (
+          await actor.db.query<{ d: string }[]>(
+            'SELECT (now() AT TIME ZONE timezone)::date::text d FROM core.tenants',
+          )
+        )[0]?.d ?? '',
+      );
+    });
+  }
+}

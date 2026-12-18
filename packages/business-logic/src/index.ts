@@ -7,3 +7,4 @@ export {
   type CartLineTotals,
   type Discount,
 } from './cart';
+export { canonicalJson } from './canonical';

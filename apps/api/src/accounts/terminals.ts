@@ -40,7 +40,7 @@ function manager(actor: Actor, oid?: string) {
     throw new ForbiddenException();
   return a;
 }
-async function cashier(db: EntityManager, mid: string, oid: string) {
+export async function cashier(db: EntityManager, mid: string, oid: string) {
   const [row] = await db.query<(Grants & { name: string })[]>(
     `SELECT m.display_name AS name,m.is_owner,g.roles,g.allowed,g.denied,ARRAY[a.outlet_id] outlets
  FROM core.tenant_memberships m JOIN "authorization".grants g ON m.id=g.membership_id

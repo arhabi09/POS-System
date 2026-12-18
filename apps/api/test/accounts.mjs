@@ -1,3 +1,4 @@
+import { salesTests } from './sales.mjs';
 import { inventoryTests } from './inventory.mjs';
 import { catalogTests } from './catalog.mjs';
 // Hanya pada database terisolasi setelah migrasi dan seed.
@@ -240,6 +241,7 @@ try {
     403,
     deviceHeader,
   );
+  await salesTests(call, session, deviceHeader, active, app);
   const { data: scan } = await call(
     'identity/cashier/catalog',
     { query: '0000123', quantity: '10' },

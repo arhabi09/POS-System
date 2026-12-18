@@ -296,6 +296,9 @@ importers:
       '@pos/backend-sync':
         specifier: workspace:*
         version: link:../../packages/backend/sync
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../packages/business-logic
       '@pos/constants':
         specifier: workspace:*
         version: link:../../packages/constants

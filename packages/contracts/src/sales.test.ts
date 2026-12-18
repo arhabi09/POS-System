@@ -68,6 +68,19 @@ describe('sales sync contracts', () => {
       syncEvent.parse({ ...sale, payload: { ...sale.payload, receipt: 'X-1' } }),
     ).toThrow();
   });
+  it('accepts a cash count with only some denominations', () => {
+    const close = {
+      ...sale,
+      type: 'shift.closed',
+      payload: {
+        shift: id(5),
+        counted: { '100000': '5' },
+        countedTotal: '500000',
+        expected: '500000',
+      },
+    };
+    expect(syncEvent.parse(close).type).toBe('shift.closed');
+  });
   it('limits a push to 100 events', () => {
     const events = Array.from({ length: 101 }, () => sale);
     expect(() =>

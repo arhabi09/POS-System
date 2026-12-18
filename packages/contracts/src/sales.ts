@@ -87,7 +87,7 @@ export const saleCompleted = z.strictObject({
 });
 export const shiftClosed = z.strictObject({
   shift: z.uuid(),
-  counted: z.record(z.enum(denominations), z.string().regex(/^\d{1,6}$/)),
+  counted: z.partialRecord(z.enum(denominations), z.string().regex(/^\d{1,6}$/)),
   countedTotal: rupiahSchema,
   expected: rupiahSchema,
 });
