@@ -1,6 +1,6 @@
 # TDD 02 — Arsitektur backend
 
-Aktif v1.3 · 18 Desember 2026
+Aktif v1.4 · 21 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Struktur dan contoh kode di bawah adalah target implementasi. Prinsip lapisan dan contoh alur penjualan ada di [arsitektur backend](../architecture.md). Lokasi paket ada di [TDD 01](01-monorepo.md). Aturan bisnis tiap domain ada di [desain database](../database/README.md).
 
@@ -276,7 +276,7 @@ export interface PaymentGatewayPort {
 
 - `FakePaymentGateway` membuat QR simulasi dan menyediakan endpoint khusus development untuk menandai pembayaran berhasil, gagal atau kedaluwarsa. Webhook simulasi dikirim melalui job agar alur pending, paid dan jurnal dapat diuji penuh.
 - Webhook penyedia diterima di `POST /v1/payment/webhooks/{provider}`. Server memverifikasi tanda tangan dan memakai ID event penyedia sebagai kunci idempotensi.
-- Tunai, QRIS statis dan transfer dengan verifikasi manual sesuai [domain 09](../database/09-payments.md) tidak memerlukan payment gateway.
+- Tunai, QRIS merchant dan transfer dengan verifikasi manual sesuai [domain 09](../database/09-payments.md) tidak memerlukan payment gateway.
 - Adapter penyedia nyata ditambahkan kemudian tanpa mengubah use case. Endpoint khusus development tidak terdaftar di lingkungan selain local dan test.
 
 ## Aturan dependensi
@@ -325,3 +325,4 @@ Dokumen ini merangkum dan menautkan sumber. Aturan yang sama tidak disalin dari 
 | 1.1 | 17 Desember 2026 | Ganti adapter object storage development dari MinIO ke SeaweedFS karena MinIO tidak lagi menyediakan image publik. |
 | 1.2 | 17 Desember 2026 | Catat Fastify sebagai HTTP adapter dan backend ESM. |
 | 1.3 | 18 Desember 2026 | Pisahkan adapter database bersama dari ekspor utama shared kernel. |
+| 1.4 | 21 Desember 2026 | Selaraskan istilah QRIS merchant dengan PAY-08. |
