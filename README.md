@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.44 · 18 Desember 2026
+Aktif v0.45 · 21 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -148,6 +148,7 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 - [Pembelian dan supplier](docs/database/06-purchasing.md) membahas penerimaan, faktur, biaya, utang dan retur.
 - [Penjualan dan POS](docs/database/07-sales.md) membahas keranjang, pembayaran, insentif, retur dan shift.
 - [F&B, resep dan produksi](docs/database/08-fnb.md) membahas menu, hasil produksi, dapur dan meja.
+- [Desain teknis QRIS merchant](docs/qris-merchant.md) menjelaskan pembuatan QR offline, verifikasi dan penanganan pembayaran bermasalah.
 - [Pembayaran dan kas](docs/database/09-payments.md) menjelaskan verifikasi, pencairan, rekonsiliasi dan saldo akun.
 - [Akuntansi dan buku besar](docs/database/10-accounting.md) mencakup daftar akun, jurnal, rekonsiliasi dan penutupan periode.
 - [Audit dan pemantauan sinkronisasi](docs/database/11-audit-sync.md) menjelaskan log, peringatan dan resolusi konflik.
@@ -232,3 +233,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.42 | 18 Desember 2026 | Tambahkan langkah uji jualan offline. |
 | 0.43 | 18 Desember 2026 | Tambahkan langkah status perangkat, tinjau dan kebijakan stok. |
 | 0.44 | 18 Desember 2026 | Tambahkan status UI terhadap desain ke indeks. |
+| 0.45 | 21 Desember 2026 | Tambahkan desain teknis QRIS merchant ke indeks. |

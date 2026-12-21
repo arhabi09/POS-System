@@ -1,6 +1,6 @@
 # Sinkronisasi offline — POS UMKM
 
-Draft v0.3 · 17 Desember 2026
+Draft v0.4 · 21 Desember 2026
 
 Dokumen ini menjabarkan [Persyaratan lintas modul](prd.md#4-persyaratan-lintas-modul) berdasarkan [stack teknologi](tech-stack.md). Format pesan, cursor dan endpoint diusulkan di [TDD 10](technical/10-offline-sync.md).
 
@@ -16,7 +16,7 @@ Tampilkan status setiap saat di halaman kasir, misalnya **Offline — 12 transak
 |---|---|
 | Perangkat terdaftar dengan izin offline valid | PIN terverifikasi sebelumnya, barcode, tunai, diskon tersimpan, cetak struk, parkir dan lanjutkan keranjang, stok lokal dan tutup shift |
 | Masuk antrean | Permintaan Gudang dan perubahan operasional lokal. Tampilkan status menunggu konfirmasi. |
-| Bergantung verifikasi | Transfer dan QRIS statis mengikuti aturan per metode. Jika verifikasi wajib tidak tersedia, pembayaran tetap pending. |
+| Bergantung verifikasi | Transfer dan QRIS merchant mengikuti aturan per metode. Jika verifikasi wajib tidak tersedia, pembayaran tetap pending. |
 | Wajib online | Login pertama, refund, perubahan limit kredit, harga master, penyesuaian stok, PO, jurnal manual, perubahan izin dan tutup buku |
 
 Setelah 24 jam dari validasi online terakhir, blokir transaksi finansial baru sampai validasi ulang. PIN lokal tidak memperpanjang batas. Pertahankan data lama dan antrean sesuai [aturan sesi](database/02-auth.md#sesi-dan-perangkat).
@@ -51,3 +51,4 @@ Ulangi pengiriman tiga kali setelah koneksi terputus saat konfirmasi. Cocokkan s
 | 0.1 | 17 Desember 2026 | Pisahkan alur sinkronisasi dan usulan pemulihan dari spesifikasi produk. |
 | 0.2 | 17 Desember 2026 | Tetapkan operasi offline, outbox atomik, sinkronisasi bertahap, pemulihan dan indikator kasir. |
 | 0.3 | 17 Desember 2026 | Tautkan protokol sinkronisasi di TDD 10. |
+| 0.4 | 21 Desember 2026 | Selaraskan istilah QRIS merchant dengan PAY-08. |

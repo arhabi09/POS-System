@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.9 · 19 Desember 2026
+Draft v0.10 · 21 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -53,7 +53,7 @@ Gunakan [harga katalog](04-catalog.md) sesuai satuan, daftar harga dan ambang ku
 Dukung diskon nominal atau persen, beli X gratis Y, paket, harga pelanggan, promo terjadwal dan voucher. Owner menentukan promo yang dapat digabung. Simpan aturan dan hasil yang berlaku saat transaksi.
 
 - **Split bill** membagi pesanan ke beberapa tagihan. Total alokasi item dan nominal harus sama dengan pesanan asal.
-- **Split payment** menggabungkan beberapa metode pada satu tagihan. MVP mencakup tunai, QRIS statis terkonfirmasi, transfer, EDC dan dompet digital. QRIS dinamis dan integrasi gateway POS masuk fase 2.
+- **Split payment** menggabungkan beberapa metode pada satu tagihan. MVP mencakup tunai, [QRIS merchant](../qris-merchant.md) terkonfirmasi, transfer, EDC dan dompet digital. QRIS dengan konfirmasi otomatis lewat webhook berada di luar MVP.
 - **Kasbon** memerlukan pelanggan, termin dan jatuh tempo. Periksa sisa limit dan minta persetujuan bila terlampaui. Dukung cicilan, pembayaran beberapa tagihan pelanggan yang sama, riwayat, umur piutang dan pengingat. Pelunasan tidak menambah penjualan. Perubahan limit wajib online.
 
 ## Insentif pelanggan langsung
@@ -75,7 +75,7 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 
 - Catat kas awal, pergerakan kas beralasan dan serah terima antarpetugas. Kasir memasukkan kas fisik per pecahan sebelum melihat saldo harapan. Selisih di atas toleransi memerlukan persetujuan supervisor. Owner atau Admin berizin dapat menutup paksa dengan alasan. Sediakan laporan PDF.
 - Simpan salinan data struk termasuk logo dan footer. Nomor struk memuat outlet, terminal, tanggal bisnis dan urutan lokal yang tidak boleh digunakan ulang. Gunakan UUID v7 untuk identitas internal. Dukung printer 58/80 mm Bluetooth atau USB, struk digital, WhatsApp dan cetak ulang.
-- Selama otorisasi offline 24 jam, dukung transaksi tunai, pemindaian, diskon tersinkron, parkir dan cetak. Antrekan permintaan gudang. Transfer manual dan QRIS statis mengikuti [verifikasi per metode](09-payments.md#metode-akun-dan-verifikasi). Kasbon offline dicatat tanpa pemeriksaan limit dan ditinjau setelah sinkron ([POS-11](../prd.md#kasir-dan-retail)). Verifikasi QR struk dan struk hadiah tanpa harga masih perlu dirinci.
+- Selama otorisasi offline 24 jam, dukung transaksi tunai, pemindaian, diskon tersinkron, parkir dan cetak. Antrekan permintaan gudang. Transfer manual dan QRIS merchant mengikuti [verifikasi per metode](09-payments.md#metode-akun-dan-verifikasi). Kasbon offline dicatat tanpa pemeriksaan limit dan ditinjau setelah sinkron ([POS-11](../prd.md#kasir-dan-retail)). Verifikasi QR struk dan struk hadiah tanpa harga masih perlu dirinci.
 
 ## Rancangan tabel
 
@@ -111,3 +111,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.7 | 19 Desember 2026 | Catat ringkasan laba dan produk terlaris, detail transaksi dashboard dan versi aplikasi perangkat. |
 | 0.8 | 19 Desember 2026 | Catat alasan selisih tutup shift dan serah terima. |
 | 0.9 | 19 Desember 2026 | Selaraskan kasbon offline dengan POS-11 di PRD v0.18. |
+| 0.10 | 21 Desember 2026 | Selaraskan pembayaran campuran dan offline dengan PAY-08. |

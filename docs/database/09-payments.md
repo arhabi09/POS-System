@@ -1,6 +1,6 @@
 # 09 — Pembayaran dan pengelolaan kas
 
-Draft v0.3 · 18 Desember 2026
+Draft v0.4 · 21 Desember 2026
 
 Domain ini mengelola dana usaha. Tagihan langganan platform tetap di [domain 03](03-subscription.md). Lihat [PRD](../prd.md#pembayaran-dan-kas) dan [izin keuangan](02-auth.md#pembayaran-dan-kas).
 
@@ -13,7 +13,7 @@ Domain ini mengelola dana usaha. Tagihan langganan platform tetap di [domain 03]
 
 Owner mengatur metode yang tersedia per outlet dan terminal. Setiap metode mengarah ke akun penerima, misalnya laci kasir, bank, dompet digital atau akun perantara per provider QRIS dan EDC. Pisahkan dana tersedia dari dana yang menunggu pencairan. Dua QRIS dapat memakai akun dan aturan konfirmasi berbeda.
 
-Untuk transfer manual dan QRIS statis, Owner memilih aturan **per metode**.
+Untuk transfer manual dan QRIS merchant, Owner memilih aturan **per metode**.
 
 | Mode | Siapa yang mengonfirmasi | Bukti dan dampak |
 |---|---|---|
@@ -22,11 +22,28 @@ Untuk transfer manual dan QRIS statis, Owner memilih aturan **per metode**.
 
 Unggahan saja tidak melunasi tagihan. Simpan metode, akun, aturan saat transaksi, bukti, pengaju, verifikator, waktu dan alasan penolakan. Jika verifikasi yang diwajibkan belum tersedia, pertahankan status pending. Jangan membukukan penerimaan atau mencetak struk lunas. Cegah referensi provider yang sama dipakai untuk pembayaran ganda.
 
+## QRIS merchant
+
+Rancangan modul 3 untuk PAY-08. Lihat [desain teknis QRIS](../qris-merchant.md) untuk validasi, pergantian rekening, konflik offline dan kasus uji. QR statis menjadi sumber konfigurasi. QR yang ditampilkan kasir memuat nominal bagian QRIS pada tagihan.
+
+| Tabel di schema `payment` | Isi dan batas integritas |
+|---|---|
+| `qris_method_versions` | Versi permanen per `payment_method_id`. Simpan nomor versi unik per metode, profil acquirer, payload statis terlindungi, nama, NMID, kota, acquirer, akun perantara, rekening pencairan dan aturan verifikasi. Metode menunjuk versi aktif atau dinonaktifkan. |
+| `qris_requests` | Satu penerbitan per ID. Simpan `order_id`, `method_version_id`, terminal, shift, nominal positif, waktu terbit, batas waktu dan status QR. Indeks unik parsial pada `(tenant_id, order_id)` untuk status `active`. Ubah status lama sebelum membuat pengganti dalam transaksi yang sama. |
+| `qris_payment_reports` | Laporan dana per permintaan, termasuk laporan susulan. Simpan pengaju, referensi eksternal bila tersedia, waktu bayar yang dilaporkan, waktu terima server, nominal aktual, referensi berkas privat dan status verifikasi. |
+| `qris_decisions` | Riwayat keputusan per laporan, pelaku, waktu, alasan, ID tinjauan dan tautan penerimaan bila ada. Maksimal satu keputusan menerima untuk pelunasan normal per permintaan dan satu penerimaan per laporan. |
+
+Gunakan FK komposit dengan `tenant_id`, RLS dan ID sesuai [konvensi](conventions.md). Pastikan versi berasal dari metode yang dipilih. Kunci referensi penerimaan yang terverifikasi per usaha, acquirer dan NMID lintas versi metode. Laporan yang memakai referensi sama tetap dapat disimpan untuk pemeriksaan. Jangan mengandalkan nilai kosong atau kesamaan nominal sebagai bukti duplikat.
+
+### Transisi dari skema tunai
+
+[Migrasi awal](../../packages/backend/payment/src/migrations/20261218100014-payments.ts) membatasi metode ke `cash` dan satu baris per pesanan serta metode. Buat migrasi baru untuk menambah `qris`, menjaga keunikan tunai dengan indeks parsial dan mengaitkan penerimaan QRIS secara unik ke laporan sumber. Pertahankan persamaan tunai. Untuk QRIS gunakan `tendered = amount` dan `change = 0`. Simpan hanya dana terkonfirmasi di `payments`. Status sebelum konfirmasi berada pada permintaan dan laporan. Koreksi tetap berupa catatan baru.
+
 ## Pembayaran, alokasi dan deposit
 
 Alur pembayaran menggunakan pending, processing dan confirmed, dengan jalur failed, expired atau cancelled. Pembalikan menghasilkan dokumen terkait dan status reversed. Simpan refund terpisah agar pembayaran asal tetap dapat diaudit.
 
-- Satu tagihan dapat dilunasi beberapa metode. Satu penerimaan dapat melunasi beberapa tagihan pelanggan yang sama. Batasi alokasi terhadap dana terkonfirmasi dan sisa tagihan. Ingatkan pelanggan menjelang jatuh tempo.
+- Satu tagihan dapat dilunasi beberapa metode. Satu penerimaan dapat melunasi beberapa tagihan pelanggan yang sama. Batasi alokasi terhadap dana terkonfirmasi dan sisa tagihan. Tampilkan jatuh tempo di dashboard. Saluran pengingat pelanggan menunggu D-07 di [PRD](../prd.md).
 - Tagihan Rp275.000 dengan QRIS Rp100.000, transfer Rp75.000 dan tunai Rp150.000 menghasilkan kembalian tunai Rp50.000. Laci bertambah Rp100.000. Selesaikan kelebihan nontunai melalui refund atau deposit dengan persetujuan pelanggan.
 - Uang muka dan deposit merupakan kewajiban hingga digunakan atau dikembalikan. Catat setoran, pemakaian dan pengembalian per pelanggan. Cegah penggunaan saldo yang sama dua kali. Pemakaian deposit tidak menambah kas lagi.
 - Refund wajib online dengan referensi pembayaran asli, alasan, bukti pencairan dan PIN Owner atau supervisor berizin. Batasi total refund terhadap sisa yang dapat dikembalikan. Gunakan metode asal secara default. Metode berbeda memerlukan persetujuan khusus. Lihat [retur POS](07-sales.md#retur-dan-penukaran).
@@ -82,3 +99,4 @@ Usulan integrasi menggunakan satu ID alokasi dana. Tabel alokasi [penjualan](07-
 | 0.1 | 17 Desember 2026 | Tetapkan verifikasi per metode, alokasi, kas, deposit, pencairan, rekonsiliasi dan penutupan harian. |
 | 0.2 | 18 Desember 2026 | Catat pembayaran tunai dan pergerakan laci awal. |
 | 0.3 | 18 Desember 2026 | Catat refund tunai dari laci. |
+| 0.4 | 21 Desember 2026 | Pisahkan versi QRIS, permintaan, bukti dan penerimaan terkonfirmasi sesuai PAY-08. |
