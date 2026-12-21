@@ -1,6 +1,6 @@
 # Prompt desain UI — POS UMKM
 
-Draft v0.2 · 19 Desember 2026
+Draft v0.3 · 21 Desember 2026
 
 Dokumen ini berisi prompt untuk alat desain berbasis AI, seperti pen.dev, agar menghasilkan desain dashboard web dan aplikasi kasir Android. Isi prompt merangkum [PRD](prd.md), [sistem desain](technical/13-design-system.md), [arsitektur web](technical/11-web.md) dan [arsitektur mobile](technical/12-mobile.md). Jika dokumen sumber berubah, perbarui prompt ini.
 
@@ -261,12 +261,16 @@ PRODUCT RULES (do not design around them)
 1. WEB · PENGATURAN · PAJAK & PEMBAYARAN (revise)
 - Replace the "QRIS dinamis · Via penyedia QRIS · Otomatis (callback)" row with "QRIS merchant · <nama merchant> · Konfirmasi kasir / Verifikasi Owner".
 - "Daftarkan QRIS" flow: upload or scan the merchant's static QRIS image; validation result showing merchant name, NMID, city and acquirer; reject states for "Bukan QRIS valid" and "QR ini sudah dinamis"; confirm with Owner PIN; audit note "Perubahan QRIS tercatat di log". Allow several QRIS methods, each with its own receiving account and verification rule.
+- Add Owner actions "Ganti QRIS" and "Nonaktifkan QRIS" per active method. For replacement, reuse upload, scan and validation. Compare "Saat ini" and "Pengganti" by merchant name, NMID, acquirer and masked receiving account before confirmation.
+- For both actions, show the affected method, number and total of pending bills, a "Lihat tagihan" link and a warning that offline devices receive changes only after sync. Include the zero-pending state. Require Owner PIN and show the audit note. Cancel, invalid PIN or failed save leaves the current method unchanged.
+- On success show the replacement or a "Nonaktif" badge. Keep the original merchant and account visible in payment history and pending verification. Other methods are unaffected.
 - Kasbon settings: default limit per customer, who can change limits (online only).
 
 2. KASIR · BAYAR — QRIS (revise "Bayar — QRIS statis", phone and tablet)
 - Large dynamic QR with the amount, merchant name and NMID under it, "Nominal sudah terisi otomatis" helper, countdown to expiry, "Buat ulang QR" after expiry (old QR marked invalid).
 - Primary actions per rule: "Sudah dibayar — konfirmasi" (cashier confirmation, optional reference or photo) or "Tandai menunggu verifikasi" (Owner/Admin rule). Struk shows "BELUM LUNAS" while pending.
 - States: offline (QR still shown, banner "Offline — QR tetap bisa dipindai, konfirmasi akan dikirim saat online"), expired, cancelled cart with a pending QR, payment confirmed.
+- After sync, use the replacement for new QR codes and remove inactive methods from new payment choices. For an existing active QR show "QR ini masih memakai rekening lama" with the original merchant and countdown. Keep it pending under the original verification rule. Never switch its destination or generate a second active QR. After expiry, offer the replacement or "Pilih metode lain" if disabled. For a payment already reported, keep verification available without asking the customer to pay again.
 
 3. KASIR · BAYAR — TRANSFER, TEMPO, CAMPURAN (phone versions)
 - Phone portrait versions of the existing tablet frames "Bayar — Tempo", "Bayar — Transfer & uang muka" and "Bayar — Campuran (split)".
@@ -298,3 +302,4 @@ Multi-outlet, gudang pusat, purchase order, layar dapur digital, loyalitas, QRIS
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Susun prompt desain untuk sistem desain, dashboard web, aplikasi kasir, tema gelap dan dua bahasa. |
 | 0.2 | 19 Desember 2026 | Tambahkan prompt 4 untuk QRIS milik merchant, transfer, tempo, kasbon dan pelanggan sesuai PRD v0.18. |
+| 0.3 | 21 Desember 2026 | Lengkapi prompt 4 dengan alur ganti dan nonaktifkan QRIS merchant serta penanganan tagihan aktif di kasir. |
