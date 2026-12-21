@@ -40,7 +40,7 @@ function num(value: string): Decimal {
 const rupiah = (d: Decimal) => d.toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
 const text = (d: Decimal) => d.toFixed(0);
 
-function discountOf(base: Decimal, d: Discount): Decimal {
+export function discountOf(base: Decimal, d: Discount): Decimal {
   const value = num(d.value);
   const amount = rupiah(d.kind === 'percent' ? base.times(value).div(100) : value);
   if (d.kind === 'percent' && value.greaterThan(100)) throw new InvalidAmountError(d.value);

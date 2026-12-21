@@ -1,3 +1,4 @@
+import { Verification } from './Verification';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, Lock, Printer, Search, TriangleAlert, Check } from 'lucide-react';
 import { salesDaySchema, type SalesDay } from '@pos/contracts';
@@ -17,6 +18,7 @@ export function SalesPage() {
   const active = session?.active;
   const [day, setDay] = useState(jakarta);
   const [data, setData] = useState<{ key: string; value: SalesDay }>();
+  const [verify, setVerify] = useState(false);
   const [tab, setTab] = useState<Tab>('all');
   const [cashier, setCashier] = useState('');
   const [query, setQuery] = useState('');
@@ -63,11 +65,13 @@ export function SalesPage() {
   const total = orders.reduce((n, o) => n + Number(o.total), 0);
   const cashiers = [...new Set(orders.map((o) => o.cashier))].sort();
   const flag = (f: string) =>
-    f === 'stock_short'
-      ? tr('Stok kurang', 'Stock short')
-      : f === 'cashier_review'
-        ? tr('Cek kasir', 'Cashier review')
-        : tr('Cek harga', 'Price review');
+    f === 'credit_limit'
+      ? tr('Kasbon melebihi limit', 'Credit limit exceeded')
+      : f === 'stock_short'
+        ? tr('Stok kurang', 'Stock short')
+        : f === 'cashier_review'
+          ? tr('Cek kasir', 'Cashier review')
+          : tr('Cek harga', 'Price review');
   const time = (iso: string) =>
     new Date(iso.includes('T') ? iso : iso.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00'))
       .toLocaleTimeString(prefs.locale === 'id' ? 'id-ID' : 'en-GB', {
@@ -94,6 +98,22 @@ export function SalesPage() {
       URL.revokeObjectURL(a.href);
     }, 0);
   };
+  const canVerify =
+    !!active &&
+    (active.is_owner ||
+      (active.roles.includes('Admin') && active.permissions.includes('payments.verify')));
+  if (verify && canVerify && outlet)
+    return (
+      <Verification
+        owner={active.is_owner}
+        key={outlet}
+        outlet={outlet}
+        api={api}
+        back={() => {
+          setVerify(false);
+        }}
+      />
+    );
   const tabs: { key: Tab | 'verify' | 'tempo' | 'refund'; label: string; count?: number }[] = [
     { key: 'all', label: tr('Semua', 'All'), count: counts.all },
     { key: 'done', label: tr('Selesai', 'Completed'), count: counts.done },
@@ -193,7 +213,7 @@ export function SalesPage() {
         className="mb-4 flex overflow-x-auto border-b border-[var(--pos-border-default)]"
       >
         {tabs.map((t) => {
-          const soon = t.count === undefined;
+          const soon = t.key === 'verify' ? !canVerify || !outlet : t.count === undefined;
           const on = tab === t.key;
           return (
             <button
@@ -204,6 +224,10 @@ export function SalesPage() {
               disabled={soon}
               title={soon ? tr('Segera hadir', 'Coming soon') : undefined}
               onClick={() => {
+                if (t.key === 'verify') {
+                  setVerify(true);
+                  return;
+                }
                 setTab(t.key as Tab);
               }}
               className={cx(
@@ -215,7 +239,7 @@ export function SalesPage() {
               )}
             >
               {t.label}
-              {!soon && (
+              {t.count !== undefined && (
                 <span
                   className={cx(
                     'rounded-full px-1.5 text-[11px] font-bold',

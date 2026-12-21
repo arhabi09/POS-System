@@ -24,6 +24,7 @@ import {
   type Parked,
   type SalesDb,
 } from './db';
+import { sendCustomers, refreshCustomers } from './customers';
 import { pushOutbox } from './outbox';
 
 export type RegisterProps = {
@@ -95,6 +96,7 @@ export function useRegister({
     }
     // Push dulu agar snapshot berikutnya sudah memuat penjualan yang baru diterima server.
     try {
+      await sendCustomers(d, token, did);
       await pushOutbox(outboxStore(d), async (events) =>
         pushResult.parse(
           await request(
@@ -105,6 +107,9 @@ export function useRegister({
           ),
         ),
       );
+    } catch (e) {
+      if (e instanceof Unreachable) setOnline(false);
+      throw e;
     } finally {
       setCounts(await outboxCounts(d));
     }
@@ -129,6 +134,17 @@ export function useRegister({
         ),
       );
       setCatalog(await loadSnapshot(d));
+      await refreshCustomers(d, token, did);
+      // Jangan mengganti aturan harga saat kasir sudah menawarkan total ke pelanggan.
+      if (!cartRef.current?.lines.length) {
+        const fresh = salesState.parse(
+          await request('identity/cashier/sales', undefined, token, did),
+        );
+        if (!cartRef.current?.lines.length) {
+          setServer(fresh);
+          await setMeta(d, 'state', JSON.stringify(fresh));
+        }
+      }
       setOnline(true);
       setLastSync(now);
       await setMeta(d, 'lastOnline', now);

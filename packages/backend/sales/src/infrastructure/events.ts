@@ -1,8 +1,10 @@
 import { AuthorizationError, DomainError } from '@pos/backend-shared-kernel';
-import { calculateCart } from '@pos/business-logic';
-import { denominations, type SaleCompleted, type SyncEvent } from '@pos/contracts';
+import { promotions } from './promotions.js';
+import { promotionalCart, type BuyGetPromotion } from '@pos/business-logic';
+import { denominations, type Promotion, type SaleCompleted, type SyncEvent } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
+import { debt } from './credit.js';
 import { useApproval } from './approvals.js';
 
 import type { SalesContext } from './context.js';
@@ -35,6 +37,7 @@ export type SalesHooks = {
   drawerExpected(shift: string): Promise<string>;
   /** Izin efektif karyawan di outlet; kosong bila tidak aktif. */
   permissionsOf(mid: string): Promise<string[]>;
+  customerLimit?(id: string): Promise<string | undefined>;
   payment(p: {
     id: string;
     order: string;
@@ -179,22 +182,88 @@ export async function completeSale(
     flags.add('cashier_review');
   }
   const date = shift.business_date;
-  const totals = calculateCart({
-    lines: p.lines.map((l) => ({
-      id: l.id,
-      price: l.price,
-      quantity: l.quantity,
-      discount: l.discount,
-    })),
-    discount: p.discount,
-    serviceRate: p.serviceRate,
-    taxRate: p.taxRate,
-    taxIncluded: p.taxIncluded,
-  });
+  const ids = p.lines.flatMap((l) => (l.promotion ? [l.promotion] : []));
+  const rules: BuyGetPromotion[] = [];
+  if (ids.length) {
+    const versions = await db.query<{ id: string; rule: Omit<Promotion, 'id'> }[]>(
+      'SELECT id,rule FROM sales.promotions WHERE outlet_id=$1 AND id=ANY($2::uuid[])',
+      [ctx.oid, ids],
+    );
+    const latest = await promotions(db, ctx.oid);
+    for (const l of p.lines) {
+      if (!l.promotion) continue;
+      const rule = versions.find((v) => v.id === l.promotion)?.rule;
+      if (
+        !rule?.enabled ||
+        rule.variant !== l.variant ||
+        rule.unit !== l.unit ||
+        rule.start > date ||
+        rule.end < date
+      )
+        return fail('PROMO_INVALID', 'Promo tidak tersedia.');
+      if (!latest.some((v) => v.id === l.promotion)) flags.add('price_review');
+      rules.push({ ...rule, id: l.promotion, lineId: l.id });
+    }
+  }
+  const calculation = () =>
+    promotionalCart(
+      {
+        lines: p.lines.map((l) => ({
+          id: l.id,
+          price: l.price,
+          quantity: l.quantity,
+          discount: l.discount,
+        })),
+        discount: p.discount,
+        serviceRate: p.serviceRate,
+        taxRate: p.taxRate,
+        taxIncluded: p.taxIncluded,
+      },
+      rules,
+    );
+  let calculated;
+  try {
+    calculated = calculation();
+  } catch {
+    return fail('PROMO_INVALID', 'Periksa promo dan diskon.');
+  }
+  const { totals, applied } = calculated;
   if (JSON.stringify(totals) !== JSON.stringify(p.totals))
     fail('SALES_TOTAL_MISMATCH', 'Total penjualan tidak sesuai perhitungan server.');
-  if (Number(p.payment.tendered) - Number(totals.total) !== Number(p.payment.change))
+  const cash = Number(p.payment.tendered) - Number(p.payment.change);
+  const unpaid = Number(totals.total) - cash;
+  if (
+    cash < 0 ||
+    (p.credit
+      ? unpaid <= 0 ||
+        (p.payment.change !== '0' && (p.credit.kind !== 'digital' || !p.credit.report || !cash))
+      : unpaid !== 0)
+  )
     fail('SALES_PAYMENT_MISMATCH', 'Pembayaran tunai atau kembalian tidak sesuai.');
+  const credit = p.credit;
+  if (credit) {
+    need(ctx, 'payments.receive');
+    if (credit.kind !== 'digital' && cash > 0)
+      fail('CREDIT_SPLIT', 'Tempo dan kasbon tidak bisa dicampur.');
+    if (credit.kind !== 'digital' && credit.dueDate < date)
+      fail('CREDIT_DATE', 'Jatuh tempo mendahului tanggal transaksi.');
+    if (credit.customer) {
+      const max = await hooks.customerLimit?.(credit.customer);
+      if (max === undefined) return fail('CUSTOMER_UNKNOWN', 'Pelanggan tidak aktif.');
+      if (
+        credit.kind === 'kasbon' &&
+        BigInt(await debt(db, ctx.tid, credit.customer)) + BigInt(unpaid) > BigInt(max)
+      ) {
+        if (credit.offline) flags.add('credit_limit');
+        else {
+          if (!credit.approval) return fail('CREDIT_LIMIT', 'Butuh persetujuan supervisor.');
+          const approved = await useApproval(db, ctx, credit.approval, 'credit', p.id);
+          if (Number(approved.amount) !== unpaid)
+            fail('CREDIT_APPROVAL', 'Nominal persetujuan berbeda.');
+        }
+      }
+    }
+  }
   const outlet = await outletSettings(db, ctx.oid);
   const limit = ctx.permissions.includes('products.update') ? 100 : outlet.max;
   // Tarif dari perangkat yang berbeda dari pengaturan outlet ditinjau, bukan ditolak.
@@ -208,7 +277,12 @@ export async function completeSale(
   const factors: string[] = [];
   p.lines.forEach((l, i) => {
     const t = totals.lines[i];
-    if (t && percentOf(t.lineDiscount, t.gross) > limit) flags.add('price_review');
+    const saving = Number(applied.find((r) => r.lineId === l.id)?.saving ?? 0);
+    if (
+      t &&
+      percentOf(String(Number(t.lineDiscount) - saving), String(Number(t.gross) - saving)) > limit
+    )
+      flags.add('price_review');
   });
   if (
     percentOf(totals.orderDiscount, String(Number(totals.subtotal) - Number(totals.lineDiscount))) >
@@ -216,6 +290,23 @@ export async function completeSale(
   )
     flags.add('price_review');
   for (const l of p.lines) {
+    if (l.incidental) {
+      need(ctx, 'sales.incidental');
+      if (
+        p.cashier !== ctx.mid &&
+        !(await hooks.permissionsOf(p.cashier)).includes('sales.incidental')
+      )
+        return fail('SALES_INCIDENTAL', 'Kasir tidak berizin.');
+      const [service] = await db.query<unknown[]>(
+        `SELECT 1 FROM catalog.product_variants v JOIN catalog.products p ON p.id=v.product_id JOIN catalog.product_units u ON u.variant_id=v.id
+      WHERE v.id=$1 AND u.unit_id=$2 AND u.factor=1 AND u.is_active AND v.is_active AND p.is_sellable AND p.is_active AND p.product_type='service' AND NOT p.is_stock_tracked`,
+        [l.variant, l.unit],
+      );
+      if (!service || l.factor !== '1' || !Number(l.price) || l.override || l.promotion)
+        return fail('SALES_INCIDENTAL', 'Pilih varian jasa aktif tanpa stok dan masukkan harga.');
+      factors.push('1');
+      continue;
+    }
     const official = await hooks.price(l.variant, l.unit, l.quantity, date);
     // Harga diganti dengan persetujuan supervisor untuk baris ini dan harga yang sama.
     const approved = l.override ? await approvedPrice(db, ctx, l.override.approval, l.id) : null;
@@ -243,7 +334,7 @@ export async function completeSale(
       if (!(err instanceof DomainError)) throw err;
       flags.add('price_review');
     }
-  const short = await hooks.stock(stockLines, p.receipt, date);
+  const short = stockLines.length ? await hooks.stock(stockLines, p.receipt, date) : [];
   if (short.length) flags.add('stock_short');
   await db.query(
     `INSERT INTO sales.orders(tenant_id,id,shift_id,outlet_id,receipt,cashier,business_date,occurred_at,subtotal,line_discount,order_discount,service,tax,total,flags,payload,stock_approval)
@@ -291,27 +382,44 @@ export async function completeSale(
       ],
     );
   }
-  await hooks.payment({
-    id: e.eventId,
-    order: p.id,
-    amount: totals.total,
-    tendered: p.payment.tendered,
-    change: p.payment.change,
-    businessDate: date,
-  });
-  await hooks.drawer({
-    id: p.id,
-    shift: p.shift,
-    kind: 'sale',
-    amount: totals.total,
-    reason: p.receipt,
-    businessDate: date,
-  });
+  if (credit)
+    await db.query(
+      'INSERT INTO sales.receivables(tenant_id,order_id,customer_id,amount,due_date,kind,approval) VALUES($1,$2,$3,$4,$5,$6,$7)',
+      [
+        ctx.tid,
+        p.id,
+        credit.customer ?? null,
+        String(unpaid),
+        credit.kind === 'digital' ? null : credit.dueDate,
+        credit.kind,
+        credit.kind === 'kasbon' && !credit.offline ? (credit.approval ?? null) : null,
+      ],
+    );
+  if (!credit || cash > 0) {
+    await hooks.payment({
+      id: e.eventId,
+      order: p.id,
+      amount: String(cash),
+      tendered: p.payment.tendered,
+      change: p.payment.change,
+      businessDate: date,
+    });
+    await hooks.drawer({
+      id: p.id,
+      shift: p.shift,
+      kind: 'sale',
+      amount: String(cash),
+      reason: p.receipt,
+      businessDate: date,
+    });
+  }
+  const debit = credit ? '1103' : '1101';
   const revenue = String(Number(totals.total) - Number(totals.service) - Number(totals.tax));
   const posted = await hooks.journal(p.id, date, 'sales.order', [
-    { debit: '1101', credit: '4101', amount: revenue },
-    { debit: '1101', credit: '4102', amount: totals.service },
-    { debit: '1101', credit: '2102', amount: totals.tax },
+    { debit, credit: '4101', amount: revenue },
+    { debit, credit: '4102', amount: totals.service },
+    { debit, credit: '2102', amount: totals.tax },
+    ...(credit && cash > 0 ? [{ debit: '1101', credit: '1103', amount: String(cash) }] : []),
   ]);
   if (!posted) fail('SALES_PERIOD_CLOSED', 'Periode akuntansi sudah ditutup.');
   return { flags: [...flags] };

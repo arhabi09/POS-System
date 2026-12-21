@@ -1,3 +1,4 @@
+import { promotions } from './promotions.js';
 import type { OrderDetail, SalesDay, SalesState } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
@@ -54,6 +55,7 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
       ? { id: shift.id, businessDate: shift.business_date, openingCash: shift.opening_cash }
       : null,
     lastReceipt: last?.seq ?? 0,
+    promotions: await promotions(db, ctx.oid),
     settings: {
       ...(await settings(db, ctx.oid)),
       registerCode: code?.code ?? fallback('K', ctx.register),
@@ -66,12 +68,21 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
  * sama dengan ID baris pesanan) dikurangi bagian yang direfund, dan lima produk terlaris menurut nilai
  * jual kotor (tanpa dikurangi refund). Penjualan stok minus bisa ber-HPP nol, sehingga laba bersifat sementara.
  */
+const recognizedItems = `WITH recognized AS (
+ SELECT i.id,i.variant_id,i.quantity,i.factor,i.total,i.total-i.service-i.tax net
+ FROM sales.order_items i JOIN sales.orders o ON o.id=i.order_id
+ WHERE o.outlet_id=$1 AND o.business_date=$2 AND NOT EXISTS(SELECT 1 FROM sales.prepaid a WHERE a.order_id=o.id)
+ UNION ALL
+ SELECT d.id,i.variant_id,d.quantity,i.factor,d.released,
+ coalesce((SELECT sum(j.amount) FROM accounting.event_journals j WHERE j.source=d.id AND j.kind='sales.delivery' AND j.credit='4101'),0)
+ FROM sales.deliveries d JOIN sales.shifts s ON s.id=d.shift_id JOIN sales.order_items i ON i.id=d.item_id
+ WHERE s.outlet_id=$1 AND s.business_date=$2)`;
+
 async function summary(db: EntityManager, oid: string, date: string, withCost: boolean) {
   const [money] = await db.query<{ revenue: string; cost: string }[]>(
-    `WITH sold AS (
-   SELECT i.id,i.quantity,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.order_items i
-   JOIN sales.orders o ON o.id=i.order_id LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'
-   WHERE o.outlet_id=$1 AND o.business_date=$2),
+    `${recognizedItems}, sold AS (
+   SELECT i.net,abs(coalesce(m.amount,0)) cost FROM recognized i
+   LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'),
  back AS (
    SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.refund_items ri
    JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
@@ -82,10 +93,10 @@ async function summary(db: EntityManager, oid: string, date: string, withCost: b
     [oid, date],
   );
   const products = await db.query<SalesDay['summary']['products']>(
-    `SELECT v.id variant,CASE WHEN v.name='Default' THEN p.name ELSE p.name||' · '||v.name END name,
+    `${recognizedItems} SELECT v.id variant,CASE WHEN v.name='Default' THEN p.name ELSE p.name||' · '||v.name END name,
  trim_scale(sum(i.quantity*i.factor))::text quantity,trim_scale(sum(i.total))::text total
- FROM sales.order_items i JOIN sales.orders o ON o.id=i.order_id JOIN catalog.product_variants v ON v.id=i.variant_id
- JOIN catalog.products p ON p.id=v.product_id WHERE o.outlet_id=$1 AND o.business_date=$2
+ FROM recognized i JOIN catalog.product_variants v ON v.id=i.variant_id
+ JOIN catalog.products p ON p.id=v.product_id
  GROUP BY v.id,p.name,v.name ORDER BY sum(i.total) DESC,v.id LIMIT 5`,
     [oid, date],
   );
@@ -113,7 +124,7 @@ export async function orderDetail(
   );
   if (!order) return undefined;
   const lines = await db.query<OrderDetail['lines']>(
-    `SELECT i.id,CASE WHEN v.name='Default' THEN p.name ELSE p.name||' · '||v.name END name,u.code unit,
+    `SELECT i.id,coalesce((SELECT l->>'incidental' FROM sales.orders o CROSS JOIN LATERAL jsonb_array_elements(o.payload->'lines') l WHERE o.id=i.order_id AND l->>'id'=i.id::text LIMIT 1),CASE WHEN v.name='Default' THEN p.name ELSE p.name||' · '||v.name END) name,u.code unit,
  trim_scale(i.quantity)::text quantity,trim_scale(i.price)::text price,trim_scale(i.total)::text total,
  trim_scale(coalesce((SELECT sum(ri.quantity) FROM sales.refund_items ri WHERE ri.item_id=i.id),0))::text refunded
  FROM sales.order_items i JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id
@@ -145,9 +156,11 @@ export async function salesDay(
     [oid, date],
   );
   const orders = await db.query<SalesDay['orders']>(
-    `SELECT o.id,o.receipt,m.display_name cashier,o.occurred_at::text "occurredAt",trim_scale(o.total)::text total,o.flags
+    `SELECT o.id,o.receipt,m.display_name cashier,o.occurred_at::text "occurredAt",trim_scale(coalesce(fulfilled.amount,o.total))::text total,o.flags
  FROM sales.orders o JOIN core.tenant_memberships m ON m.id=o.cashier
- WHERE o.outlet_id=$1 AND o.business_date=$2 ORDER BY o.occurred_at`,
+ LEFT JOIN sales.prepaid a ON a.order_id=o.id
+ LEFT JOIN (SELECT d.order_id,sum(d.released) amount FROM sales.deliveries d JOIN sales.shifts s ON s.id=d.shift_id WHERE s.outlet_id=$1 AND s.business_date=$2 GROUP BY d.order_id) fulfilled ON fulfilled.order_id=o.id
+ WHERE o.outlet_id=$1 AND ((o.business_date=$2 AND a.order_id IS NULL) OR fulfilled.amount IS NOT NULL) ORDER BY o.occurred_at`,
     [oid, date],
   );
   const registers = await db.query<{ id: string; name: string; code: string | null }[]>(

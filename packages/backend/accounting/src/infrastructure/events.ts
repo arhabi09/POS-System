@@ -21,18 +21,25 @@ export async function postEventJournal(
   if (closed) return false;
   // Tenant lama dibuat sebelum akun ini ada di templat.
   await db.query(
-    "INSERT INTO accounting.accounts(tenant_id,code,name) VALUES($1,'2102','PPN keluaran'),($1,'4102','Pendapatan layanan') ON CONFLICT DO NOTHING",
+    "INSERT INTO accounting.accounts(tenant_id,code,name) VALUES($1,'2203','Kelebihan bayar pelanggan'),($1,'2202','Uang muka pelanggan'),($1,'6102','Beban insentif'),($1,'1130','Perantara QRIS dan EDC'),($1,'2201','Deposit pelanggan'),($1,'2102','PPN keluaran'),($1,'4102','Pendapatan layanan') ON CONFLICT DO NOTHING",
     [tid],
   );
   let line = 0;
   for (const l of lines) {
     line += 1;
     if (Number(l.amount) <= 0) continue;
-    await db.query(
+    const rows = await db.query<unknown[]>(
       `INSERT INTO accounting.event_journals(tenant_id,source,line,business_date,debit,credit,amount,kind)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING`,
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING RETURNING source`,
       [tid, source, line, businessDate, l.debit, l.credit, l.amount, kind],
     );
+    if (!rows.length) {
+      const [same] = await db.query<unknown[]>(
+        'SELECT 1 FROM accounting.event_journals WHERE tenant_id=$1 AND source=$2 AND line=$3 AND business_date=$4 AND debit=$5 AND credit=$6 AND amount=$7 AND kind=$8',
+        [tid, source, line, businessDate, l.debit, l.credit, l.amount, kind],
+      );
+      if (!same) throw new Error('ID sumber jurnal sudah digunakan.');
+    }
   }
   return true;
 }

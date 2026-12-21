@@ -4,8 +4,9 @@ import type { EntityManager } from 'typeorm';
 
 import type { SalesContext } from './context.js';
 
-type Action = (typeof approvalActions)[number];
+type Action = (typeof approvalActions)[number] | 'credit';
 const needed: Record<Action, string> = {
+  credit: 'credit.approve',
   void: 'sales.void.approve',
   refund: 'sales.refund.approve',
   price: 'sales.price.approve',

@@ -164,6 +164,29 @@ export async function refundTests(call, session, header, owner, app, approve, he
   );
 
   // Void keranjang: tercatat tanpa stok atau jurnal; persetujuan tidak bisa dipakai ulang.
+  const { data: swapApproval } = await approve({
+    code: 'K02',
+    pin: '582031',
+    action: 'refund',
+    reference: sale.payload.id,
+    amount: pcs.price,
+  });
+  const swap = {
+    type: 'exchange',
+    sale: helpers.saleOf('2', pcs.price),
+    original: {
+      approval: swapApproval.approval,
+      order: sale.payload.id,
+      lines: [{ item: line.id, quantity: '1', condition: 'resellable' }],
+      reason: 'Tukar ke dua unit',
+    },
+  };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const { data } = await call('identity/cashier/checkout', swap, session, 201, header);
+    assert.equal(data.collect, pcs.price);
+    assert.equal(data.refund, '0');
+  }
+  assert.equal(Number((await balance()).physical), Number(after.physical) - 1);
   const { data: state } = await call('identity/cashier/sales', undefined, session, 200, header);
   const voidId = randomUUID();
   const { data: va } = await approve({

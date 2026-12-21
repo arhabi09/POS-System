@@ -31,7 +31,7 @@ export async function receiptLookup(
   );
   if (!order) return fail('SALES_RECEIPT_NOT_FOUND', 'Struk tidak ditemukan.');
   const items = await db.query<ReceiptLookup['items']>(
-    `SELECT i.id,p.name||CASE WHEN v.name='Default' THEN '' ELSE ' · '||v.name END name,u.code unit,
+    `SELECT i.id,coalesce((SELECT l->>'incidental' FROM sales.orders o CROSS JOIN LATERAL jsonb_array_elements(o.payload->'lines') l WHERE o.id=i.order_id AND l->>'id'=i.id::text LIMIT 1),p.name||CASE WHEN v.name='Default' THEN '' ELSE ' · '||v.name END) name,u.code unit,
  trim_scale(i.quantity)::text quantity,trim_scale(coalesce((SELECT sum(quantity) FROM sales.refund_items r WHERE r.item_id=i.id),0))::text refunded,
  trim_scale(i.total)::text total
  FROM sales.order_items i JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id
@@ -62,7 +62,7 @@ export async function refundSale(
   );
   if (!shift) return fail('SALES_SHIFT_REQUIRED', 'Buka shift sebelum refund.');
   const [order] = await db.query<{ receipt: string }[]>(
-    'SELECT receipt FROM sales.orders WHERE id=$1 AND outlet_id=$2',
+    'SELECT receipt FROM sales.orders WHERE id=$1 AND outlet_id=$2 AND NOT EXISTS(SELECT 1 FROM sales.prepaid WHERE order_id=$1) AND NOT EXISTS(SELECT 1 FROM sales.receivables WHERE order_id=$1)',
     [input.order, ctx.oid],
   );
   if (!order) return fail('SALES_RECEIPT_NOT_FOUND', 'Struk tidak ditemukan.');
@@ -74,6 +74,7 @@ export async function refundSale(
   for (const l of input.lines) {
     const [i] = await db.query<
       {
+        incidental: boolean;
         variant: string;
         factor: string;
         quantity: string;
@@ -84,7 +85,7 @@ export async function refundSale(
         paid: string;
       }[]
     >(
-      `SELECT variant_id variant,factor::text,quantity::text,total::text,service::text,tax::text,
+      `SELECT EXISTS(SELECT 1 FROM sales.orders o CROSS JOIN LATERAL jsonb_array_elements(o.payload->'lines') l WHERE o.id=i.order_id AND l->>'id'=i.id::text AND l ? 'incidental') incidental,variant_id variant,factor::text,quantity::text,total::text,service::text,tax::text,
  coalesce((SELECT sum(quantity) FROM sales.refund_items r WHERE r.item_id=i.id),0)::text done,
  coalesce((SELECT sum(amount) FROM sales.refund_items r WHERE r.item_id=i.id),0)::text paid
  FROM sales.order_items i WHERE i.id=$1 AND i.order_id=$2`,
@@ -101,12 +102,13 @@ export async function refundSale(
     service += rupiah(Number(i.service) * ratio);
     tax += rupiah(Number(i.tax) * ratio);
     rows.push({ item: l.item, quantity: l.quantity, condition: l.condition, amount: lineAmount });
-    stock.push({
-      variant: i.variant,
-      quantity: String(q * Number(i.factor)),
-      cost: await hooks.saleCost(l.item),
-      damaged: l.condition === 'damaged',
-    });
+    if (!i.incidental)
+      stock.push({
+        variant: i.variant,
+        quantity: String(q * Number(i.factor)),
+        cost: await hooks.saleCost(l.item),
+        damaged: l.condition === 'damaged',
+      });
   }
   const approval = await useApproval(db, ctx, input.approval, 'refund', input.order);
   if (Number(approval.amount) < amount)
@@ -131,7 +133,7 @@ export async function refundSale(
       'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount) VALUES($1,$2,$3,$4,$5,$6)',
       [ctx.tid, refund.id, r.item, r.quantity, r.condition, r.amount],
     );
-  await hooks.returnStock(stock, order.receipt, shift.business_date);
+  if (stock.length) await hooks.returnStock(stock, order.receipt, shift.business_date);
   await hooks.drawer({
     id: refund.id,
     shift: shift.id,

@@ -1,3 +1,4 @@
+import { Promotions } from './Promotions';
 import { useState, useRef, useEffect } from 'react';
 import {
   ArrowLeft,
@@ -36,6 +37,7 @@ function Label({ value }: { value: string }) {
   return <svg aria-label={value} ref={ref} />;
 }
 type Props = {
+  outlet: string;
   active: Active;
   initial: Catalog;
   tr: Translate;
@@ -56,7 +58,17 @@ const historySchema = z.array(
     reason: z.string(),
   }),
 );
-export function CatalogScreen({ active, initial, tr, close, busy, error, api, run }: Props) {
+export function CatalogScreen({
+  outlet,
+  active,
+  initial,
+  tr,
+  close,
+  busy,
+  error,
+  api,
+  run,
+}: Props) {
   const [data, update] = useState(initial);
   const [term, search] = useState('');
   const [category, filter] = useState('');
@@ -115,6 +127,7 @@ export function CatalogScreen({ active, initial, tr, close, busy, error, api, ru
     ['units', tr('Satuan', 'Units')],
     ['quote', tr('Cek harga', 'Price check')],
     ['file', 'Excel'],
+    ['promo', tr('Promosi', 'Promotions')],
   ] as const;
   return (
     <main className="catalog">
@@ -259,19 +272,23 @@ export function CatalogScreen({ active, initial, tr, close, busy, error, api, ru
               ))}
             </div>
             <div className="cat-row cat-tabs">
-              {tabs.map(([key, name]) => (
-                <button
-                  key={key}
-                  aria-pressed={tab === key}
-                  onClick={() => {
-                    change(key);
-                  }}
-                >
-                  {name}
-                </button>
-              ))}
+              {tabs
+                .filter(([key]) => key !== 'promo' || (active.is_owner && outlet))
+                .map(([key, name]) => (
+                  <button
+                    key={key}
+                    aria-pressed={tab === key}
+                    onClick={() => {
+                      change(key);
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
             </div>
-            {tab === 'products' ? (
+            {tab === 'promo' && active.is_owner && outlet ? (
+              <Promotions key={outlet} api={api} catalog={data} outlet={outlet} />
+            ) : tab === 'products' ? (
               <div className="cat-card">
                 <div className="cat-row">
                   <Search size={18} />

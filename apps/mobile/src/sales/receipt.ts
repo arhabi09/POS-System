@@ -1,3 +1,4 @@
+import { displayDueDate } from './credit';
 export type ReceiptLine = {
   name: string;
   unit: string;
@@ -19,6 +20,9 @@ export type Receipt = {
   total: string;
   tendered: string;
   change: string;
+  credit?:
+    | { kind: 'digital'; report?: unknown }
+    | { kind: 'kasbon' | 'tempo'; customer: string; dueDate: string };
 };
 export const money = (v: string | number) =>
   'Rp' + String(Math.round(Number(v))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -43,8 +47,20 @@ export function formatReceipt(r: Receipt): string {
   if (Number(r.tax) > 0) rows.push(`Pajak ${money(r.tax)}`);
   rows.push(
     `Total ${money(r.total)}`,
-    `Tunai ${money(r.tendered)}`,
-    `Kembalian ${money(r.change)}`,
+    ...(r.credit?.kind === 'digital'
+      ? [
+          ...(Number(r.tendered) > 0 ? ['Tunai ' + money(r.tendered)] : []),
+          ...(Number(r.change) > 0 ? ['Kembalian ' + money(r.change)] : []),
+          (r.credit.report ? 'QRIS ' : 'Transfer ') +
+            money(String(Number(r.total) - Number(r.tendered) + Number(r.change))),
+          'BELUM LUNAS · Menunggu verifikasi',
+        ]
+      : r.credit
+        ? [
+            `${r.credit.kind} · ${r.credit.customer}`,
+            `BELUM LUNAS · jatuh tempo ${displayDueDate(r.credit.dueDate)}`,
+          ]
+        : [`Tunai ${money(r.tendered)}`, `Kembalian ${money(r.change)}`]),
     '',
     'Terima kasih',
   );

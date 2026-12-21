@@ -1,3 +1,7 @@
+import { ExtrasController } from './extras.js';
+import { EvidenceController } from './evidence.js';
+import { PaymentsController } from './payments.js';
+import { CashController } from './cash.js';
 import { InventoryController } from './inventory.js';
 import { SalesController } from './sales.js';
 import { CatalogController } from './catalog.js';
@@ -227,7 +231,11 @@ export class AccountsModule {
         AccountsController,
         Terminals,
         CatalogController,
+        ExtrasController,
         SalesController,
+        PaymentsController,
+        CashController,
+        EvidenceController,
       ],
       providers: [
         { provide: MAIL, useValue: send ?? deliver },

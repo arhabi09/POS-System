@@ -245,6 +245,196 @@ export async function salesTests(call, session, header, owner, app) {
       return (await tx.query('SELECT flags FROM sales.orders WHERE id=$1', [id]))[0]?.flags;
     });
   // Stok Toko kurang: tetap diposting, saldo minus satu, ditandai stock_short.
+  const promoPath = 'sales/' + owner.active.outlets[0] + '/promotions';
+  const rule = {
+    variant: pcs.variantId,
+    unit: pcs.unitId,
+    buy: '2',
+    free: '1',
+    start: today,
+    end: today,
+    enabled: true,
+    allowLineDiscount: false,
+    allowOrderDiscount: false,
+  };
+  const [promo] = (await call(promoPath, rule, owner)).data;
+  const snapshot = (await call('identity/cashier/sales', undefined, session, 200, header)).data;
+  assert.equal(snapshot.promotions[0].id, promo.id);
+  const promoPrice = (await offer('0000123', '3')).price;
+  const basket = saleOf('3', promoPrice).payload;
+  const [product] = basket.lines;
+  const promoTotals = calculateCart({
+    ...basket,
+    lines: [{ ...product, discount: { kind: 'amount', value: promoPrice } }],
+  });
+  const promoOrder = {
+    ...basket,
+    lines: [{ ...product, promotion: promo.id }],
+    totals: promoTotals,
+    payment: { tendered: promoTotals.total, change: '0' },
+  };
+  assert.equal(Number(promoTotals.total), 2 * Number(promoPrice));
+  assert.deepEqual(await push([event('sales.order.completed', promoOrder)]), ['accepted']);
+  assert.ok(!(await flagsOf(basket.id)).includes('price_review'));
+  const badPromo = { ...promoOrder, id: randomUUID(), discount: { kind: 'amount', value: '50' } };
+  assert.deepEqual(await push([event('sales.order.completed', badPromo)]), ['rejected']);
+  await call(promoPath, { ...rule, enabled: false }, owner);
+  const beforeAdvance = Number(await storeStock(pcs.variantId));
+  const service = {
+    name: 'Jasa insidental',
+    version: 0,
+    description: '',
+    category: null,
+    type: 'service',
+    tracked: false,
+    sellable: true,
+    purchasable: false,
+    ingredient: false,
+    active: true,
+    variants: [
+      {
+        name: 'Default',
+        sku: 'INCIDENTAL',
+        active: true,
+        units: [
+          { unit: pcs.unitId, factor: '1', price: '5000', internal: '', supplier: [], rules: [] },
+        ],
+      },
+    ],
+  };
+  await call('catalog/products', { products: [service], reason: 'Uji jasa' }, owner);
+  const variant = (await call('catalog', undefined, owner)).data.products.find(
+    (p) => p.name === service.name,
+  ).variants[0].id;
+  function custom() {
+    const sale = saleOf('1', '7500').payload;
+    sale.lines[0].variant = variant;
+    sale.lines[0].incidental = 'Ongkos pemasangan';
+    return event('sales.order.completed', sale);
+  }
+  assert.deepEqual(await push([custom()]), ['rejected']);
+  const grant = {
+    id: state.cashier,
+    roles: ['Kasir'],
+    outlets: [owner.active.outlets[0]],
+    allowed: ['sales.incidental'],
+    denied: [],
+    status: 'active',
+  };
+  await call('team/access', grant, owner);
+  const options = async () =>
+    (await call('identity/cashier/checkout', undefined, session, 200, header)).data;
+  assert.equal((await options()).services[0].variant, variant);
+  const special = custom();
+  assert.deepEqual(await push([special]), ['accepted']);
+  await app.get(DATA_SOURCE).transaction(async (db) => {
+    await selectTenant(db, owner.active.id);
+    assert.equal(
+      (
+        await db.query('SELECT id FROM inventory.stock_movements WHERE id=$1', [
+          special.payload.lines[0].id,
+        ])
+      ).length,
+      0,
+    );
+  });
+  await call('team/access', { ...grant, allowed: [] }, owner);
+  const checkout = async (body) =>
+    (await call('identity/cashier/checkout', body, session, 201, header)).data;
+  const dayReport = async () =>
+    (await call('sales/' + owner.active.outlets[0] + '?date=' + today, undefined, owner)).data;
+  const upfront = saleOf('2', (await offer('0000123', '2')).price);
+  const initial = Number((await dayReport()).summary.revenue);
+  await checkout({ type: 'prepay', sale: upfront });
+  assert.equal(Number((await dayReport()).summary.revenue), initial);
+  assert.equal(Number(await storeStock(pcs.variantId)), beforeAdvance);
+  for (let part = 1; part <= 2; part++) {
+    const delivery = {
+      type: 'deliver',
+      order: upfront.payload.id,
+      delivery: {
+        id: randomUUID(),
+        lineId: upfront.payload.lines[0].id,
+        quantity: '1',
+        locationId: 'store',
+      },
+    };
+    assert.equal((await options()).deliveries[0].remaining, String(3 - part));
+    await checkout(delivery);
+    await checkout(delivery);
+    assert.equal(
+      Number((await dayReport()).summary.revenue),
+      initial + (Number(upfront.payload.totals.total) * part) / 2,
+    );
+    assert.equal(Number(await storeStock(pcs.variantId)), beforeAdvance - part);
+  }
+  assert.equal((await options()).deliveries.length, 0);
+  await call('team/access', { ...grant, allowed: ['sales.incentive'] }, owner);
+  const policyUrl = 'sales/' + owner.active.outlets[0] + '/incentive-policy';
+  assert.equal((await call(policyUrl, undefined, owner)).data.enabled, false);
+  for (const method of ['cash', 'bank']) {
+    await call(
+      policyUrl,
+      {
+        enabled: true,
+        requireSupervisor: false,
+        ...(method === 'cash' ? { limit: '2000', percent: '10' } : {}),
+      },
+      owner,
+    );
+    const proofId = randomUUID();
+    await app.get(DATA_SOURCE).transaction(async (db) => {
+      await selectTenant(db, owner.active.id);
+      await db.query(
+        "INSERT INTO file_storage.files(tenant_id,id,owner_id,module,content_type,size,checksum,object_key,status) VALUES($1,$2,$3,'payment','image/png',10,'fixture',$4,'ready')",
+        [owner.active.id, proofId, state.cashier, proofId],
+      );
+    });
+    const body = {
+      type: 'incentive',
+      sale: saleOf('1', (await offer('0000123', '1')).price),
+      organization: false,
+      payout: {
+        method,
+        id: randomUUID(),
+        amount: '1000',
+        recipient: 'Penerima',
+        reason: 'Uji',
+        proofId,
+      },
+    };
+    if (method === 'cash')
+      await call(
+        'identity/cashier/checkout',
+        { ...body, payout: { ...body.payout, amount: '3000' } },
+        session,
+        422,
+        header,
+      );
+    await checkout(body);
+    await checkout(body);
+    await app.get(DATA_SOURCE).transaction(async (db) => {
+      await selectTenant(db, owner.active.id);
+      const [entry] = await db.query(
+        'SELECT debit,credit,amount::int value FROM accounting.event_journals WHERE source=$1',
+        [body.payout.id],
+      );
+      assert.deepEqual(entry, {
+        debit: '6102',
+        credit: method === 'cash' ? '1101' : '1102',
+        value: 1000,
+      });
+      assert.equal(
+        (
+          await db.query('SELECT id FROM cash_management.drawer_movements WHERE id=$1', [
+            body.payout.id,
+          ])
+        ).length,
+        method === 'cash' ? 1 : 0,
+      );
+    });
+  }
+  await call('team/access', { ...grant, allowed: [] }, owner);
   const left = Number(await storeStock(pcs.variantId));
   const shortQty = String(left + 1);
   const shortPrice = (await offer('0000123', shortQty)).price;
@@ -283,5 +473,5 @@ export async function salesTests(call, session, header, owner, app) {
     assert.deepEqual(await push([s]), ['accepted']);
     return s;
   };
-  return { push, event, offer, storeStock, sell, saleOf };
+  return { push, event, offer, storeStock, sell, saleOf, grant, serviceVariant: variant };
 }

@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.2 · 21 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -99,6 +99,10 @@ Event yang sudah diteruskan dan `processed_events` disimpan 30 hari. Job `dead` 
 
 ## Katalog event
 
+Baris penjualan dapat menyertakan ID versi `promotion` atau deskripsi `incidental`. Server memeriksa promo menurut tanggal bisnis shift, varian dan satuan. Promo lama ditandai untuk tinjauan. Untuk QRIS campuran, bagian digital sama dengan total dikurangi tunai diterima ditambah kembalian.
+
+Pada modul 3, outbox kasir memperluas [sales.order.completed](../../packages/contracts/src/sales.ts) dengan objek opsional `credit`. Nilai `tempo` dan `kasbon` membawa pelanggan dan tanggal jatuh tempo. Nilai `digital` membawa satu laporan QRIS atau transfer. `payment` tetap mewakili bagian tunai. Penjualan, piutang, laporan, jurnal dan kunci sinkronisasi disimpan bersama. Modul customer, payment, cash-management dan file-storage memakai kontrak langsung tanpa event integrasi baru.
+
 Setiap modul mendeklarasikan event yang diterbitkan dan dikonsumsi di `src/events.ts` serta merangkumnya di `AGENTS.md`. CI membuat katalog dari deklarasi tersebut dan menolak consumer untuk event yang tidak ada serta perubahan skema yang tidak kompatibel tanpa versi baru.
 
 | Event | Penerbit | Consumer awal |
@@ -159,3 +163,5 @@ Outbox → consumer realtime (worker) → Redis pub/sub channel t:{tenantId}
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan domain event, integration event, outbox, relay, consumer idempotent, katalog event dan SSE untuk dashboard. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 21 Desember 2026 | Catat perluasan payload kasir modul 3. |
+| 1.2 | 21 Desember 2026 | Catat kontrak promo, jasa insidental dan pembayaran campuran. |

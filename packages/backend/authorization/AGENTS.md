@@ -1,6 +1,6 @@
 # Pedoman modul authorization
 
-Draft v0.6 · 18 Desember 2026
+Draft v0.8 · 21 Desember 2026
 
 ## Tanggung jawab
 
@@ -16,6 +16,10 @@ Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_stor
 
 ## Batas modul
 
+Periksa izin `sales.incidental` saat menjual jasa insidental, termasuk saat sinkronisasi.
+
+Izin individual modul 3 meliputi credit.approve, customers.limit, cash.close, payments.verify dan sales.incentive.
+
 - Ekspor publik `AuthorizationModule` melalui `@pos/backend-authorization`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`grantRoles`, `membershipAccess`, `effectivePermissions`, `permissionCodes`, `assignableCodes`, `rolePermissions`, `staffRoles`). Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
 - Jalankan `pnpm --filter @pos/backend-authorization test` dan `pnpm test:architecture` dari root.
@@ -30,3 +34,5 @@ Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_stor
 | 0.4 | 18 Desember 2026 | Catat izin baca, tambah dan ubah produk. |
 | 0.5 | 18 Desember 2026 | Catat izin inventori per peran. |
 | 0.6 | 18 Desember 2026 | Catat izin persetujuan penjualan. |
+| 0.7 | 21 Desember 2026 | Perbarui kontrak modul 3. |
+| 0.8 | 21 Desember 2026 | Tambahkan izin khusus jasa insidental. |

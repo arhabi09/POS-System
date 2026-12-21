@@ -63,6 +63,20 @@ export const cashMoved = z.strictObject({
   amount: rupiahSchema.refine((v) => v !== '0'),
   reason,
 });
+const units = z.string().regex(/^[1-9]\d{0,4}$/);
+export const promotionInput = z.strictObject({
+  variant: z.uuid(),
+  unit: z.uuid(),
+  buy: units,
+  free: units,
+  allowLineDiscount: z.boolean(),
+  allowOrderDiscount: z.boolean(),
+  start: z.iso.date(),
+  end: z.iso.date(),
+  enabled: z.boolean(),
+});
+export const promotionSchema = promotionInput.extend({ id: z.uuid() });
+export type Promotion = z.infer<typeof promotionSchema>;
 export const saleLine = z.strictObject({
   id: z.uuid(),
   variant: z.uuid(),
@@ -72,6 +86,8 @@ export const saleLine = z.strictObject({
   price: rupiahSchema,
   discount: discountSchema,
   /** Harga diganti kasir dengan persetujuan; `price` adalah harga yang dipakai. */
+  incidental: z.string().trim().min(1).max(160).optional(),
+  promotion: z.uuid().optional(),
   override: z.strictObject({ approval: z.uuid() }).optional(),
 });
 export const saleCompleted = z.strictObject({
@@ -85,6 +101,53 @@ export const saleCompleted = z.strictObject({
   taxRate: rate,
   taxIncluded: z.boolean(),
   totals: cartTotalsSchema,
+  credit: z
+    .discriminatedUnion('kind', [
+      z.strictObject({
+        kind: z.literal('kasbon'),
+        customer: z.uuid(),
+        dueDate: date,
+        offline: z.boolean(),
+        approval: z.uuid().optional(),
+      }),
+      z.strictObject({ kind: z.literal('tempo'), customer: z.uuid(), dueDate: date }),
+      z.strictObject({
+        kind: z.literal('digital'),
+        transfer: z
+          .strictObject({
+            id: z.uuid(),
+            method: z.uuid(),
+            version: z.int().positive(),
+            reference: z
+              .string()
+              .trim()
+              .min(1)
+              .max(100)
+              .regex(/^[^\p{Cc}]+$/u),
+            confirmed: z.boolean(),
+            evidence: z.uuid().optional(),
+          })
+          .optional(),
+        customer: z.uuid().optional(),
+        report: z
+          .strictObject({
+            id: z.uuid(),
+            method: z.uuid(),
+            version: z.int().positive(),
+            reference: z
+              .string()
+              .trim()
+              .min(1)
+              .max(100)
+              .regex(/^[^\p{Cc}]+$/u),
+            issuedAt: time,
+            expiresAt: time,
+            confirmed: z.boolean(),
+          })
+          .optional(),
+      }),
+    ])
+    .optional(),
   payment: z.strictObject({ tendered: rupiahSchema, change: rupiahSchema }),
   /** Persetujuan supervisor untuk menjual melebihi stok Toko (kebijakan allow_with_approval). */
   stockApproval: z.uuid().optional(),
@@ -148,7 +211,7 @@ export const approvalActions = ['void', 'refund', 'price', 'handover', 'stock'] 
 export const approveRequest = z.strictObject({
   code: z.string().trim().min(1).max(32),
   pin: z.string().regex(/^\d{6}$/),
-  action: z.enum(approvalActions),
+  action: z.enum([...approvalActions, 'credit']),
   reference: z.uuid(),
   amount: rupiahSchema,
 });
@@ -196,6 +259,7 @@ export const salesSettingsSchema = z.object({
   registerCode: codeSchema,
 });
 export const salesState = z.object({
+  promotions: promotionSchema.array().optional(),
   cashier: z.uuid(),
   shift: z.object({ id: z.uuid(), businessDate: date, openingCash: rupiahSchema }).nullable(),
   lastReceipt: z.number().int().nonnegative(),

@@ -1,3 +1,4 @@
+import type { Sale } from '../sales/sale';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
@@ -21,15 +22,18 @@ import { qtyText, refundEstimate, refundable, refundLines, round6, type Picks } 
 
 /** Frame "Refund & tukar — Ponsel" dan "Refund — Offline — Ponsel". Refund wajib online. */
 export function RefundScreen({
+  sale,
   reg,
   onBack,
   onRelogin,
 }: {
+  sale: Sale;
   reg: Register;
   onBack: () => void;
   onRelogin: () => void;
 }) {
   const { c, tr } = useUi();
+  const [exchange, mode] = useState(false);
   const [number, setNumber] = useState('');
   const [found, setFound] = useState<ReceiptLookup>();
   const [picks, setPicks] = useState<Picks>({});
@@ -114,18 +118,55 @@ export function RefundScreen({
       action: 'refund',
       reference: found.id,
       amount: String(Math.ceil(estimate) + lines.length),
-      title: `Refund ${money(estimate)}`,
+      title: (exchange ? tr('Tukar', 'Exchange') : 'Refund') + ' ' + money(estimate),
       done: (approval) => {
         setBusy(true);
-        request(
-          'identity/cashier/refund',
-          { order: found.id, lines, reason: reason.trim(), approval },
-          token,
-          reg.did,
-        )
-          .then((r) => {
-            const result = refundResult.parse(r);
-            setDone(`${tr('Kembalikan tunai', 'Return cash')} ${money(result.amount)}`);
+        const original = { order: found.id, lines, reason: reason.trim(), approval };
+        const send = async () => {
+          if (!reg.db) throw Error();
+          const replacement = exchange ? await sale.replacement() : null;
+          const result = replacement
+            ? await request<{ collect: string; refund: string }>(
+                'identity/cashier/checkout',
+                { type: 'exchange', sale: replacement, original },
+                token,
+                reg.did,
+              )
+            : null;
+          const returned = result
+            ? Number(result.refund)
+            : Number(
+                refundResult.parse(
+                  await request('identity/cashier/refund', original, token, reg.did),
+                ).amount,
+              );
+          const delta = Number(result?.collect ?? 0) - returned;
+          if (replacement) sale.dispatch({ type: 'clear' });
+          if (delta !== 0)
+            await reg.db.runAsync(
+              'INSERT OR IGNORE INTO cash_movements(id,shift,direction,amount,reason,created) VALUES(?,?,?,?,?,?)',
+              approval,
+              reg.shift?.id ?? '',
+              delta > 0 ? 'in' : 'out',
+              String(Math.abs(delta)),
+              reason.trim(),
+              new Date().toISOString(),
+            );
+          setDone(
+            (replacement ? replacement.payload.receipt + ' · ' : '') +
+              (delta > 0
+                ? tr('Tagih selisih', 'Collect difference')
+                : delta < 0
+                  ? tr('Kembalikan tunai', 'Return cash')
+                  : tr('Tukar tanpa selisih', 'Even exchange')) +
+              ' ' +
+              money(Math.abs(delta)),
+          );
+          mode(false);
+          reg.run(reg.sync);
+        };
+        void send()
+          .then(() => {
             setFound(undefined);
             setPicks({});
             setReason('');
@@ -144,10 +185,14 @@ export function RefundScreen({
       [id]: { quantity: p[id]?.quantity ?? 0, damaged: p[id]?.damaged ?? false, ...change },
     }));
   };
-  const choice = (label: string, on: boolean, soon?: boolean) => (
-    <View
-      key={label}
-      accessibilityState={{ selected: on, disabled: !!soon }}
+  const difference = Number(sale.totals?.total ?? 0) - estimate;
+  const choice = (label: string, value: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: exchange === value }}
+      onPress={() => {
+        mode(value);
+      }}
       style={{
         flex: 1,
         height: 48,
@@ -155,15 +200,14 @@ export function RefundScreen({
         justifyContent: 'center',
         borderRadius: radius.md,
         borderWidth: 1,
-        borderColor: on ? c['action.primary'] : c['border.strong'],
-        backgroundColor: on ? c['action.secondary'] : c['bg.surface'],
-        opacity: soon ? 0.45 : 1,
+        borderColor: exchange === value ? c['action.primary'] : c['border.strong'],
+        backgroundColor: exchange === value ? c['action.secondary'] : c['bg.surface'],
       }}
     >
-      <T size={15} weight={700} color={on ? 'action.primary' : 'text.primary'}>
+      <T size={15} weight={700}>
         {label}
       </T>
-    </View>
+    </Pressable>
   );
   return (
     <ScrollView
@@ -353,18 +397,47 @@ export function RefundScreen({
             {tr('PENYELESAIAN', 'SETTLEMENT')}
           </T>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {choice(tr('Tukar · segera hadir', 'Exchange · soon'), false, true)}
-            {choice('Refund', true)}
+            {choice(tr('Tukar', 'Exchange'), true)}
+            {choice('Refund', false)}
           </View>
+          {exchange &&
+            (!sale.totals ? (
+              <Message
+                text={tr(
+                  'Tambahkan pengganti ke keranjang Jual terlebih dahulu.',
+                  'Add replacement items to the sale cart first.',
+                )}
+              />
+            ) : (
+              <>
+                <KV k={tr('Kembali', 'Returned')} v={'−' + money(estimate)} />
+                <KV
+                  k={
+                    tr('Ganti', 'Replacement') +
+                    ' · ' +
+                    sale.cart.lines.map((l) => l.name).join(', ')
+                  }
+                  v={money(sale.totals.total)}
+                />
+              </>
+            ))}
           <Field
-            label={tr('Alasan refund', 'Refund reason')}
+            label={
+              exchange
+                ? tr('Alasan tukar', 'Exchange reason')
+                : tr('Alasan refund', 'Refund reason')
+            }
             maxLength={250}
             value={reason}
             onChangeText={setReason}
           />
           <KV
-            k={tr('Refund tunai (perkiraan)', 'Cash refund (estimate)')}
-            v={money(estimate)}
+            k={
+              exchange && difference >= 0
+                ? tr('Bayar selisih (perkiraan)', 'Estimated difference')
+                : tr('Refund tunai (perkiraan)', 'Cash refund (estimate)')
+            }
+            v={money(exchange ? Math.abs(difference) : estimate)}
             strong
             top
           />
@@ -380,7 +453,7 @@ export function RefundScreen({
           height={52}
           size={15}
           busy={busy}
-          disabled={!lines.length}
+          disabled={!lines.length || !reg.shift || (exchange && !sale.totals)}
           onPress={submit}
         />
       )}

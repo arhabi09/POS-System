@@ -1,6 +1,6 @@
 # Pedoman modul file-storage
 
-Draft v0.1 · 18 Desember 2026
+Draft v0.2 · 21 Desember 2026
 
 ## Tanggung jawab
 
@@ -10,7 +10,7 @@ Lampiran, faktur dan gambar. Acuan [TDD 02](../../../docs/technical/02-backend-a
 
 ## Batas modul
 
-- Ekspor publik `FileStorageModule` melalui `@pos/backend-file-storage`. Belum ada facade atau event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Ekspor publik `FileStorageModule` melalui `@pos/backend-file-storage`. Gunakan `uploadEvidence`, `completeEvidence` `assertEvidence` dan `paymentEvidenceUrl` untuk bukti pembayaran milik anggota tenant aktif. Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
 - Jalankan `pnpm --filter @pos/backend-file-storage test` dan `pnpm test:architecture` dari root.
 
@@ -19,3 +19,4 @@ Lampiran, faktur dan gambar. Acuan [TDD 02](../../../docs/technical/02-backend-a
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |
+| 0.2 | 21 Desember 2026 | Tambahkan kontrak unggah, penyelesaian dan validasi bukti pembayaran. |

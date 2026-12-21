@@ -1,3 +1,4 @@
+import { CheckoutTools } from './CheckoutTools';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
@@ -169,6 +170,7 @@ export function SellScreen({
             {view.categories.map((name) => chip(name, name))}
           </View>
         </ScrollView>
+        <CheckoutTools reg={reg} sale={sale} permissionPrompt={permissionPrompt} />
         <Message text={reg.message} danger />
         {!items.length && (
           <T size={14} color="text.secondary" center>

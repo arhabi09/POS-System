@@ -1,5 +1,6 @@
 import {
   Injectable,
+  StreamableFile,
   type CallHandler,
   type ExecutionContext,
   type NestInterceptor,
@@ -39,6 +40,7 @@ export class EnvelopeInterceptor implements NestInterceptor {
       map((result: unknown) => {
         // 204 dan 304 tidak boleh membawa body.
         if (reply.statusCode === 204 || reply.statusCode === 304) return undefined;
+        if (result instanceof StreamableFile) return result;
         if (isPaged(result)) return { data: result.items, page: result.page, requestId };
         return { data: result ?? null, requestId };
       }),

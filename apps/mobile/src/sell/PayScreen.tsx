@@ -1,3 +1,8 @@
+import { CheckoutTools } from './CheckoutTools';
+import { Transfer } from './Transfer';
+import { MerchantQr } from './MerchantQr';
+import { useState } from 'react';
+import { CreditScreen } from './CreditScreen';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
 import { ArrowLeft, Check, MessageCircle, PackagePlus, Plus, Printer } from 'lucide-react-native';
@@ -11,15 +16,49 @@ import { quickCash } from './cash';
 
 /** Frame "Bayar — Tunai — Ponsel": total, metode, uang diterima, kembalian dan keypad. */
 export function PayScreen({
+  permissionPrompt,
   reg,
   sale,
   onBack,
 }: {
+  permissionPrompt: (open: boolean) => void;
   reg: Register;
   sale: Sale;
   onBack: () => void;
 }) {
   const { c, tr } = useUi();
+  const [kind, method] = useState<'tempo' | 'kasbon' | 'qris' | 'transfer'>();
+  if (kind === 'transfer')
+    return (
+      <Transfer
+        reg={reg}
+        sale={sale}
+        back={() => {
+          method(undefined);
+        }}
+      />
+    );
+  if (kind === 'qris')
+    return (
+      <MerchantQr
+        reg={reg}
+        sale={sale}
+        onBack={() => {
+          method(undefined);
+        }}
+      />
+    );
+  if (kind)
+    return (
+      <CreditScreen
+        reg={reg}
+        sale={sale}
+        kind={kind}
+        onBack={() => {
+          method(undefined);
+        }}
+      />
+    );
   const total = Number(sale.totals?.total ?? 0);
   const short_ = sale.change < 0;
   const pill = (label: string, on: boolean) => (
@@ -63,13 +102,39 @@ export function PayScreen({
       </View>
       <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
         {pill(tr('Tunai', 'Cash'), true)}
-        {pill('QRIS', false)}
-        {pill('EDC', false)}
-        {pill(tr('Lain', 'Other'), false)}
-        <T size={11} weight={600} color="text.muted">
-          {tr('segera hadir', 'coming soon')}
-        </T>
+        <Choice
+          selected={false}
+          label="QRIS"
+          onPress={() => {
+            method('qris');
+          }}
+        />
+
+        <Choice
+          label="Transfer"
+          selected={false}
+          onPress={() => {
+            method('transfer');
+          }}
+        />
       </View>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Choice
+          label="Kasbon"
+          selected={false}
+          onPress={() => {
+            method('kasbon');
+          }}
+        />
+        <Choice
+          label="Tempo"
+          selected={false}
+          onPress={() => {
+            method('tempo');
+          }}
+        />
+      </View>
+      <CheckoutTools reg={reg} sale={sale} payment permissionPrompt={permissionPrompt} />
       <MoneyBox label={tr('Uang diterima', 'Cash received')} value={amount(sale.tendered || 0)} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {quickCash(total).map((q) => (
@@ -159,16 +224,24 @@ export function PaidScreen({ reg, sale, onNew }: { reg: Register; sale: Sale; on
         <Check size={52} color="#FFFFFF" strokeWidth={2.5} />
       </View>
       <T size={22} weight={800} center>
-        {tr('Pembayaran berhasil', 'Payment successful')}
+        {paid?.credit?.kind === 'digital'
+          ? tr('Pembayaran dilaporkan', 'Payment reported')
+          : paid?.credit
+            ? tr('Piutang tercatat', 'Credit sale saved')
+            : tr('Pembayaran berhasil', 'Payment successful')}
       </T>
       <T size={13} weight={500} color="text.secondary">
         {paid?.number}
       </T>
       <T size={14} weight={700} color="status.success">
-        {tr('Kembalian', 'Change')}
+        {paid?.credit?.kind === 'digital'
+          ? tr('Menunggu verifikasi', 'Pending verification')
+          : paid?.credit
+            ? tr('BELUM LUNAS · jatuh tempo ', 'UNPAID · due ') + paid.credit.dueDate
+            : tr('Kembalian', 'Change')}
       </T>
       <T size={44} weight={800} color="status.success">
-        {money(paid?.change ?? 0)}
+        {money(paid?.credit ? paid.totals.total : (paid?.change ?? 0))}
       </T>
       <Message text={reg.message} />
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>

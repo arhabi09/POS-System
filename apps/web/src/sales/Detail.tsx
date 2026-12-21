@@ -214,11 +214,13 @@ export function OrderPage() {
                 tone="warning"
                 icon={TriangleAlert}
                 label={
-                  f === 'stock_short'
-                    ? tr('Stok kurang', 'Stock short')
-                    : f === 'cashier_review'
-                      ? tr('Cek kasir', 'Cashier review')
-                      : tr('Cek harga', 'Price review')
+                  f === 'credit_limit'
+                    ? tr('Kasbon melebihi limit', 'Credit limit exceeded')
+                    : f === 'stock_short'
+                      ? tr('Stok kurang', 'Stock short')
+                      : f === 'cashier_review'
+                        ? tr('Cek kasir', 'Cashier review')
+                        : tr('Cek harga', 'Price review')
                 }
               />
             ))}

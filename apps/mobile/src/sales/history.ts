@@ -13,6 +13,7 @@ export const syncState = (status: OutboxStatus | null | undefined): SyncState =>
 
 export type HistoryRow = {
   receipt: string;
+  credit?: string | null;
   total: string;
   printout: string | null;
   created: string;

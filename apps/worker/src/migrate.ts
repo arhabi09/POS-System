@@ -1,7 +1,18 @@
+import { PaymentEvidence1797836400000 } from '@pos/backend-file-storage';
+import { Customers1797562824000 } from '@pos/backend-customer';
+import { Promotions1797836407000, Receivables1797562826000 } from '@pos/backend-sales';
+import { CashControls1797562825000 } from '@pos/backend-cash-management';
+import {
+  Overpayments1797836406000,
+  Cancelled1797836408000,
+  Merchant1797836402000,
+  PaymentOperations1797836401000,
+} from '@pos/backend-payment';
 import { Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
 import {
   Sales1797562813000,
+  SalesExtras1797836405000,
   SalesB1797562819000,
   SalesReview1797562821000,
   SalesReasons1797562823000,
@@ -78,6 +89,16 @@ export async function migrate(
       SalesReview1797562821000,
       DeviceStatus1797562822000,
       SalesReasons1797562823000,
+      Customers1797562824000,
+      CashControls1797562825000,
+      Receivables1797562826000,
+      PaymentEvidence1797836400000,
+      PaymentOperations1797836401000,
+      Merchant1797836402000,
+      SalesExtras1797836405000,
+      Overpayments1797836406000,
+      Promotions1797836407000,
+      Cancelled1797836408000,
     ],
   });
   await db.initialize();

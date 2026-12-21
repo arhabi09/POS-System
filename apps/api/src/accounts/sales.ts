@@ -1,3 +1,4 @@
+import { execute } from './payments.js';
 import { createHash, randomUUID } from 'node:crypto';
 import {
   Body,
@@ -11,13 +12,13 @@ import {
   Post,
   Query,
   Req,
-  UnauthorizedException,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
 import { AppError } from '@pos/backend-shared-kernel';
-import { selectTenant } from '@pos/backend-core';
+import { lockCustomer } from '@pos/backend-customer';
+
 import { canonicalJson } from '@pos/business-logic';
 import {
   approveRequest,
@@ -26,6 +27,7 @@ import {
   pushRequest,
   refundRequest,
   salesSettingsInput,
+  promotionInput,
   type PushStatus,
   type SyncEvent,
 } from '@pos/contracts';
@@ -54,6 +56,8 @@ import {
   salesDay,
   orderDetail,
   salesState,
+  promotions,
+  savePromotion,
   saveSettings,
   shiftExists,
   type SalesContext,
@@ -63,30 +67,13 @@ import { parse } from './security.js';
 import { Sessions } from './sessions.js';
 import { cashier, checkPin } from './terminals.js';
 
-type Verified = { tid: string; did: string; oid: string; sid: string; mid: string };
-
-/** Membuka transaksi kasir dan memastikan sesi, perangkat dan izin masih berlaku. */
-async function scope(db: EntityManager, v: Verified): Promise<SalesContext> {
-  await selectTenant(db, v.tid);
-  const [row] = await db.query<{ register: string }[]>(
-    `SELECT d.register_id register FROM identity.device_sessions s JOIN identity.devices d ON s.device_id=d.id
- WHERE s.id=$1 AND d.id=$2 AND d.outlet_id=$3 AND s.membership_id=$4 AND s.ended_at IS NULL AND d.revoked_at IS NULL`,
-    [v.sid, v.did, v.oid, v.mid],
-  );
-  if (!row) throw new UnauthorizedException();
-  const profile = await cashier(db, v.mid, v.oid);
+export { scope } from './scope.js';
+import { scope } from './scope.js';
+export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
   return {
-    tid: v.tid,
-    oid: v.oid,
-    did: v.did,
-    register: row.register,
-    mid: v.mid,
-    permissions: profile.permissions,
-  };
-}
-
-function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
-  return {
+    async customerLimit(id) {
+      return (await lockCustomer(db, ctx.tid, id))?.limit;
+    },
     async price(variant, unit, quantity, date) {
       const [row] = await db.query<{ price: string; rules: never[]; factor: string }[]>(
         `SELECT trim_scale(p.price)::text price,p.rules,trim_scale(u.factor)::text factor FROM pricing.product_prices p
@@ -139,7 +126,7 @@ function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
   };
 }
 
-function refundHooks(db: EntityManager, ctx: SalesContext): RefundHooks {
+export function refundHooks(db: EntityManager, ctx: SalesContext): RefundHooks {
   const base = hooks(db, ctx);
   return {
     journal: (source, date, kind, lines) => base.journal(source, date, kind, lines),
@@ -182,8 +169,63 @@ async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
       return openShift(db, ctx, e, h);
     case 'cash.moved':
       return moveCash(db, ctx, e, h);
-    case 'sales.order.completed':
-      return completeSale(db, ctx, e, h);
+    case 'sales.order.completed': {
+      const sale = await completeSale(db, ctx, e, h);
+      const p = e.payload;
+      if (p.credit?.kind === 'digital') {
+        const report = p.credit.report ?? p.credit.transfer;
+        if (!report || (p.credit.report && p.credit.transfer)) throw new ForbiddenException();
+        const { id, method, version, reference, confirmed } = report;
+        const [shift] = await db.query<{ date: string; cashier: string }[]>(
+          'SELECT business_date::text date,cashier FROM sales.shifts WHERE id=$1',
+          [p.shift],
+        );
+        if (!shift) throw new ForbiddenException();
+        const actor = {
+          businessDate: shift.date,
+          id: ctx.mid,
+          outlet: ctx.oid,
+          terminal: ctx.register,
+          shift: p.shift,
+          owner: false,
+          verifier: false,
+          cashier: true,
+          pinVerified: false,
+          specialApproval: false,
+        };
+        const result = await execute(db, ctx.tid, actor, {
+          type: 'report',
+          id,
+          method,
+          version,
+          order: p.id,
+          reference,
+          ...(p.credit.report
+            ? {
+                issuedAt: p.credit.report.issuedAt,
+                expiresAt: p.credit.report.expiresAt,
+                paidAt: e.occurredAt,
+              }
+            : { evidence: p.credit.transfer?.evidence }),
+          amount: String(
+            BigInt(p.totals.total) - BigInt(p.payment.tendered) + BigInt(p.payment.change),
+          ),
+        });
+        if (
+          confirmed &&
+          result.status === 'pending' &&
+          p.cashier === ctx.mid &&
+          shift.cashier === ctx.mid
+        )
+          await execute(db, ctx.tid, actor, {
+            type: 'decide',
+            id: randomUUID(),
+            report: id,
+            accept: true,
+          });
+      }
+      return sale;
+    }
     case 'shift.closed':
       return closeShift(db, ctx, e, h);
     case 'sales.cart.voided':
@@ -501,6 +543,22 @@ export class SalesController {
     });
   }
 
+  @Get('sales/:outlet/promotions')
+  listPromos(@Req() req: FastifyRequest, @Param('outlet') outlet: string) {
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      if (!a?.outlets.includes(outlet) || !a.is_owner) throw new ForbiddenException();
+      return promotions(actor.db, outlet);
+    });
+  }
+  @Post('sales/:outlet/promotions')
+  savePromo(@Req() req: FastifyRequest, @Param('outlet') outlet: string, @Body() body: unknown) {
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      if (!a?.outlets.includes(outlet) || !a.is_owner) throw new ForbiddenException();
+      return savePromotion(actor.db, a.id, outlet, a.mid, parse(promotionInput, body));
+    });
+  }
   @Post('sales/settings')
   settings(@Req() req: FastifyRequest, @Body() body: unknown) {
     const input = parse(salesSettingsInput, body);
