@@ -81,9 +81,19 @@ export const NAV: NavItem[] = [
     path: '/pelanggan',
     icon: Users,
     label: ['Pelanggan', 'Customers'],
-    module: '3',
+    allowed: (a) =>
+      a.permissions.includes('payments.receive') || a.permissions.includes('customers.limit'),
   },
-  { key: 'kas', path: '/kas', icon: Landmark, label: ['Kas & Bank', 'Cash & Bank'], module: '3' },
+  {
+    key: 'kas',
+    path: '/kas',
+    icon: Landmark,
+    label: ['Kas & Bank', 'Cash & Bank'],
+    allowed: (a) =>
+      a.is_owner ||
+      a.permissions.includes('cash.record') ||
+      (a.roles.includes('Admin') && a.permissions.includes('cash.close')),
+  },
   {
     key: 'pembukuan',
     path: '/pembukuan',

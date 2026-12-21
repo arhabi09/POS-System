@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.11 · 19 Desember 2026
+Draft v0.14 · 21 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -24,16 +24,19 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Executive Dashboard, Pusat notifikasi | ❌ | ❌ | Modul 7 |
 | Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift dan tutup paksa di halaman yang sama |
 | Penjualan | Detail transaksi | ✅ | ✅ | Halaman `/penjualan/:id` (`apps/web/src/sales/Detail.tsx`); kartu Stok dan Jurnal belum ada, Kirim WhatsApp dan Cetak ulang segera hadir, Refund dari aplikasi kasir |
-| Penjualan | Refund 1–3 | 🟡 | ❌ | Refund hanya dari kasir (PR #15) |
-| Penjualan | Verifikasi pembayaran, Piutang tempo | ❌ | ❌ | Modul 3 |
+| Penjualan | Refund 1–3 | 🟡 | ❌ | Retur dari kasir. Refund nontunai di Kas & Bank memakai formulir ringkas dengan persetujuan supervisor untuk ganti rekening. |
+| Penjualan | Verifikasi pembayaran, Piutang tempo | 🟡 | ⚠️ | Owner dapat melaporkan penerimaan setelah keranjang batal. Antrean memuat tinjauan QRIS dan pilihan refund atau deposit. Verifikasi mutasi tetap manual. |
+| Pelanggan | Daftar, detail, jatuh tempo, duplikat | 🟡 | ⚠️ | Pencarian, profil, limit, setoran deposit, alokasi ke faktur dan riwayat tersedia di web. Pelunasan tunai melalui API. |
+| Pengaturan | Daftarkan, ganti dan nonaktifkan QRIS | 🟡 | ⚠️ | Unggah atau pindai, PIN Owner, rekening lewat isian teks. |
 | Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |
-| Katalog | Editor paket, Promosi | ❌ | ❌ | Paket modul 6, promo modul 3 |
+| Katalog | Promosi | 🟡 | ⚠️ | Owner mengatur beli X gratis Y per varian dan satuan, periode tanggal dan kombinasi diskon. |
+| Katalog | Editor paket | ❌ | ❌ | Paket modul 6 |
 | F&B | Menu & resep, Order produksi, Produksi multi-hasil, Editor denah meja, Status meja, Analisis menu | ❌ | ❌ | Modul 6 |
 | Persediaan | Ringkasan stok, Kartu stok, Transfer internal, Penyesuaian stok | ✅ | ⚠️ | Di dalam shell dengan gaya desain; outlet mengikuti TopBar; tabel per frame belum dibangun ulang |
 | Persediaan | Opname 1–3 | 🟡 | ⚠️ | Hitung dan setujui ada; hitung buta belum menyembunyikan saldo |
 | Persediaan | Pusat konflik stok | 🟡 | ❌ | Antrean tinjau `stock_short` ada di layar Penjualan (PR #17) |
 | Pembelian | Semua 7 frame | ❌ | ❌ | Modul 4 |
-| Kas & Bank | Semua 5 frame | 🟡 | ❌ | Hanya laci shift dan kas masuk/keluar kasir; modul 3 dan 5 |
+| Kas & Bank | Akun keuangan, Kas masuk/keluar, Transfer & setoran, Rekonsiliasi bank, Tutup hari | 🟡 | ⚠️ | Desktop dengan data uji. Riwayat menampilkan pengajuan kas. Transfer terbatas ke brankas. Pencocokan manual, pencairan dan refund metode asal di Rekonsiliasi. Ekspor PDF dan Excel memakai rekap yang sama. |
 | Pembukuan | Semua 13 frame | 🟡 | ❌ | Jurnal stok, penjualan, refund dan kas ada di backend tanpa layar; modul 5 |
 | Laporan | Katalog, Penampil, Laporan terjadwal | ❌ | ❌ | Modul 7 |
 | Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
@@ -66,16 +69,17 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Jual | Modifier / Modifier F&B | ❌ | ❌ | Modul 6 |
 | Jual | Persetujuan supervisor / Stok habis, butuh persetujuan | ✅ | ✅ ponsel | `apps/mobile/src/sales/Approval.tsx`; supervisor mengetik kode karena daftar penyetuju belum tersedia di perangkat |
 | Jual (Tablet) | Stok Toko menipis, minta dari Gudang | ✅ | ⚠️ | PR #13, #15 |
-| Jual (Tablet) | Harga manual & item bebas | 🟡 | ⚠️ | Ubah harga berizin ada; item bebas modul 3 |
+| Jual (Tablet) | Harga manual & item bebas | 🟡 | ⚠️ | Ubah harga berizin dan jasa insidental tanpa stok melalui panel Jasa & penyerahan. |
 | Jual (Tablet) | Diskon transaksi & pelanggan | 🟡 | ❌ | Diskon transaksi ada di logika tanpa layar; pelanggan belum |
 | Jual (Tablet) | Parkir keranjang | ✅ | ⚠️ | PR #15 |
 | Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ❌ | ❌ | Modul 6 |
-| Jual | Bayar — Tunai | ✅ | ✅ ponsel | `apps/mobile/src/sell/PayScreen.tsx`; QRIS, EDC dan lain segera hadir |
-| Jual | Bayar — QRIS statis, Campuran, Tempo, Transfer & uang muka | ❌ | ❌ | Modul 3 |
+| Jual | Bayar — Tunai | ✅ | ✅ ponsel | `apps/mobile/src/sell/PayScreen.tsx`; EDC belum tersedia di kasir |
+| Jual | Bayar — QRIS merchant, Campuran, Tempo, Kasbon, Transfer & uang muka | 🟡 | ⚠️ | Campuran tunai dan transfer atau QRIS. QRIS diuji pada emulator ponsel dan tablet. Prabayar tunai penuh dan penyerahan bertahap melalui panel kasir saat online. |
+| Jual dan Pengaturan | Insentif langsung | 🟡 | ⚠️ | Aturan di web. Panel kasir untuk insentif tunai atau transfer pada penjualan tunai dengan bukti dan persetujuan sesuai aturan. |
 | Jual | Bayar — Berhasil (printer gagal) | 🟡 | ✅ ponsel | Bagikan struk lewat share sheet; Cetak segera hadir |
 | Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ❌ | Struk teks saja; cetak thermal menunggu printer uji |
 | Lainnya | Riwayat transaksi shift | 🟡 | ✅ ponsel | `apps/mobile/src/more/History.tsx`; status kirim dari outbox lokal, bagikan ulang menggantikan cetak ulang |
-| Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Tukar segera hadir (modul 3) |
+| Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Pengganti dari keranjang aktif, persetujuan supervisor dan selisih tunai online |
 | Lainnya | Refund — Offline | ✅ | ✅ ponsel | Coba lagi mengarahkan kasir masuk ulang online |
 | Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ✅ ponsel | `apps/mobile/src/more/Stock.tsx`; daftar dari katalog lokal, detail Toko/Gudang, minta dan terima per barang di sheet |
 | Lainnya | Pusat sinkron | 🟡 | ✅ ponsel | `apps/mobile/src/more/SyncCenter.tsx`; cadangan terenkripsi dan pulihkan segera hadir |
@@ -116,3 +120,6 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.9 | 18 Desember 2026 | Staf & Akses, Tampilan dan dialog konfirmasi web sesuai frame. |
 | 0.10 | 19 Desember 2026 | Detail transaksi, laba kotor, produk terlaris dan versi aplikasi perangkat tersambung ke API. |
 | 0.11 | 19 Desember 2026 | Alasan selisih shift, ubah nama usaha dan outlet, serta email anggota tersambung ke API. |
+| 0.12 | 21 Desember 2026 | Catat cakupan UI pembayaran dan pelanggan. |
+| 0.13 | 21 Desember 2026 | Hubungkan lima tampilan Kas & Bank, promosi, tukar barang, QRIS campuran dan tinjauan kelebihan bayar. |
+| 0.14 | 21 Desember 2026 | Catat alur jasa, prabayar, insentif, deposit, QRIS setelah batal dan persetujuan refund. |

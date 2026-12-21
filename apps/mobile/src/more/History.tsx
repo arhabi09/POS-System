@@ -105,7 +105,7 @@ export function History({ reg, onBack }: { reg: Register; onBack: () => void }) 
                   key={r.receipt}
                   first={i === 0}
                   title={r.receipt}
-                  sub={`${time(r.created)} · ${tr('Tunai', 'Cash')}`}
+                  sub={`${time(r.created)} · ${r.credit ?? tr('Tunai', 'Cash')}`}
                   value={money(r.total)}
                   selected={chosen?.receipt === r.receipt}
                   onPress={() => {

@@ -20,6 +20,7 @@ const migrations = [
   `CREATE TABLE parked_carts(queue INTEGER PRIMARY KEY, name TEXT NOT NULL, cart TEXT NOT NULL, created TEXT NOT NULL);
    ALTER TABLE sales ADD COLUMN printout TEXT;`,
   `CREATE TABLE snapshot(k TEXT PRIMARY KEY, v TEXT NOT NULL);`,
+  `CREATE TABLE customers(id TEXT PRIMARY KEY,profile TEXT NOT NULL,pending INTEGER NOT NULL,recent TEXT); ALTER TABLE sales ADD COLUMN credit TEXT;`,
 ];
 
 export type SalesDb = SQLiteDatabase;
@@ -145,7 +146,7 @@ export function outboxStore(db: SalesDb): OutboxStore {
 
 export async function outboxCounts(db: SalesDb) {
   const row = await db.getFirstAsync<{ pending: number; failed: number }>(
-    `SELECT sum(status IN ('pending','retry')) pending,sum(status IN ('conflict','rejected')) failed FROM local_outbox`,
+    `SELECT coalesce(sum(status IN ('pending','retry')),0)+(SELECT count(*) FROM customers WHERE pending=1) pending,sum(status IN ('conflict','rejected')) failed FROM local_outbox`,
   );
   return { pending: row?.pending ?? 0, failed: row?.failed ?? 0 };
 }
@@ -181,7 +182,7 @@ export async function shiftEvent(db: SalesDb, shift: string) {
 /** Total penjualan tunai shift ini menurut catatan lokal. */
 export async function shiftSales(db: SalesDb, shift: string) {
   const row = await db.getFirstAsync<{ s: number | null }>(
-    'SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=?',
+    'SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=? AND credit IS NULL',
     shift,
   );
   return row?.s ?? 0;
@@ -190,7 +191,7 @@ export async function shiftSales(db: SalesDb, shift: string) {
 /** Kas seharusnya di laci menurut catatan lokal. */
 export async function localExpected(db: SalesDb, shift: LocalShift) {
   const sales = await db.getFirstAsync<{ s: number | null }>(
-    'SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=?',
+    "SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=? AND (credit IS NULL OR credit='prabayar')",
     shift.id,
   );
   const cash = await db.getFirstAsync<{ s: number | null }>(
@@ -273,8 +274,9 @@ export async function shiftHistory(db: SalesDb, shift: string): Promise<HistoryR
     printout: string | null;
     created: string;
     status: OutboxStatus | null;
+    credit: string | null;
   }>(
-    `SELECT s.receipt,s.total,s.printout,s.created,o.status FROM sales s
+    `SELECT s.credit,s.receipt,s.total,s.printout,s.created,coalesce(o.status,'synced') status FROM sales s
      LEFT JOIN local_outbox o ON o.type='sales.order.completed' AND json_extract(o.body,'$.payload.id')=s.id
      WHERE s.shift=? ORDER BY s.created DESC`,
     shift,
@@ -299,6 +301,9 @@ export async function outboxSummary(db: SalesDb): Promise<OutboxSummary> {
     'SELECT status, count(*) n FROM local_outbox GROUP BY status',
   ))
     if (r.status in counts) counts[r.status as keyof typeof counts] = r.n;
+  counts.pending +=
+    (await db.getFirstAsync<{ n: number }>('SELECT count(*) n FROM customers WHERE pending=1'))
+      ?.n ?? 0;
   const problems = await db.getAllAsync<{
     type: string;
     body: string;

@@ -1,6 +1,6 @@
 # Pedoman modul accounting
 
-Draft v0.4 · 18 Desember 2026
+Draft v0.6 · 21 Desember 2026
 
 ## Tanggung jawab
 
@@ -9,6 +9,10 @@ Daftar akun, jurnal, buku besar dan penutupan periode. Acuan [TDD 02](../../../d
 **Invariant** — Pastikan debit sama dengan kredit sebelum commit dan tolak posting pada periode terkunci.
 
 ## Batas modul
+
+Gunakan akun 2203 untuk kelebihan bayar. Kurangi kewajiban saat refund atau pindahkan ke 2201 saat pelanggan menyetujui deposit.
+
+Jurnal pembayaran memakai 1103 untuk piutang, 1130 untuk perantara, 2201 untuk deposit dan 2202 untuk uang muka. Tolak penggunaan ulang sumber dengan isi berbeda.
 
 - Ekspor publik `AccountingModule` melalui `@pos/backend-accounting`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`initializeAccounts`) dan `postStockJournal`. Ikuti [jurnal stok](../../../docs/database/10-accounting.md#implementasi-awal). `postEventJournal` memposting jurnal peristiwa penjualan dan kas. Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
@@ -22,3 +26,5 @@ Daftar akun, jurnal, buku besar dan penutupan periode. Acuan [TDD 02](../../../d
 | 0.2 | 18 Desember 2026 | Catat migrasi dan kontrak awal untuk akun dan onboarding. |
 | 0.3 | 18 Desember 2026 | Catat jurnal mutasi stok dan periode tertutup. |
 | 0.4 | 18 Desember 2026 | Catat jurnal peristiwa penjualan. |
+| 0.5 | 21 Desember 2026 | Perbarui kontrak modul 3. |
+| 0.6 | 21 Desember 2026 | Catat kewajiban kelebihan bayar QRIS. |

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { calculateCart, searchItems, type CartTotals } from '@pos/business-logic';
+import { canonicalJson, promotionalCart, searchItems, type CartTotals } from '@pos/business-logic';
 import { inventorySchema, offerSchema, type Offer } from '@pos/contracts';
-import { request, Unreachable, type Binding } from '../terminal';
+import { vault, request, Unreachable, type Binding } from '../terminal';
 import { toCartInput, type Cart } from './cart';
 import { formatReceipt, nextQueue } from './receipt';
 import { requestStock } from '../stock';
 import {
+  meta,
+  setMeta,
   nextReceipt,
   parkCart,
   parkedCarts,
@@ -19,8 +21,32 @@ import { canSell, localAvailable, stockDecision } from './offline';
 import { jakartaDate, type Register } from './register';
 import { money } from '../ui/format';
 
+import { directory } from './customers';
+import { creditDecision, validDueDate, type CreditChoice } from './credit';
+
 const digits = (v: string) => v.replace(/\D/g, '');
-export type Paid = { number: string; totals: CartTotals; change: string; printout: string };
+export type DigitalChoice = {
+  kind: 'digital';
+  cash?: string;
+  change?: string;
+  transfer?: { id: string; method: string; version: number; reference: string; confirmed: boolean };
+  report?: {
+    method: string;
+    version: number;
+    reference: string;
+    issuedAt: string;
+    expiresAt: string;
+    confirmed: boolean;
+    id: string;
+  };
+};
+export type Paid = {
+  number: string;
+  totals: CartTotals;
+  change: string;
+  printout: string;
+  credit?: CreditChoice | DigitalChoice;
+};
 export type Shortage = { variant: string; quantity: string; name: string };
 
 /**
@@ -34,13 +60,26 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   const [shortage, setShortage] = useState<Shortage>();
   const [tendered, setTendered] = useState('');
   const [receipt, setReceipt] = useState<Paid>();
+  const date = shift?.businessDate ?? jakartaDate();
+  const promos = cart.lines.flatMap((l) => {
+    if (l.incidental) return [];
+    const rule = server?.promotions?.find(
+      (r) =>
+        r.variant === l.variant &&
+        r.unit === l.unit &&
+        r.enabled &&
+        r.start <= date &&
+        r.end >= date,
+    );
+    return rule ? [{ ...rule, lineId: l.id }] : [];
+  });
   let totals: CartTotals | undefined;
   let invalid = '';
   if (settings && cart.lines.length)
     try {
-      totals = calculateCart(toCartInput(cart, settings));
+      totals = promotionalCart(toCartInput(cart, settings), promos).totals;
     } catch {
-      invalid = tr('Diskon melebihi total.', 'Discount exceeds total.');
+      invalid = tr('Periksa kombinasi promo dan diskon.', 'Check promotions and discounts.');
     }
   const change = totals ? Number(digits(tendered) || '0') - Number(totals.total) : 0;
   const today = jakartaDate();
@@ -49,6 +88,10 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   async function requote(id: string, quantity: string) {
     const line = cart.lines.find((l) => l.id === id);
     if (!line || !(Number(quantity) > 0)) return;
+    if (line.incidental) {
+      dispatch({ type: 'quantity', id, quantity, price: line.price });
+      return;
+    }
     let offers;
     try {
       if (!token) throw new Unreachable('offline');
@@ -71,7 +114,8 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   async function checkStock(): Promise<boolean> {
     const need = new Map<string, number>();
     for (const l of cart.lines)
-      need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
+      if (!l.incidental)
+        need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
     for (const [variant, qty] of need) {
       let item: { name: string; store: { available: string } } | undefined;
       try {
@@ -98,10 +142,72 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     return false;
   }
 
-  function pay(approved?: { id: string; approval: string }) {
+  const orderLines = () =>
+    cart.lines.map(
+      ({ id: lid, variant, unit, factor, quantity, price, discount, override, incidental }) => ({
+        incidental,
+        id: lid,
+        promotion: promos.find((r) => r.lineId === lid)?.id,
+        variant,
+        unit,
+        factor,
+        quantity,
+        price,
+        discount,
+        ...(override ? { override } : {}),
+      }),
+    );
+  async function replacement() {
+    if (!db || !server || !settings || !shift || !totals || !token)
+      throw Error('Periksa keranjang dan shift.');
+    const day = shift.businessDate;
+    let seq = 0,
+      deviceSeq = 0;
+    await db.withExclusiveTransactionAsync(async (tx) => {
+      seq = await nextReceipt(tx, day, server.lastReceipt);
+      deviceSeq = Number((await meta(tx, 'device_seq')) ?? '0') + 1;
+      await setMeta(tx, 'device_seq', String(deviceSeq));
+    });
+    const payload = {
+      id: uuidv7(),
+      shift: shift.id,
+      receipt:
+        settings.outletCode +
+        '-' +
+        settings.registerCode +
+        '-' +
+        day.slice(2).replace(/-/g, '') +
+        '-' +
+        String(seq).padStart(4, '0'),
+      cashier: server.cashier,
+      lines: orderLines(),
+      discount: cart.discount,
+      serviceRate: settings.serviceRate,
+      taxRate: settings.taxRate,
+      taxIncluded: settings.taxIncluded,
+      totals,
+      payment: { tendered: totals.total, change: '0' },
+    };
+    return {
+      eventId: uuidv7(),
+      deviceSeq,
+      businessDate: day,
+      occurredAt: new Date().toISOString(),
+      type: 'sales.order.completed',
+      payload,
+      payloadHash: await vault.sha256(canonicalJson(payload)),
+      dependsOn: [],
+    };
+  }
+  function pay(
+    choice?: CreditChoice | DigitalChoice,
+    id = uuidv7(),
+    stockApproval?: string,
+    creditApproval?: string,
+  ) {
     run(async (d) => {
       if (!shift || !server || !settings || !totals) return;
-      if (change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
+      if (!choice && change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
       if (!canSell(validUntil, Date.now()))
         throw new Error(
           tr(
@@ -109,7 +215,9 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
             'Offline session expired after 24 hours. Sign in online to sell again.',
           ),
         );
-      const decision = approved ? 'allow' : stockDecision(settings.stockPolicy, await checkStock());
+      const decision = stockApproval
+        ? 'allow'
+        : stockDecision(settings.stockPolicy, await checkStock());
       if (decision === 'block')
         throw new Error(
           tr(
@@ -118,17 +226,50 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
           ),
         );
       if (decision === 'approve') {
-        const saleId = uuidv7();
         approve({
           action: 'stock',
-          reference: saleId,
+          reference: id,
           amount: totals.total,
           title: tr('Jual melebihi stok Toko', 'Sell beyond store stock'),
           done: (approval) => {
-            pay({ id: saleId, approval });
+            pay(choice, id, approval, creditApproval);
           },
         });
         return;
+      }
+      let credit;
+      if (choice?.kind === 'digital')
+        credit = {
+          kind: choice.kind,
+          ...(choice.report ? { report: choice.report } : {}),
+          ...(choice.transfer ? { transfer: choice.transfer } : {}),
+        };
+      else if (choice) {
+        if (!validDueDate(choice.dueDate, jakartaDate()) || Number(totals.total) <= 0)
+          throw new Error(tr('Periksa total dan jatuh tempo.', 'Check total and due date.'));
+        const { people, offline } = await directory(d, token, did);
+        const customer = people.find((p) => p.id === choice.customer.id);
+        if (!customer)
+          throw new Error(tr('Pilih ulang pelanggan.', 'Please select the customer again.'));
+        const result = creditDecision(
+          { ...choice, customer },
+          totals.total,
+          offline,
+          creditApproval,
+        );
+        if ('excess' in result) {
+          approve({
+            action: 'credit',
+            reference: id,
+            amount: totals.total,
+            title: customer.name + ' · ' + tr('kelebihan ', 'over by ') + money(result.excess),
+            done: (approval) => {
+              pay(choice, id, stockApproval, approval);
+            },
+          });
+          return;
+        }
+        credit = result;
       }
       const date = shift.businessDate;
       let seq = 0;
@@ -136,8 +277,12 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
         seq = await nextReceipt(tx, date, server.lastReceipt);
       });
       const number = `${settings.outletCode}-${settings.registerCode}-${date.slice(2).replace(/-/g, '')}-${String(seq).padStart(4, '0')}`;
-      const id = approved?.id ?? uuidv7();
-      const paid = { tendered: digits(tendered), change: String(change) };
+      const paid = choice
+        ? {
+            tendered: choice.kind === 'digital' ? (choice.cash ?? '0') : '0',
+            change: choice.kind === 'digital' ? (choice.change ?? '0') : '0',
+          }
+        : { tendered: digits(tendered), change: String(change) };
       const opened = await shiftEvent(d, shift.id);
       const printout = formatReceipt({
         business: binding.business,
@@ -162,6 +307,11 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
         total: totals.total,
         tendered: paid.tendered,
         change: paid.change,
+        ...(choice?.kind === 'digital'
+          ? { credit: choice }
+          : choice
+            ? { credit: { ...choice, customer: choice.customer.name } }
+            : {}),
       });
       await record(
         d,
@@ -171,31 +321,21 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
           shift: shift.id,
           receipt: number,
           cashier: server.cashier,
-          lines: cart.lines.map(
-            ({ id: lid, variant, unit, factor, quantity, price, discount, override }) => ({
-              id: lid,
-              variant,
-              unit,
-              factor,
-              quantity,
-              price,
-              discount,
-              ...(override ? { override } : {}),
-            }),
-          ),
+          lines: orderLines(),
           discount: cart.discount,
           serviceRate: settings.serviceRate,
           taxRate: settings.taxRate,
           taxIncluded: settings.taxIncluded,
           totals,
           payment: paid,
-          ...(approved ? { stockApproval: approved.approval } : {}),
+          ...(stockApproval ? { stockApproval } : {}),
+          ...(credit ? { credit } : {}),
         },
         date,
         opened ? [opened] : [],
         async (tx) => {
           await tx.runAsync(
-            'INSERT INTO sales(id,shift,receipt,total,payload,created,printout) VALUES(?,?,?,?,?,?,?)',
+            'INSERT INTO sales(id,shift,receipt,total,payload,created,printout,credit) VALUES(?,?,?,?,?,?,?,?)',
             id,
             shift.id,
             number,
@@ -203,10 +343,36 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
             JSON.stringify(cart),
             new Date().toISOString(),
             printout,
+            choice?.kind ?? null,
           );
+          if (choice?.kind === 'digital' && choice.report)
+            await tx.runAsync(
+              "DELETE FROM meta WHERE k LIKE 'active-qr:%' AND CASE WHEN json_valid(v) THEN json_extract(v,'$.order') END=?",
+              id,
+            );
+          if (choice?.kind === 'digital' && Number(paid.tendered) > 0)
+            await tx.runAsync(
+              "INSERT INTO cash_movements(id,shift,direction,amount,reason,created) VALUES(?,?,'in',?,'Tunai campuran',?)",
+              id,
+              shift.id,
+              String(Number(paid.tendered) - Number(paid.change)),
+              new Date().toISOString(),
+            );
+          if (choice && choice.kind !== 'digital')
+            await tx.runAsync(
+              'UPDATE customers SET recent=? WHERE id=?',
+              new Date().toISOString(),
+              choice.customer.id,
+            );
         },
       );
-      setReceipt({ number, totals, change: paid.change, printout });
+      setReceipt({
+        number,
+        totals,
+        change: paid.change,
+        printout,
+        ...(choice ? { credit: choice } : {}),
+      });
       await reg.refreshReceipts(d, shift);
       setShortage(undefined);
       dispatch({ type: 'clear' });
@@ -227,7 +393,9 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
    */
   function add(offer: Offer) {
     setReceipt(undefined);
-    const same = cart.lines.find((l) => l.variant === offer.variantId && l.unit === offer.unitId);
+    const same = cart.lines.find(
+      (l) => !l.incidental && l.variant === offer.variantId && l.unit === offer.unitId,
+    );
     if (same) {
       run(async () => {
         await requote(same.id, String(Number(same.quantity) + 1));
@@ -368,6 +536,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     add,
     setQuantity,
     pay,
+    replacement,
     park,
     resume,
     voidCart,

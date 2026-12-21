@@ -26,6 +26,8 @@ export async function request(path: string, body?: unknown, token?: string) {
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+  if (response.ok && response.headers.get('content-disposition')?.startsWith('attachment'))
+    return response.blob();
   const json: unknown = await response.json();
   if (!response.ok)
     throw new RequestError(response.status, errorEnvelopeSchema.parse(json).error.message);

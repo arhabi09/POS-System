@@ -3,6 +3,7 @@ import type { Offer } from '@pos/contracts';
 
 export type CartLine = {
   id: string;
+  incidental?: string;
   variant: string;
   unit: string;
   name: string;
@@ -16,6 +17,7 @@ export type CartLine = {
 };
 export type Cart = { lines: CartLine[]; discount: Discount };
 export type CartAction =
+  | { type: 'incidental'; line: CartLine }
   | { type: 'add'; offer: Offer; id: string }
   | { type: 'quantity'; id: string; quantity: string; price: string }
   | { type: 'discount'; id: string; discount: Discount; max: string }
@@ -37,11 +39,15 @@ export function discountPercent(d: Discount, base: number) {
 
 export function cartReducer(state: Cart, action: CartAction): Cart {
   switch (action.type) {
+    case 'incidental':
+      return { ...state, lines: [...state.lines, action.line] };
     case 'add': {
       const o = action.offer;
       // Penawaran dihitung untuk jumlah yang dicari; jumlah = total / harga.
       const count = Number(o.total) / Number(o.price) || 1;
-      const same = state.lines.find((l) => l.variant === o.variantId && l.unit === o.unitId);
+      const same = state.lines.find(
+        (l) => !l.incidental && l.variant === o.variantId && l.unit === o.unitId,
+      );
       if (same)
         return {
           ...state,
@@ -92,7 +98,7 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
       return {
         ...state,
         lines: state.lines.map((l) =>
-          l.id === action.id
+          l.id === action.id && !l.incidental
             ? { ...l, price: whole(action.price), override: { approval: action.approval } }
             : l,
         ),

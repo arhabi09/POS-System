@@ -1,8 +1,18 @@
 # Desain teknis QRIS milik merchant
 
-Draft v0.1 · 21 Desember 2026
+Draft v0.4 · 21 Desember 2026
 
-Rancangan modul 3 untuk [PAY-01, PAY-02, PAY-04, PAY-05, PAY-07 dan PAY-08](prd.md#pembayaran-dan-kas). Acuan layar ada di [Prompt 4](design-prompts.md#prompt-4--pembayaran-qris-merchant-transfer-tempo-kasbon-dan-pelanggan). Struktur data dan batas pencatatan ada di [domain 09](database/09-payments.md#qris-merchant). Implementasi saat ini baru mendukung tunai.
+Rancangan modul 3 untuk [PAY-01, PAY-02, PAY-04, PAY-05, PAY-07 dan PAY-08](prd.md#pembayaran-dan-kas). Acuan layar ada di [Prompt 4](design-prompts.md#prompt-4--pembayaran-qris-merchant-transfer-tempo-kasbon-dan-pelanggan). Struktur data dan batas pencatatan ada di [domain 09](database/09-payments.md#qris-merchant). Implementasi awal memakai gambar atau hasil pindai QRIS statis Owner. GoPay Merchant menjadi prioritas uji. Tidak ada pendaftaran ulang atau kredensial API bank.
+
+### Status implementasi
+
+Server memeriksa data QR, menyimpan payload terenkripsi per versi dan mengirim konfigurasi aktif ke terminal. Atur `QRIS_STORAGE_KEY` di API dengan 32 byte acak dalam hex. Simpan kunci di luar repo dan pertahankan antar-restart. `QRIS_ENABLED_PROFILES` berisi identitas penyedia dari QR yang sudah diuji, dipisahkan koma. Daftar kosong menyembunyikan QRIS dari daftar kasir untuk penerbitan baru.
+
+Kasir memakai batas lokal lima menit untuk uji dan mewajibkan referensi. Versi konfigurasi, waktu terbit dan kedaluwarsa disertakan dalam laporan penjualan. Laporan dengan waktu atau referensi bermasalah ditandai untuk tinjauan. Untuk pembayaran campuran, kasir menentukan bagian QRIS sebelum penerbitan dan mengisi tunai diterima saat konfirmasi. Hanya tunai bersih menambah saldo laci.
+
+Untuk laporan yang terhubung dengan tagihan, verifikator memeriksa dana masuk. Pembayaran kedua dan pembayaran lewat waktu masuk tinjauan. Owner menyelesaikan kewajiban satu kali dengan PIN dan bukti lewat perintah `resolve`. Refund memerlukan pencairan penuh dan rekening tujuan. Pemindahan ke deposit memerlukan pelanggan dan persetujuannya. Jika keranjang batal sebelum ada pesanan server, Owner memilih versi QRIS yang dipindai dan mengirim perintah `cancelled` dengan bukti, nominal dan referensi dari halaman Verifikasi pembayaran. Setelah verifikasi, seluruh nilai masuk kewajiban pelanggan tanpa faktur atau omzet. Rekap harian memakai outlet pada laporan.
+
+[Panduan GoPay Merchant](https://gopay.co.id/bantuan-merchant/pembayaran-qris/cara-menampilkan-kode-qris-di-aplikasi) menjelaskan QR statis dan QR sekali pakai dari aplikasi GoPay. Data simulasi hanya menguji struktur, nominal dan tujuan. Penerimaan hasil konversi oleh aplikasi pembayaran nyata masih harus diuji.
 
 ## Batas operasional
 
@@ -87,3 +97,6 @@ Contoh setelah penyerahan barang, tagihan Rp150.000 dibayar Rp50.000 tunai dan R
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 21 Desember 2026 | Susun desain QRIS merchant, penerbitan offline, verifikasi, tinjauan dan pengujian. |
+| 0.2 | 21 Desember 2026 | Catat sumber QR statis milik Owner, profil uji dan batas implementasi. |
+| 0.3 | 21 Desember 2026 | Catat pembayaran campuran dan penyelesaian laporan terverifikasi. |
+| 0.4 | 21 Desember 2026 | Tambahkan laporan QRIS setelah keranjang batal tanpa membuat faktur. |

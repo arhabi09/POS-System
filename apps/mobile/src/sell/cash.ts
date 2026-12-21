@@ -12,3 +12,12 @@ export function quickCash(total: number) {
     ...picks.map((value) => ({ label: String(value), value, exact: false })),
   ];
 }
+
+export function splitQr(total: string, qr: string, received: string) {
+  const tendered = received || '0';
+  if (![total, qr, tendered].every((v) => /^(0|[1-9]\d{0,14})$/.test(v))) return null;
+  const cash = Number(total) - Number(qr);
+  const change = Number(tendered) - cash;
+  if (!Number(qr) || cash < 0 || change < 0 || (!cash && change)) return null;
+  return { cash: String(cash), change: String(change), tendered };
+}

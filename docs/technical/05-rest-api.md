@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.3 · 21 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -129,9 +129,36 @@ Data milik tenant lain dijawab 404 agar keberadaannya tidak terungkap.
 - Setiap respons error memiliki `error.code` yang terdaftar dan `requestId`.
 - Perubahan kontrak yang tidak kompatibel membuat CI gagal.
 
+## Pembayaran dan pelanggan
+
+Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uang dikirim sebagai string rupiah bulat. Klien mempertahankan ID operasi yang sama saat mengulang perintah.
+
+| Jalur | Perilaku |
+|---|---|
+| `GET/POST customers/:outlet` | Cari dengan `q`, buat pelanggan, ubah limit atau arsipkan. Saldo mencakup seluruh usaha dan rincian faktur dibatasi ke outlet. |
+| `GET/POST identity/cashier/customers` | Cari atau buat pelanggan dari kasir. Kirim profil lokal sebelum penjualan terkait. |
+| `POST identity/cashier/collections` | Terima tunai untuk satu pelanggan dan daftar pasangan order serta amount. |
+| `POST payments/:outlet/preview` dan `/pin` | Periksa payload QRIS dan atur PIN pembayaran pertama dengan OTP email Owner. |
+| `GET/POST sales/:outlet/promotions` | Owner membaca atau mengganti promo per varian dan satuan. Perubahan membuat versi baru. |
+| `GET cash/:outlet/assigned` | Kasir membaca laci yang ditugaskan dan pengajuannya sendiri untuk tanggal yang dipilih. |
+| `GET cash/:outlet/closings/:id/:format` | Unduh rekap tetap sebagai berkas biner PDF atau XLSX tanpa pembungkus JSON. |
+| `GET/POST payments/:outlet` | Baca rekap atau kirim [perintah pembayaran](../../packages/backend/payment/src/domain/commands.ts). Perubahan metode, refund dan penyelesaian kelebihan bayar memerlukan PIN Owner. Ganti rekening refund memerlukan kode dan PIN supervisor lain dalam `supervisor`. Owner dapat mengirim `cancelled` untuk QRIS tanpa faktur berdasarkan `qrisVersions`. |
+| `GET payments/:outlet/verification` dan `/evidence/:id` | Owner atau Admin berizin memeriksa laporan dan mendapatkan URL bukti yang berlaku 60 detik. |
+| `POST payments/:outlet/statements` | Owner mengirim versi 1, ID, bank, format csv atau xlsx dan content base64. Header reference, amount, date, description, sender opsional. Maksimum 1.000 baris dan 699.052 karakter base64. |
+| `GET/POST identity/cashier/payments` | Baca metode terminal atau catat laporan, keputusan atau penebusan deposit pada shift aktif. |
+| `GET customers/:outlet/:customer/payments` | Baca saldo deposit dan riwayat pembayaran pelanggan. |
+| `GET/POST sales/:outlet/incentive-policy` | Owner membaca atau mengubah kebijakan insentif. |
+| `GET identity/cashier/checkout` | Daftar jasa, sisa penyerahan dan aturan insentif. |
+| `POST identity/cashier/checkout` | [Prabayar, penyerahan, pertukaran dan insentif](../../apps/api/src/accounts/extras.ts). |
+| `cash/:outlet` | [Aturan pengeluaran, pengajuan, keputusan, rekap harian dan ekspor](../../apps/api/src/accounts/cash.ts). |
+| `POST files/uploads` dan `files/:id/complete` | Unggah bukti privat. Tambahkan awalan `identity/cashier/` untuk sesi kasir. |
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan URL, versi, metode, format respons, status HTTP, pagination, idempotensi, header, kontrak dan batas request. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen dan sediakan bahasa Inggris sejak MVP. |
+| 1.1 | 21 Desember 2026 | Catat kontrak operasional modul 3. |
+| 1.2 | 21 Desember 2026 | Tambahkan promosi, akses laci dan unduhan rekap. |
+| 1.3 | 21 Desember 2026 | Lengkapi pembacaan data kasir, deposit, insentif, laporan tanpa faktur dan persetujuan refund. |

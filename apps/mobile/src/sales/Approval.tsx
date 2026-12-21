@@ -8,7 +8,7 @@ import { money } from '../ui/format';
 import { Denied, request } from '../terminal';
 
 export type ApprovalAsk = {
-  action: (typeof approvalActions)[number];
+  action: (typeof approvalActions)[number] | 'credit';
   reference: string;
   amount: string;
   title: string;
@@ -42,6 +42,7 @@ export function Approval({
     refund: 'refund',
     price: tr('ubah harga', 'price change'),
     handover: tr('selisih serah terima', 'handover difference'),
+    credit: tr('kasbon melebihi limit', 'credit limit exceeded'),
     stock: tr('jual melebihi stok', 'sell beyond stock'),
   };
   const submit = (value: string) => {

@@ -19,6 +19,15 @@ const offer = (over: Partial<Offer> = {}): Offer => ({
 const add = (o: Offer, id = 'l1') => ({ type: 'add', offer: o, id }) as const;
 
 describe('cartReducer', () => {
+  it('keeps an incidental service and its agreed price separate from catalog offers', () => {
+    const original = cartReducer(emptyCart, add(offer())).lines[0];
+    if (!original) throw new Error('Missing catalog item');
+    const service = { ...original, id: 'job', incidental: 'Pasang', price: '45000' };
+    let cart = cartReducer(emptyCart, { type: 'incidental', line: service });
+    cart = cartReducer(cart, add(offer()));
+    cart = cartReducer(cart, { type: 'override', id: 'job', price: '100', approval: '123' });
+    expect(cart.lines).toEqual([service, original]);
+  });
   it('adds the same variant and unit to one line', () => {
     let s = cartReducer(emptyCart, add(offer(), 'l1'));
     s = cartReducer(s, add(offer(), 'l2'));

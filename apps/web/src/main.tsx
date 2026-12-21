@@ -1,3 +1,5 @@
+import { CashPage } from './cash/Cash';
+import { CustomersPage } from './customers/Customers';
 import { createRoot } from 'react-dom/client';
 import {
   Navigate,
@@ -81,6 +83,8 @@ const router = createRouter({
       page('/penjualan/$id', OrderPage),
       page('/katalog', CatalogPage),
       page('/persediaan', InventoryPage),
+      page('/pelanggan', CustomersPage),
+      page('/kas', CashPage),
       page('/perangkat', DevicesPage),
       page('/staf', TeamPage),
       page('/pengaturan', SettingsPage),

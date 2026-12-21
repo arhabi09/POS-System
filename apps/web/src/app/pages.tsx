@@ -1,3 +1,5 @@
+import { IncentiveSettings } from '../settings/Incentive';
+import { QrisSettings } from '../settings/Qris';
 import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { useNavigate } from '@tanstack/react-router';
@@ -121,7 +123,7 @@ export function InventoryPage() {
 }
 
 export function CatalogPage() {
-  const { session, api, tr, busy, error, run } = useApp();
+  const { session, outlet, api, tr, busy, error, run } = useApp();
   const navigate = useNavigate();
   const active = session?.active;
   if (!active) return null;
@@ -129,6 +131,7 @@ export function CatalogPage() {
     <Legacy<Catalog> load={async () => catalogSchema.parse(await api('catalog'))}>
       {(initial) => (
         <CatalogScreen
+          outlet={outlet}
           key={active.id}
           initial={initial}
           active={active}
@@ -160,6 +163,8 @@ export function SettingsPage() {
         <Profile />
         <Outlets />
         <CheckoutSettings />
+        <QrisSettings />
+        <IncentiveSettings />
         <Display />
         <Sessions />
       </div>

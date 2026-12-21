@@ -1,3 +1,4 @@
+import { paymentTests } from './payments.mjs';
 import { reviewTests } from './review.mjs';
 import { offlineTests } from './offline.mjs';
 import { approvalTests, refundTests, shiftControlTests } from './sales-b.mjs';
@@ -12,6 +13,8 @@ import { HealthModule } from '../dist/health/health.module.js';
 import { AccountsModule } from '../dist/accounts/accounts.module.js';
 import { loadEnv } from '../dist/config/env.js';
 
+process.env.QRIS_STORAGE_KEY = randomUUID().replaceAll('-', '') + randomUUID().replaceAll('-', '');
+process.env.QRIS_ENABLED_PROFILES = 'ID.TEST.WWW';
 const env = loadEnv({ ...process.env, NODE_ENV: 'test', LOG_LEVEL: 'error' });
 const emails = new Map();
 const app = await createApp(env, {
@@ -266,6 +269,7 @@ try {
     deviceHeader,
   );
   const salesHelpers = await salesTests(call, session, deviceHeader, active, app);
+  await paymentTests(call, session, deviceHeader, active, app, salesHelpers, emails);
   const { approve } = await approvalTests(call, session, deviceHeader, active, app);
   await refundTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   await shiftControlTests(call, session, deviceHeader, active, app, approve, salesHelpers);

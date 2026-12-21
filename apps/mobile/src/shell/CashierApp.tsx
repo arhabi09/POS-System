@@ -229,6 +229,7 @@ export function CashierApp({
             />
           ) : step === 'pay' && sale.totals ? (
             <PayScreen
+              permissionPrompt={permissionPrompt}
               reg={reg}
               sale={sale}
               onBack={() => {
@@ -250,7 +251,9 @@ export function CashierApp({
               }}
             />
           ))}
-        {route === 'refund' && <RefundScreen reg={reg} onBack={back} onRelogin={onLock} />}
+        {route === 'refund' && (
+          <RefundScreen sale={sale} reg={reg} onBack={back} onRelogin={onLock} />
+        )}
         {route === 'stock' && (
           <Stock
             reg={reg}
@@ -309,7 +312,15 @@ function ApprovalSheet({
     reg.setAsk(null);
   };
   return (
-    <Sheet open={!!reg.ask} onClose={close} title={tr('Butuh persetujuan', 'Approval needed')}>
+    <Sheet
+      open={!!reg.ask}
+      onClose={close}
+      title={
+        reg.ask?.action === 'credit'
+          ? tr('Kasbon melebihi limit', 'Credit limit exceeded')
+          : tr('Butuh persetujuan', 'Approval needed')
+      }
+    >
       {reg.ask && (
         <Approval
           ask={reg.ask}
