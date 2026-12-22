@@ -46,7 +46,7 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
   );
   const [last] = await db.query<{ seq: number | null }[]>(
     `SELECT max(split_part(o.receipt,'-',4)::int) seq FROM sales.orders o JOIN sales.shifts s ON s.id=o.shift_id
- WHERE s.register_id=$1 AND o.business_date=coalesce($2::date,(SELECT (now() AT TIME ZONE timezone)::date FROM core.tenants))`,
+ WHERE s.register_id=$1 AND NOT EXISTS(SELECT FROM fnb.bills b WHERE b.id=o.id) AND o.business_date=coalesce($2::date,(SELECT (now() AT TIME ZONE timezone)::date FROM core.tenants))`,
     [ctx.register, shift?.business_date ?? null],
   );
   return {

@@ -1,3 +1,4 @@
+import { KitchenPage } from './fnb/Kitchen';
 import { BooksPage } from './books/Books';
 import { PurchasesPage } from './purchasing/Purchases';
 import { CashPage } from './cash/Cash';
@@ -89,6 +90,7 @@ const router = createRouter({
       page('/pelanggan', CustomersPage),
       page('/kas', CashPage),
       page('/pembukuan', BooksPage),
+      page('/fnb', KitchenPage),
       page('/perangkat', DevicesPage),
       page('/staf', TeamPage),
       page('/pengaturan', SettingsPage),

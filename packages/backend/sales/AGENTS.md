@@ -1,6 +1,6 @@
 # Pedoman modul sales
 
-Draft v0.8 · 21 Desember 2026
+Draft v0.9 · 22 Desember 2026
 
 ## Tanggung jawab
 
@@ -9,6 +9,8 @@ Keranjang, pesanan, pemenuhan, retur penjualan dan shift. Acuan [TDD 02](../../.
 **Invariant** — Pisahkan status pesanan, pembayaran dan pemenuhan. Koreksi transaksi selesai melalui alur retur.
 
 ## Batas modul
+
+Tolak tutup shift yang memiliki tagihan F&B terbuka. Abaikan nomor struk dapur saat menghitung urutan struk biasa. Lihat [alur Modul 6](../../../docs/database/08-fnb.md#modul-6--fb).
 
 Migrasi `Promotions1797836407000` mempertahankan versi aturan per outlet. Gunakan `promotions` dan `savePromotion`. Jasa insidental memerlukan varian jasa tanpa stok dan izin khusus. Retur jasa tidak menambah stok.
 
@@ -32,3 +34,4 @@ Tambahkan Receivables1797562826000 dan SalesExtras1797836405000. Gunakan lockInv
 | 0.6 | 21 Desember 2026 | Perbarui kontrak modul 3. |
 | 0.7 | 21 Desember 2026 | Tambahkan versi promo serta validasi item insidental. |
 | 0.8 | 21 Desember 2026 | Tambahkan pembacaan aturan insentif dan penyerahan tertunda. |
+| 0.9 | 22 Desember 2026 | Catat integrasi F&B Modul 6. |

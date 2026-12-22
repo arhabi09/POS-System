@@ -1,6 +1,6 @@
 # Pedoman modul inventory
 
-Draft v0.6 · 22 Desember 2026
+Draft v0.7 · 22 Desember 2026
 
 ## Tanggung jawab
 
@@ -9,6 +9,8 @@ Ledger stok, saldo, HPP, perpindahan dan opname. Acuan [TDD 02](../../../docs/te
 **Invariant** — Setiap perubahan saldo harus dapat ditelusuri ke mutasi stok. Jaga konsistensi nilai persediaan dan HPP.
 
 ## Batas modul
+
+Batasi `KitchenStock` untuk pemanggilan internal. Pisahkan reservasi, pelepasan, limbah, konsumsi produksi dan penerimaan hasil. Lihat [alur Modul 6](../../../docs/database/08-fnb.md#modul-6--fb).
 
 Gunakan `PurchaseAction` dari API internal untuk penerimaan, retur dan koreksi biaya. Pembelian membuat jurnal dokumen melalui transaksi pemanggil.
 
@@ -26,3 +28,4 @@ Gunakan `PurchaseAction` dari API internal untuk penerimaan, retur dan koreksi b
 | 0.4 | 18 Desember 2026 | Catat aksi internal penjualan. |
 | 0.5 | 18 Desember 2026 | Catat aksi internal retur penjualan. |
 | 0.6 | 22 Desember 2026 | Catat kontrak dan batas akses pembelian. |
+| 0.7 | 22 Desember 2026 | Catat integrasi F&B Modul 6. |

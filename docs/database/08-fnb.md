@@ -1,6 +1,6 @@
 # 08 — F&B, resep dan produksi
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 22 Desember 2026
 
 Acuan pengujian ada di [PRD](../prd.md#fb). Domain ini mengatur komposisi, produksi, dapur dan meja. [Katalog](04-catalog.md) menyediakan varian dan satuan, [inventori](05-inventory.md) mencatat mutasi dan biaya, sedangkan [POS](07-sales.md) mengelola pesanan dan tagihan.
 
@@ -63,8 +63,20 @@ Konsumsi ayam utuh sekali. Tolak penyelesaian jika dasar pembagian nol atau juml
 | `kitchen_stations`, `kitchen_tickets`, `kitchen_ticket_items` | Perutean ke station, tiket dan baris pesanan |
 | `dining_areas`, `dining_tables`, `table_sessions`, `table_reservations` | Area, meja, sesi layanan dan reservasi |
 
+## Modul 6 · F&B
+
+[Migrasi dapur](../../packages/backend/fnb/src/migrations/20261222100000-kitchen.ts) mengelompokkan rancangan di atas dalam empat tabel dengan isolasi tenant. Lihat [API Modul 6](../technical/05-rest-api.md#modul-6--fb).
+
+- `fnb.actions` mencatat tindakan, pelaku dan waktu. ID identik hanya boleh diulang oleh pelaku yang sama dengan isi dan outlet yang sama. Versi resep aktif terakhir dipilih berdasarkan tanggal bisnis. Paket mengurai komponen hingga bahan atau barang hasil produksi.
+- `fnb.bills` menyimpan nomor versi tagihan, meja, tiket, modifier, bahan dan referensi versi. Pengiriman menahan stok Toko. Pembatalan melepas reservasi dan membukukan bahan terbuang untuk item yang dipilih. Tagihan terbuka mencegah penutupan shift.
+- `fnb.consumption` menghubungkan mutasi bahan dengan item untuk penelusuran HPP. Saat kasir menerima uang per bagian, laci bertambah dan jurnal mencatat uang muka di 2202. Pelunasan terakhir mengonsumsi bahan dan menyelesaikan satu penjualan dalam transaksi yang sama.
+- `production.results` menyimpan konsumsi aktual, biaya, keluaran dan alokasi saat konfirmasi. Bahan keluar dari lokasi pilihan dan hasil masuk ke Toko. Biaya bahan dan hasil melewati 6101, overhead dikreditkan ke 2105, dan selisih kerugian tetap menjadi beban. Bila tidak ada hasil baik, transaksi ditolak untuk ditinjau.
+
+Alur saat ini memakai konfirmasi produksi langsung. Penyimpanan draf, persetujuan produksi bertingkat dan pembalik batch masih berupa rancangan. Kasir memerlukan koneksi untuk meja dan tiket. Pembayaran bagian tagihan menggunakan tunai. Cetak memakai dialog cetak Android.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Dokumentasikan resep berversi, produksi satu atau beberapa hasil, biaya, dapur, meja dan laporan. |
+| 0.2 | 22 Desember 2026 | Petakan alur F&B ke penyimpanan, stok dan pembukuan. |

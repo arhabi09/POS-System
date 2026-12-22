@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.4 · 22 Desember 2026
+Aktif v1.5 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -163,6 +163,10 @@ Outbox → consumer realtime (worker) → Redis pub/sub channel t:{tenantId}
 
 Posting jurnal berlangsung dalam transaksi sumber melalui `postEventJournal` atau `postStockJournal`. Pertahankan referensi asal, outlet dan versi aturan ketika sumber dikirim ulang. Saat periode tertutup, simpan payload `sales.order.completed` yang terlambat sebagai konflik beserta ID peristiwa tanpa menerapkan penjualan, stok atau jurnal. Lihat [kontrol periode](../database/10-accounting.md#pembukuan-modul-5).
 
+## Modul 6 · F&B
+
+Perintah meja dan produksi diproses secara sinkron. Kunci transaksi per outlet mengurutkan perubahan dan versi tagihan mencegah tindakan atas data lama. Pengiriman tambahan menghasilkan satu tiket baru per stasiun untuk item tambahan saja. Pembayaran terakhir menggunakan jalur penjualan yang sama dengan kasir biasa. Mutasi resep yang sudah dibuat oleh dapur tidak diulang oleh penjualan. Lihat [penyimpanan F&B](../database/08-fnb.md#modul-6--fb).
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -173,3 +177,4 @@ Posting jurnal berlangsung dalam transaksi sumber melalui `postEventJournal` ata
 | 1.2 | 21 Desember 2026 | Catat kontrak promo, jasa insidental dan pembayaran campuran. |
 | 1.3 | 22 Desember 2026 | Jelaskan batas transaksi pembelian dan event pelaporan. |
 | 1.4 | 22 Desember 2026 | Jelaskan posting sinkron dan struk terlambat. |
+| 1.5 | 22 Desember 2026 | Jelaskan transaksi sinkron dapur, produksi dan konsumsi resep. |

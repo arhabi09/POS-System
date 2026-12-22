@@ -1,3 +1,4 @@
+import { Kitchen } from './Kitchen';
 import { CheckoutTools } from './CheckoutTools';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -170,6 +171,7 @@ export function SellScreen({
             {view.categories.map((name) => chip(name, name))}
           </View>
         </ScrollView>
+        <Kitchen reg={reg} />
         <CheckoutTools reg={reg} sale={sale} permissionPrompt={permissionPrompt} />
         <Message text={reg.message} danger />
         {!items.length && (
