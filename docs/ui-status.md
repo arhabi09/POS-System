@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.17 · 22 Desember 2026
+Draft v0.18 · 22 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -12,7 +12,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 
 | Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
 |---|---|---|---|---|
-| Web Dashboard | Shell: Sidebar, Sidebar Collapsed, TopBar, Mobile TopBar, Bottom Nav | — | ✅ | `apps/web/src/app/Shell.tsx`, rute per menu di `main.tsx`; pemilih tanggal statis "Hari ini", lonceng notifikasi segera hadir |
+| Web Dashboard | Shell: Sidebar, Sidebar Collapsed, TopBar, Mobile TopBar, Bottom Nav | — | ✅ | `apps/web/src/app/Shell.tsx`, rute per menu di `main.tsx`; pemilih tanggal statis "Hari ini", lonceng membuka pusat notifikasi |
 | Web Dashboard | Auth — Masuk, Verifikasi OTP, Pilih Usaha, Undangan Staf | ✅ | ✅ | `apps/web/src/auth/pages.tsx`; OTP lewat email (bukan WhatsApp), Google dan lupa kata sandi segera hadir, undangan memakai kode dari email |
 | Web Dashboard | Auth — MFA TOTP, Kode Pemulihan | ❌ | ❌ | |
 | Web Dashboard | Onboarding 1 Profil usaha, 2 Outlet & zona waktu | 🟡 | ✅ | `apps/web/src/onboarding/Wizard.tsx`; nomor HP dan email usaha segera hadir, zona waktu tetap WIB |
@@ -21,7 +21,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Onboarding 6 Impor produk | ✅ | ✅ | Mengarah ke impor Excel di Katalog |
 | Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
 | Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba kotor, gross margin dan produk terlaris dari ringkasan server; laba bersih, piutang dan utang segera hadir |
-| Web Dashboard | Executive Dashboard, Pusat notifikasi | ❌ | ❌ | Modul 7 |
+| Web Dashboard | Executive Dashboard, Pusat notifikasi | ✅ | ⚠️ | `apps/web/src/reports/Reports.tsx`, grafik batang perbandingan dan notifikasi di halaman tersendiri |
 | Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift dan tutup paksa di halaman yang sama |
 | Penjualan | Detail transaksi | ✅ | ✅ | Halaman `/penjualan/:id` (`apps/web/src/sales/Detail.tsx`); kartu Stok dan Jurnal belum ada, Kirim WhatsApp dan Cetak ulang segera hadir, Refund dari aplikasi kasir |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Retur dari kasir. Refund nontunai di Kas & Bank memakai formulir ringkas dengan persetujuan supervisor untuk ganti rekening. |
@@ -38,7 +38,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Pembelian | Penerimaan, Pemasok, Detail pemasok, Utang usaha, Retur, Bandingkan harga, Saran restock | 🟡 | ⚠️ | Tujuh tampilan di `/pembelian`. Form penerimaan bertahap, histori harga berupa tabel, retur per baris, target restock dari aturan stok outlet. Kartu stok menampilkan jenis mutasi dan ID jurnal. |
 | Kas & Bank | Akun keuangan, Kas masuk/keluar, Transfer & setoran, Rekonsiliasi bank, Tutup hari | 🟡 | ⚠️ | Desktop dengan data uji. Riwayat menampilkan pengajuan kas. Transfer terbatas ke brankas. Pencocokan manual, pencairan dan refund metode asal di Rekonsiliasi. Ekspor PDF dan Excel memakai rekap yang sama. |
 | Pembukuan | Semua 13 frame | ✅ | ⚠️ | Modul 5 memakai tab ringkas, tabel responsif dan pembanding otomatis. Jadwal dijalankan lewat Periode. |
-| Laporan | Katalog, Penampil, Laporan terjadwal | ❌ | ❌ | Modul 7 |
+| Laporan | Katalog, Penampil, Laporan terjadwal | 🟡 | ⚠️ | Kartu responsif dan tabel bergulir horizontal di HP. Laporan terjadwal nonaktif sampai fase 2 |
 | Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
@@ -126,3 +126,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.15 | 22 Desember 2026 | Catat tujuh layar pembelian dan tautan jurnal di kartu stok. |
 | 0.16 | 22 Desember 2026 | Catat layar pembukuan dan selisih dari desain. |
 | 0.17 | 22 Desember 2026 | Catat layar web dan kasir Modul 6 beserta perbedaan tampilan. |
+| 0.18 | 22 Desember 2026 | Catat dashboard, notifikasi, katalog dan penampil laporan modul 7. |

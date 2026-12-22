@@ -19,7 +19,7 @@ import { AppProvider, useApp } from './app/session';
 import { Shell } from './app/Shell';
 import { NAV } from './app/nav';
 import { CatalogPage, ComingSoon, InventoryPage, SettingsPage, TeamPage } from './app/pages';
-import { Home } from './app/home';
+import { Executive, Reports } from './reports/Reports';
 import { SalesPage } from './sales/Sales';
 import { OrderPage } from './sales/Detail';
 import { DevicesPage } from './devices/Devices';
@@ -81,7 +81,8 @@ const router = createRouter({
       component: () => <Navigate to="/pengaturan" />,
     }),
     dashboard.addChildren([
-      page('/', Home),
+      page('/', Executive),
+      page('/laporan', () => <Reports />),
       page('/penjualan', SalesPage),
       page('/penjualan/$id', OrderPage),
       page('/katalog', CatalogPage),

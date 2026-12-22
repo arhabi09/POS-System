@@ -106,7 +106,10 @@ export const NAV: NavItem[] = [
     path: '/laporan',
     icon: ChartColumn,
     label: ['Laporan', 'Reports'],
-    module: '7',
+    allowed: (a) =>
+      ['reports.profit', 'inventory.read', 'sales.create', 'accounting.read'].some((x) =>
+        a.permissions.includes(x),
+      ),
   },
   {
     key: 'audit',
