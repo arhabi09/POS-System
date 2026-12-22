@@ -99,7 +99,7 @@ export const NAV: NavItem[] = [
     path: '/pembukuan',
     icon: BookOpen,
     label: ['Pembukuan', 'Accounting'],
-    module: '5',
+    allowed: can('accounting.read'),
   },
   {
     key: 'laporan',

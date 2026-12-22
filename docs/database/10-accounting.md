@@ -1,6 +1,6 @@
 # 10 — Akuntansi dan buku besar
 
-Draft v0.4 · 18 Desember 2026
+Draft v0.5 · 22 Desember 2026
 
 Gunakan pembukuan berpasangan, basis akrual dan persediaan perpetual. Buku besar berasal dari baris jurnal yang telah diposting. Saldo dan snapshot dapat dibangun ulang. Mode sederhana dan mode akuntansi memakai sumber data yang sama. Lihat [PRD](../prd.md#pembukuan-dan-laporan) dan [izin pembukuan](02-auth.md#pembukuan).
 
@@ -9,12 +9,21 @@ Mode sederhana menampilkan omzet, modal barang, laba rugi, kas, utang, piutang, 
 ## Implementasi awal
 
 - `accounting.stock_journals` menyimpan satu jurnal per mutasi stok bernilai tidak nol dengan akun debit, akun kredit dan jumlah positif. Tabel ini tidak bisa diubah atau dihapus oleh aplikasi.
-- Saldo awal mendebit 1104 Persediaan dan mengkredit 3101 Modal pemilik. Penambahan lain mendebit 1104 dan mengkredit 6101 Beban operasional. Pengurangan mendebit 6101 dan mengkredit 1104. Pemetaan ini sementara sampai pembelian, penjualan dan HPP memakai akun masing-masing.
-- `accounting.closed_periods` menyimpan rentang tanggal tertutup. Mutasi stok dengan tanggal bisnis di dalamnya ditolak. Pengelolaan periode belum memiliki layar.
+- Saldo awal mendebit 1104 Persediaan dan mengkredit 3101 Modal pemilik. Penambahan lain mendebit 1104 dan mengkredit 6101 Beban operasional. Pengurangan mendebit 6101 dan mengkredit 1104. Pembelian, penjualan dan HPP memakai akun khusus sesuai sumber.
+- `accounting.closed_periods` menyimpan rentang tanggal tertutup. Mutasi stok dengan tanggal bisnis di dalamnya ditolak. Kunci lama tetap berlaku bersama aturan bulanan di layar Periode.
 - `accounting.event_journals` menyimpan jurnal peristiwa penjualan dan kas per `(source, line)`. Penjualan tunai: Dr 1101 Kas, Cr 4101 Penjualan, Cr 4102 Pendapatan layanan, Cr 2102 PPN keluaran. Kas masuk Dr 1101 Cr 6101, kas keluar sebaliknya (sementara). Akun 2102 dan 4102 ada di templat dan ditambahkan otomatis pada posting pertama untuk tenant lama karena RLS mencegah pengisian lewat migrasi.
 - Mutasi stok `sale` memakai Dr 5101 HPP, Cr 1104 Persediaan di `stock_journals`. Retur penjualan (`return`) membalik: Dr 1104, Cr 5101 dengan HPP asli.
 - Refund tunai: Dr 4101, Dr 4102, Dr 2102, Cr 1101 sesuai porsi baris yang dikembalikan.
-- Jurnal umum, buku besar dan rancangan 24 tabel di bawah belum dibangun.
+- Rancangan tabel berikut dipetakan ke [migrasi buku besar](../../packages/backend/accounting/src/migrations/20261222090000-ledger.ts) dan dua tabel jurnal di atas. Lihat [API pembukuan](../technical/05-rest-api.md#pembukuan).
+
+## Pembukuan Modul 5
+
+- Catat saldo awal per outlet dengan rincian per pihak dan tanggal jatuh tempo. Masukkan stok lewat Persediaan agar mutasi dan jurnal terbentuk sekali. Catat perolehan aset lewat register untuk membuat jadwal penyusutan.
+- Simpan tindakan dan pelaku di `accounting.actions`. Draf dapat diajukan. Hanya posting langsung Owner atau keputusan setuju yang menghasilkan jurnal manual. Pembalik membuat sumber baru dan mempertahankan jurnal lama. Setiap pasangan debit dan kredit memiliki jumlah yang sama dengan presisi empat desimal.
+- Versi pemetaan di `accounting.rules` berlaku per outlet dan jenis peristiwa. Simpan versi pada jurnal. Penelusuran data lama memakai outlet sumber bila tersedia dan outlet pertama menurut ID sebagai cadangan.
+- Periode kalender bulanan berlaku untuk semua outlet usaha. Periksa penghambat di setiap outlet sebelum mengunci. Saat tutup sementara hanya penyesuaian berizin yang boleh masuk. Owner membuka kembali dengan alasan. Simpan struk terlambat di `accounting.late_receipts` tanpa posting.
+- Owner menjalankan jadwal dan penyusutan garis lurus sampai tanggal pilihan dari layar Periode. Saat tutup sementara, penyusutan dan jadwal bertanda penyesuaian dapat diposting. Kunci unik rencana dan tanggal di `accounting.occurrences` mencegah duplikasi. Tahun memakai Januari–Desember.
+- Laporan menggabungkan jurnal stok dan peristiwa per outlet. Mode sederhana dan akuntansi memakai angka yang sama. Pembanding memakai rentang sebelumnya dengan jumlah hari sama. Kontrol piutang, utang dan persediaan dibandingkan dengan rincian pada akhir periode.
 
 ## Templat daftar akun
 
@@ -103,3 +112,4 @@ Ikuti [konvensi database](conventions.md). Buku besar tidak memerlukan salinan t
 | 0.2 | 18 Desember 2026 | Catat jurnal mutasi stok awal dan periode tertutup. |
 | 0.3 | 18 Desember 2026 | Catat jurnal penjualan, HPP, kas laci dan akun 2102 serta 4102. |
 | 0.4 | 18 Desember 2026 | Catat jurnal refund dan HPP retur. |
+| 0.5 | 22 Desember 2026 | Catat implementasi jurnal, kontrol dan laporan Modul 5. |

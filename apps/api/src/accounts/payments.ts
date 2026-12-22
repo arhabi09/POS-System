@@ -122,7 +122,7 @@ export async function execute(
         throw new ConflictException('Pelanggan tidak aktif.');
     },
     async journal(source, date, kind, lines) {
-      if (!(await postEventJournal(db, tid, source, date, 'payment.' + kind, lines)))
+      if (!(await postEventJournal(db, tid, source, date, 'payment.' + kind, lines, actor.outlet)))
         throw new ConflictException('Periode sudah ditutup.');
     },
   });
@@ -459,9 +459,15 @@ export class PaymentsController {
         reason: 'Pelunasan piutang',
       });
       if (
-        !(await postEventJournal(db, ctx.tid, input.id, shift.date, 'sales.collection', [
-          { debit: '1101', credit: '1103', amount },
-        ]))
+        !(await postEventJournal(
+          db,
+          ctx.tid,
+          input.id,
+          shift.date,
+          'sales.collection',
+          [{ debit: '1101', credit: '1103', amount }],
+          ctx.oid,
+        ))
       )
         throw new ConflictException('Periode sudah ditutup.');
       return { id: input.id, amount };

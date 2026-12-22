@@ -799,12 +799,24 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/backend-shared-kernel':
+        specifier: workspace:*
+        version: link:../shared-kernel
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
+      write-excel-file:
+        specifier: ^4.1.17
+        version: 4.1.17(bare-buffer@3.7.4)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@pos/eslint-config':
         specifier: workspace:*
