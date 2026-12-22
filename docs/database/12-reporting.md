@@ -1,6 +1,6 @@
 # 12 — Pelaporan dan analitik
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 22 Desember 2026
 
 [Katalog 106 laporan](report-catalog.md) memuat ID, definisi dan usulan fase tiap laporan. Dashboard eksekutif, laporan operasional, laporan keuangan dan analisis bisnis menggunakan definisi metrik yang sama.
 
@@ -77,8 +77,18 @@ Gunakan transaksi domain untuk aktivitas operasional dan [jurnal posted](10-acco
 | `report_runs`, `report_exports` | Waktu, parameter, hasil, berkas dan status distribusi |
 | `report_snapshots`, `report_aggregates` | Hasil historis berversi dan ringkasan yang dapat dihitung ulang |
 
+## Implementasi modul 7
+
+[Migrasi pelaporan](../../packages/backend/reporting/src/migrations/20261222120000-reports.ts) menyimpan hasil, filter pribadi, penghapusan filter, ambang dan jejak ekspor di `reporting.records` dengan isolasi usaha. [API laporan](../technical/05-rest-api.md#laporan-modul-7) memeriksa kembali akses saat membuka dan mengunduh hasil. Setiap hasil menyimpan waktu, versi definisi, cakupan, peringatan dan nilai. Ekspor memakai hasil tersebut sehingga transaksi baru tidak mengubah berkas yang diunduh dari layar yang sama.
+
+- KPI-1 menghitung pesanan unik dari baris penjualan. Mutasi digabung per baris sebelum penghitungan agar pemecahan tagihan, pembayaran dan konsumsi beberapa bahan tidak menggandakan omzet. Retur mengurangi penjualan dan HPP. Margin gabungan membagi total laba kotor dengan total penjualan neto. Periode pembanding berakhir sehari sebelum periode pilihan dan memiliki jumlah hari yang sama.
+- Status periode terkunci berlaku jika seluruh bulan dalam rentang terkunci. Status sinkronisasi dan HPP sementara bisa muncul bersamaan. Perangkat aktif yang belum sinkron, masih punya antrean atau gagal kirim, atau terakhir melapor lebih dari 15 menit lalu memicu peringatan. Struk tertahan ditampilkan untuk ditinjau tanpa menambah penjualan periode terkunci.
+- Posisi stok memakai mutasi sampai tanggal akhir per varian dan lokasi. Modal tertahan memakai kuantitas tersedia dan biaya rata-rata. Estimasi hari tersisa memakai penjualan 30 hari terakhir. Ambang stok mati bawaan 90 hari dapat diubah per outlet dan ditimpa per kategori. Stok tanpa penjualan yang riwayatnya lebih pendek dari ambang ditandai baru.
+- Katalog menyediakan laporan interaktif dan unduhan langsung. Pengiriman terjadwal tetap di fase 2.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan KPI, akses, kelengkapan data, distribusi dan rancangan penyimpanan laporan. |
+| 0.2 | 22 Desember 2026 | Catat perhitungan KPI-1, cakupan, status data dan hasil ekspor modul 7. |

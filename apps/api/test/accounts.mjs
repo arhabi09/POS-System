@@ -1,3 +1,4 @@
+import { reportTests } from './reports.mjs';
 import { kitchenTests } from './kitchen.mjs';
 import { bookTests } from './books.mjs';
 import { purchaseTests } from './purchasing.mjs';
@@ -137,6 +138,12 @@ try {
   );
   const inventoryVariant = await inventoryTests(call, active, joined, app, other.active.outlets[0]);
   await purchaseTests(call, active, joined, app, other.active.outlets[0]);
+  const testFilter = {
+    outlet: active.active.outlets[0],
+    from: '2026-01-01',
+    to: '2026-01-31',
+    page: 'daily',
+  };
   const change = {
     id: joined.active.mid,
     roles: ['Admin', 'Gudang'],
@@ -150,6 +157,16 @@ try {
   await call('team/access', { ...change, allowed: ['staff.manage'] }, active, 400);
   await call('team/access', { ...change, outlets: other.active.outlets }, active, 403);
   await call('team/access', change, active);
+  await call('team/access', { ...change, allowed: ['reports.profit', 'reports.export'] }, active);
+  const keep = (
+    await call('reports', { type: 'save', name: 'Tes izin', filter: testFilter }, joined)
+  ).data;
+  const oldRun = (await call('reports', { type: 'run', filter: testFilter }, joined)).data;
+  await call('team/access', change, active);
+  await call('reports', { type: 'open', id: oldRun.id }, joined, 403);
+  const safe = (await call('reports', { type: 'run', filter: testFilter }, joined)).data;
+  assert.ok(safe.saved.some((x) => x.id === keep.id));
+  assert.ok(!JSON.stringify(safe.tables.daily).includes('HPP'));
   const { data: access } = await call('me/permissions', undefined, joined);
   assert.ok(access.permissions.includes('reports.export'));
   assert.ok(!access.permissions.includes('products.view_cost'));
@@ -296,6 +313,7 @@ try {
   const late = salesHelpers.saleOf('1', '20000');
   late.businessDate = '2022-01-01';
   assert.deepEqual(await salesHelpers.push([late]), ['conflict']);
+  await reportTests(call, app, active, other);
   const path = 'books/' + active.active.outlets[0];
   const view = (await call(path + '?from=2020-01-01&to=2030-12-31', undefined, active)).data;
   assert.ok(view.late.some((x) => x.id === late.eventId));

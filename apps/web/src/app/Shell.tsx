@@ -342,16 +342,17 @@ function UserMenu({ compact }: { compact?: boolean }) {
 function BellButton({ size = 40 }: { size?: number }) {
   const { tr } = useApp();
   return (
-    <button
-      type="button"
-      disabled
-      title={tr('Pusat notifikasi segera hadir', 'Notification center coming soon')}
-      aria-label={tr('Notifikasi, segera hadir', 'Notifications, coming soon')}
+    <Link
+      to="/laporan"
+      hash="alerts"
+
+      title={tr('Pusat notifikasi', 'Notification center')}
+      aria-label={tr('Notifikasi', 'Notifications')}
       style={{ width: size, height: size }}
       className="grid place-items-center rounded-[var(--pos-radius-md)] text-[var(--pos-text-primary)] opacity-60"
     >
       <Bell size={size > 40 ? 22 : 20} />
-    </button>
+    </Link>
   );
 }
 
