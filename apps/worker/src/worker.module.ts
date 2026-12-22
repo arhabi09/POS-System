@@ -1,3 +1,4 @@
+import { BillingHandler } from './jobs/billing.handler.js';
 import { backendModules } from './backend-modules.js';
 import { DatabaseModule } from '@pos/backend-shared-kernel/database';
 import { Module, type DynamicModule } from '@nestjs/common';
@@ -18,7 +19,12 @@ export class WorkerModule {
         DatabaseModule.register(env.DATABASE_URL),
         LoggerModule.forRoot(buildLoggerParams(env)),
       ],
-      providers: [{ provide: WORKER_ENV, useValue: env }, JobRunner, HeartbeatHandler],
+      providers: [
+        { provide: WORKER_ENV, useValue: env },
+        JobRunner,
+        HeartbeatHandler,
+        BillingHandler,
+      ],
     };
   }
 }

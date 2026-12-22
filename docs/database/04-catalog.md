@@ -1,6 +1,6 @@
 # 04 — Produk dan katalog
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 22 Desember 2026
 
 Katalog mengelola identitas barang dan menu, varian, satuan, barcode, harga jual dan paket. Gunakan [konvensi database](conventions.md) dan kriteria penerimaan CAT-01 hingga CAT-04, POS-02 serta SaaS-05 di [PRD](../prd.md).
 
@@ -97,9 +97,16 @@ Inventory menyimpan saldo, mutasi, batas minimum dan nilai persediaan. Purchasin
 
 Konfirmasi prioritas harga dan aturan kuota sementara di atas. Tentukan aturan migrasi sisa stok ke produk pengganti.
 
+## Impor stok awal
+
+Untuk SaaS-05, template Excel menambahkan kolom opsional Stok Toko, Stok Gudang dan HPP per unit. Pertahankan SKU dan barcode sebagai teks. Isi kuantitas dan biaya hanya pada baris satuan dasar varian aktif yang stoknya dilacak. Berkas lama tanpa tiga kolom tersebut masih diterima.
+
+Owner mengonfirmasi produk baru dan saldo awal outlet terpilih dalam satu transaksi. Server mencari SKU hanya di produk yang baru dibuat, lalu memakai jalur mutasi `opening` dan jurnal persediaan. Duplikasi SKU, saldo ganda di lokasi yang sama atau kesalahan posting membatalkan transaksi. Pengiriman ulang berkas dengan SKU sama tidak menambah persediaan lagi.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Catat keputusan katalog, rancangan tabel, kuota induk, penguncian histori dan uji integrasi stok. |
 | 0.2 | 18 Desember 2026 | Catat skema awal, kuota, prioritas harga, histori dan batas impor. |
+| 0.3 | 22 Desember 2026 | Catat impor saldo awal Toko dan Gudang pada produk baru. |

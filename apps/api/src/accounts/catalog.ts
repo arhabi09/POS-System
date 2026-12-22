@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import { submitStock } from './inventory.js';
+import { stockAmount, quantitySchema, placeSchema, type StockAction } from '@pos/contracts';
+import { quota } from '@pos/backend-subscription';
 import {
   Body,
   Controller,
@@ -109,6 +113,7 @@ export class CatalogController {
     return this.sessions.authenticated(req, async (actor) => {
       const a = access(actor);
       const data = await products(actor.db);
+      const capacity = await quota(actor.db, 'products');
       for (const p of data)
         for (const v of p.variants)
           for (const u of v.units)
@@ -116,7 +121,7 @@ export class CatalogController {
       return {
         ...(await masters(actor.db)),
         products: data,
-        limit: a.plan === 'Starter' ? 500 : null,
+        limit: Number.isFinite(capacity) ? capacity : null,
       };
     });
   }
@@ -133,6 +138,22 @@ export class CatalogController {
     const fields = parse(
       z.strictObject({
         products: z.array(productSchema).min(1).max(500),
+        opening: z
+          .strictObject({
+            outlet: z.uuid(),
+            lines: z
+              .array(
+                z.strictObject({
+                  sku: z.string().trim().toUpperCase().min(1),
+                  location: placeSchema,
+                  quantity: quantitySchema,
+                  cost: stockAmount,
+                }),
+              )
+              .min(1)
+              .max(1000),
+          })
+          .optional(),
         reason: z.string().trim().min(1).max(255),
       }),
       body,
@@ -146,8 +167,8 @@ export class CatalogController {
         'SELECT count(*)::int n FROM catalog.products',
       );
       const added = fields.products.filter((p) => !p.id).length;
-      if (added && a.plan === 'Starter' && (count?.n ?? 0) + added > 500)
-        throw new ConflictException('Kuota 500 produk tercapai.');
+      if (added && (count?.n ?? 0) + added > (await quota(db, 'products')))
+        throw new ConflictException('Kuota produk tercapai.');
       const ids: string[] = [];
       for (const p of fields.products) {
         access(actor, p.id ? 'products.update' : 'products.create');
@@ -169,6 +190,34 @@ export class CatalogController {
         );
         ids.push(id);
         await audit(db, p.id ? 'product.updated' : 'product.created', uid, a.id, id);
+      }
+      if (fields.opening) {
+        const { outlet, lines } = fields.opening;
+        if (!a.is_owner || !a.outlets.includes(outlet)) throw new ForbiddenException();
+        if (added !== ids.length)
+          throw new BadRequestException('Stok awal hanya untuk produk baru.');
+        const variants = await db.query<{ id: string; sku: string }[]>(
+          'SELECT id,sku FROM catalog.product_variants WHERE product_id=ANY($1::uuid[])',
+          [ids],
+        );
+        const actions = lines.map((line): StockAction => {
+          const variant = variants.find((v) => v.sku === line.sku);
+          if (!variant) throw new BadRequestException('SKU stok awal tidak ditemukan.');
+          return {
+            variant: variant.id,
+            requestId: randomUUID(),
+            quantity: line.quantity,
+            location: line.location,
+            cost: line.cost,
+            kind: 'opening',
+            reason: 'Impor stok awal Excel',
+          };
+        });
+        await submitStock(
+          db,
+          { oid: outlet, tid: a.id, mid: a.mid, owner: a.is_owner, permissions: a.permissions },
+          actions,
+        );
       }
       return { ids };
     });

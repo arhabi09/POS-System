@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
+  BILLING_CONFIRMATION_TOKEN: z.string().min(32).optional(),
   AUTH_SECRET: z.string().min(32).optional(),
   AUTH_PRIVATE_KEY: z.string().optional(),
   SMTP_URL: z.string().optional(),

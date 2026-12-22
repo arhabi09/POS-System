@@ -6,7 +6,7 @@ import { cashier } from './terminals.js';
 type Verified = { tid: string; did: string; oid: string; sid: string; mid: string };
 
 /** Membuka transaksi kasir dan memastikan sesi, perangkat dan izin masih berlaku. */
-export async function scope(db: EntityManager, v: Verified): Promise<SalesContext> {
+export async function scope(db: EntityManager, v: Verified, sync = false): Promise<SalesContext> {
   await selectTenant(db, v.tid);
   const [row] = await db.query<{ register: string }[]>(
     `SELECT d.register_id register FROM identity.device_sessions s JOIN identity.devices d ON s.device_id=d.id
@@ -14,7 +14,7 @@ export async function scope(db: EntityManager, v: Verified): Promise<SalesContex
     [v.sid, v.did, v.oid, v.mid],
   );
   if (!row) throw new UnauthorizedException();
-  const profile = await cashier(db, v.mid, v.oid);
+  const profile = await cashier(db, v.mid, v.oid, sync);
   return {
     tid: v.tid,
     oid: v.oid,

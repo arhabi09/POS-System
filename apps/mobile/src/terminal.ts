@@ -88,7 +88,12 @@ export async function request<T>(
   if (!response.ok) throw new Denied(response.status, json.error?.message ?? 'Akses ditolak.');
   return json.data;
 }
-export async function unlock(binding: Binding, code: string, pin: string): Promise<Cashier> {
+export async function unlock(
+  binding: Binding,
+  code: string,
+  pin: string,
+  drain?: (binding: Binding, token: string) => Promise<void>,
+): Promise<Cashier> {
   if (!/^[A-Z0-9_-]{2,20}$/.test(code) || !/^\d{6}$/.test(pin))
     throw new Denied(400, 'Isi kode karyawan dan PIN enam digit.');
   const { tid, did } = binding;
@@ -105,12 +110,19 @@ export async function unlock(binding: Binding, code: string, pin: string): Promi
   const signature = await vault.sign(challenge);
   // Once a challenge is obtained, never fall back after submitting a PIN.
   await vault.forget(code);
-  const data = await request<Cashier & { packet: object }>(
+  const data = await request<Cashier & { packet: object; syncOnly?: boolean }>(
     path + '/token',
     { tid, code, pin, challenge, signature },
     undefined,
     did,
   );
+  if (data.syncOnly) {
+    await vault.bind(JSON.stringify(binding));
+    if (data.accessToken) {
+      await drain?.(binding, data.accessToken);
+    }
+    throw new Denied(403, 'Langganan berakhir. Hubungi pemilik untuk mengaktifkan kembali kasir.');
+  }
   await vault.cache(code, JSON.stringify(data.packet));
   return {
     name: data.name,

@@ -1,6 +1,6 @@
 # TDD 15 — Pekerjaan latar belakang
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Worker sebagai proses NestJS terpisah dan PostgreSQL sebagai penyimpanan job mengacu ke [TDD 01](01-monorepo.md#batas-aplikasi). Pengiriman event ke consumer mengacu ke [TDD 09](09-events.md#relay).
 
@@ -20,6 +20,7 @@ Sistem job memakai pg-boss di atas PostgreSQL. Job tersimpan di schema `jobs` da
 | `files` | Pemrosesan gambar dan pemeriksaan berkas | 4 |
 | `inventory.recalculate` | Hitung ulang HPP | 2 |
 | `sync.snapshot` | Snapshot bootstrap perangkat | 2 |
+| `billing.daily` | Pengingat dan perpanjangan paket per usaha | 1 |
 | `maintenance` | Partisi, retensi dan pembersihan | 1 |
 
 ## Aturan job
@@ -37,7 +38,7 @@ Sistem job memakai pg-boss di atas PostgreSQL. Job tersimpan di schema `jobs` da
 | Laporan terjadwal tenant | Cron per tenant dalam zona waktu outlet |
 | Pembuatan partisi | Harian, membuat partisi 3 bulan ke depan |
 | Retensi outbox, ekspor dan berkas sementara | Harian di luar jam sibuk |
-| Pemeriksaan langganan dan kuota | Harian |
+| Pemeriksaan langganan dan kuota | Worker menjadwalkan per tenant saat mulai dan tiap jam. Pengingat H-7, H-3 dan H-1 unik per periode dan hari. |
 | Penyusutan aset tetap dan jurnal berulang | Sesuai jadwal domain 10 |
 
 Jadwal per tenant disimpan di tabel modul pemiliknya. Scheduler membaca tabel tersebut dan membuat job dengan kunci jadwal dan tanggal agar eksekusi ulang aman.
@@ -67,3 +68,4 @@ Jadwal per tenant disimpan di tabel modul pemiliknya. Scheduler membaca tabel te
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan pg-boss, daftar antrean, aturan job, jadwal, retry dan operasi worker. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 22 Desember 2026 | Catat penjadwalan pengingat dan pembaruan langganan. |

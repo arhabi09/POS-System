@@ -1,3 +1,4 @@
+import { billingTests } from './billing.mjs';
 import { reportTests } from './reports.mjs';
 import { kitchenTests } from './kitchen.mjs';
 import { bookTests } from './books.mjs';
@@ -19,7 +20,12 @@ import { loadEnv } from '../dist/config/env.js';
 
 process.env.QRIS_STORAGE_KEY = randomUUID().replaceAll('-', '') + randomUUID().replaceAll('-', '');
 process.env.QRIS_ENABLED_PROFILES = 'ID.TEST.WWW';
-const env = loadEnv({ ...process.env, NODE_ENV: 'test', LOG_LEVEL: 'error' });
+const env = loadEnv({
+  ...process.env,
+  BILLING_CONFIRMATION_TOKEN: randomUUID(),
+  NODE_ENV: 'test',
+  LOG_LEVEL: 'error',
+});
 const emails = new Map();
 const app = await createApp(env, {
   extraImports: [
@@ -123,7 +129,7 @@ try {
   // Staf bukan pemilik tidak dapat mengubah nama usaha atau outlet.
   await call('workspace/profile', { name: 'Diambil alih' }, joined, 403);
   await call(`outlets/${joined.active.outlets[0]}`, { name: 'Diambil alih' }, joined, 403);
-  await catalogTests(call, active, joined, app, other.active.id);
+  const testOpening = await catalogTests(call, active, joined, app, other.active.id);
   await call(
     'books/' + active.active.outlets[0],
     {
@@ -161,6 +167,7 @@ try {
   const keep = (
     await call('reports', { type: 'save', name: 'Tes izin', filter: testFilter }, joined)
   ).data;
+  await call('billing', { type: 'view' }, joined, 403);
   const oldRun = (await call('reports', { type: 'run', filter: testFilter }, joined)).data;
   await call('team/access', change, active);
   await call('reports', { type: 'open', id: oldRun.id }, joined, 403);
@@ -314,6 +321,8 @@ try {
   late.businessDate = '2022-01-01';
   assert.deepEqual(await salesHelpers.push([late]), ['conflict']);
   await reportTests(call, app, active, other);
+  await testOpening();
+  await billingTests(call, app, active, env.BILLING_CONFIRMATION_TOKEN, salesHelpers);
   const path = 'books/' + active.active.outlets[0];
   const view = (await call(path + '?from=2020-01-01&to=2030-12-31', undefined, active)).data;
   assert.ok(view.late.some((x) => x.id === late.eventId));

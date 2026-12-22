@@ -45,6 +45,14 @@ async function state(db: EntityManager, uid: string, tid: string | null): Promis
   const grants = await membershipAccess(db, uid);
   const sub = await subscription(db);
   if (!grants || !sub) return { profile, workspaces, active: null };
+  const days = Math.ceil((+sub.deadline - +sub.at) / 86400000);
+  const billingNotice = !sub.enabled
+    ? 'Langganan berakhir · Penjualan baru dinonaktifkan'
+    : sub.state === 'past_due'
+      ? 'Masa tenggang · Segera lunasi tagihan'
+      : !sub.prepaid && [1, 3, 7].includes(days)
+        ? 'Langganan berakhir dalam ' + String(days) + ' hari'
+        : '';
   const { mid, is_owner, is_primary_owner, roles, outlets, outletNames } = grants;
   return {
     profile,
@@ -58,10 +66,20 @@ async function state(db: EntityManager, uid: string, tid: string | null): Promis
       outlets,
       outletNames,
       plan: sub.plan,
+      ...(is_owner && billingNotice ? { billingNotice } : {}),
+      outletCapacity: sub.limits.outlets,
       business_type:
         (await db.query<{ business_type: string }[]>('SELECT business_type FROM core.tenants'))[0]
           ?.business_type ?? '',
-      permissions: effectivePermissions(grants, sub.enabled),
+      permissions: sub.enabled
+        ? effectivePermissions(grants)
+        : is_owner
+          ? effectivePermissions(grants).filter(
+              (p) =>
+                p.endsWith('.read') ||
+                ['products.view_cost', 'reports.profit', 'reports.export'].includes(p),
+            )
+          : [],
     },
   };
 }

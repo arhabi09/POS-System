@@ -4,7 +4,7 @@ import { createWorkspace, addOutlet, addMember, selectTenant } from '@pos/backen
 import { grantRoles, assignableCodes, staffRoles } from '@pos/backend-authorization';
 import { initializeLocations } from '@pos/backend-inventory';
 import { initializeAccounts } from '@pos/backend-accounting';
-import { startTrial, subscription } from '@pos/backend-subscription';
+import { startTrial, subscription, quota } from '@pos/backend-subscription';
 import { workspaceSchema, emailSchema, teamSchema } from '@pos/contracts';
 import { z } from 'zod';
 import { hash, parse } from './security.js';
@@ -51,7 +51,7 @@ export async function expand(actor: Actor, input: unknown) {
   const { name } = parse(z.strictObject({ name: z.string().trim().min(1).max(120) }), input);
   await db.query('SELECT id FROM core.tenants FOR UPDATE');
   const outlets = await db.query<{ name: string }[]>('SELECT name FROM core.outlets');
-  if (current.plan === 'Starter' || (current.plan === 'Business' && outlets.length >= 3))
+  if (outlets.length >= (await quota(db, 'outlets')))
     throw new ForbiddenException('Batas outlet paket tercapai.');
   if (outlets.some((item) => item.name.toLowerCase() === name.toLowerCase()))
     throw new ConflictException('Nama outlet sudah digunakan.');
@@ -137,11 +137,7 @@ export async function accept({ db, uid, context }: Actor, input: unknown) {
     "SELECT count(*) FILTER (WHERE NOT is_owner AND status='active')::int used,bool_or(user_id=$1) joined FROM core.tenant_memberships",
     [uid],
   );
-  if (
-    !count ||
-    count.joined ||
-    count.used >= (sub.plan === 'Starter' ? 3 : sub.plan === 'Business' ? 15 : Infinity)
-  )
+  if (!count || count.joined || count.used >= (sub.limits.staff ?? Infinity))
     throw new ConflictException('Sudah bergabung atau kuota staf penuh.');
   const mid = await addMember(
     db,
@@ -185,10 +181,7 @@ export async function changeAccess(actor: Actor, input: unknown) {
     const [count] = await db.query<{ used: number }[]>(
       "SELECT count(*)::int used FROM core.tenant_memberships WHERE NOT is_owner AND status='active'",
     );
-    if (
-      !count ||
-      count.used >= (active.plan === 'Starter' ? 3 : active.plan === 'Business' ? 15 : Infinity)
-    )
+    if (!count || count.used >= (await quota(db, 'staff')))
       throw new ConflictException('Kuota staf penuh.');
   }
   await db.query(

@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.18 · 22 Desember 2026
+Draft v0.19 · 22 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -18,7 +18,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Onboarding 1 Profil usaha, 2 Outlet & zona waktu | 🟡 | ✅ | `apps/web/src/onboarding/Wizard.tsx`; nomor HP dan email usaha segera hadir, zona waktu tetap WIB |
 | Web Dashboard | Onboarding 3 Pajak | 🟡 | ✅ | Menyimpan tarif pajak dan layanan outlet; NPWP segera hadir |
 | Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ⚠️ | Langkah tampil sebagai segera hadir dan bisa dilewati; modul 5 |
-| Web Dashboard | Onboarding 6 Impor produk | ✅ | ✅ | Mengarah ke impor Excel di Katalog |
+| Web Dashboard | Onboarding 6 Impor produk | ✅ | ✅ | Mengarah ke impor Excel di Katalog dengan stok awal opsional untuk Owner |
 | Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
 | Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba kotor, gross margin dan produk terlaris dari ringkasan server; laba bersih, piutang dan utang segera hadir |
 | Web Dashboard | Executive Dashboard, Pusat notifikasi | ✅ | ⚠️ | `apps/web/src/reports/Reports.tsx`, grafik batang perbandingan dan notifikasi di halaman tersendiri |
@@ -50,7 +50,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Dipindah ke Pengaturan (`apps/web/src/settings/Checkout.tsx`); dirombak penuh di tahap Pengaturan |
 | Pengaturan | Tampilan | ✅ | ✅ | Kartu Tampilan dengan pengalih bahasa dan tema; `/preferences` dialihkan ke Pengaturan |
 | Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
-| Langganan | Langganan | 🟡 | ❌ | Uji coba 14 hari saja; modul 8 |
+| Langganan | Langganan | ✅ | ⚠️ | Layout Langganan desktop dengan paket PRD, siklus, voucher, add-on dan PDF. Kartu bertumpuk di HP. Konfirmasi platform terpisah, pembayaran online belum tersedia. |
 | Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ✅ | Cabut perangkat dan tutup paksa memakai dialog `Confirm`; keluar dari semua perangkat memakai konfirmasi peramban |
 
 ## Kasir Android
@@ -127,3 +127,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.16 | 22 Desember 2026 | Catat layar pembukuan dan selisih dari desain. |
 | 0.17 | 22 Desember 2026 | Catat layar web dan kasir Modul 6 beserta perbedaan tampilan. |
 | 0.18 | 22 Desember 2026 | Catat dashboard, notifikasi, katalog dan penampil laporan modul 7. |
+| 0.19 | 22 Desember 2026 | Catat halaman Langganan dan pratinjau stok awal Excel. |

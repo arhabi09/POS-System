@@ -134,10 +134,11 @@ export class PaymentsController {
   private async cashier<T>(
     req: FastifyRequest,
     work: (db: EntityManager, ctx: SalesContext) => Promise<T>,
+    sync = false,
   ) {
     const v = await this.sessions.security.verifyCashier(req);
     return this.sessions.transaction(async (db) => {
-      const ctx = await scope(db, v);
+      const ctx = await scope(db, v, sync);
       if (!ctx.permissions.includes('payments.receive')) throw new ForbiddenException();
       return work(db, ctx);
     });
@@ -149,11 +150,15 @@ export class PaymentsController {
   @Post('identity/cashier/customers')
   create(@Req() req: FastifyRequest, @Body() body: unknown) {
     const input = parse(profile, body);
-    return this.cashier(req, async (db, ctx) => {
-      if (!(await addCustomer(db, ctx.tid, ctx.mid, input)))
-        throw new ConflictException('ID pelanggan sudah digunakan.');
-      return { id: input.id };
-    });
+    return this.cashier(
+      req,
+      async (db, ctx) => {
+        if (!(await addCustomer(db, ctx.tid, ctx.mid, input)))
+          throw new ConflictException('ID pelanggan sudah digunakan.');
+        return { id: input.id };
+      },
+      true,
+    );
   }
   @Get('customers/:outlet')
   web(@Req() req: FastifyRequest, @Param('outlet') outlet: string, @Query('q') q?: string) {

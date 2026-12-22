@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import Constants from 'expo-constants';
-import { pushResult, salesState, snapshotSchema, type SalesState } from '@pos/contracts';
+import { salesState, snapshotSchema, type SalesState } from '@pos/contracts';
 import { Denied, request, Unreachable, type Binding } from '../terminal';
 import type { ApprovalAsk } from './Approval';
 import { nextQueue } from './receipt';
@@ -14,7 +14,6 @@ import {
   meta,
   openSalesDb,
   outboxCounts,
-  outboxStore,
   parkCart,
   parkedCarts,
   saveSnapshot,
@@ -24,8 +23,8 @@ import {
   type Parked,
   type SalesDb,
 } from './db';
-import { sendCustomers, refreshCustomers } from './customers';
-import { pushOutbox } from './outbox';
+import { refreshCustomers } from './customers';
+import { drain } from './drain';
 
 export type RegisterProps = {
   binding: Binding;
@@ -96,17 +95,7 @@ export function useRegister({
     }
     // Push dulu agar snapshot berikutnya sudah memuat penjualan yang baru diterima server.
     try {
-      await sendCustomers(d, token, did);
-      await pushOutbox(outboxStore(d), async (events) =>
-        pushResult.parse(
-          await request(
-            'sync/push',
-            { deviceId: did, schemaVersion: 1, deviceTime: new Date().toISOString(), events },
-            token,
-            did,
-          ),
-        ),
-      );
+      await drain(binding, token, d);
     } catch (e) {
       if (e instanceof Unreachable) setOnline(false);
       throw e;

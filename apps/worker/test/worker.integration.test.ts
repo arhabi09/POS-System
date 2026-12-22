@@ -8,6 +8,7 @@ import { Wait } from 'testcontainers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { loadEnv } from '../src/config/env.js';
+import { migrate } from '../src/migrate.js';
 import { installJobsSchema } from '../src/jobs/install-schema.js';
 import { JobRunner } from '../src/jobs/job-runner.js';
 import { QUEUES } from '../src/jobs/queues.js';
@@ -80,7 +81,7 @@ describe('worker dan schema jobs (Postgres sungguhan)', () => {
     const hostPort = `${postgres.getHost()}:${String(postgres.getPort())}`;
     migratorUrl = `postgres://pos_migrator:pos_migrator_local@${hostPort}/pos`;
     appUrl = `postgres://pos_app:pos_app_local@${hostPort}/pos`;
-    await installJobsSchema(migratorUrl);
+    await migrate(migratorUrl, 'migrate', 'test');
   });
 
   afterAll(async () => {

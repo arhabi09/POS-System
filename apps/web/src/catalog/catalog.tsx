@@ -98,9 +98,17 @@ export function CatalogScreen({
         ]),
       ].some((val) => val.toLowerCase().includes(query)),
   );
-  const save = (products: Product[], reason: string) => {
+  const save = (
+    products: Product[],
+    reason: string,
+    opening?: ReturnType<typeof preview>['opening'],
+  ) => {
     run(async () => {
-      await api('catalog/products', { products, reason });
+      await api('catalog/products', {
+        products,
+        reason,
+        ...(opening?.length ? { opening: { outlet, lines: opening } } : {}),
+      });
       update(catalogSchema.parse(await api('catalog')));
       start(undefined);
       review(undefined);
@@ -490,6 +498,14 @@ export function CatalogScreen({
                         'Import new products. One row per unit, base first. Use the same group for one product and format barcodes as text.',
                       )}
                     </p>
+                    {active.is_owner && (
+                      <p>
+                        {tr(
+                          'Stok awal opsional. Isi SKU, Stok Toko, Stok Gudang dan HPP per unit pada baris satuan dasar.',
+                          'Optional opening stock. Enter SKU, store and warehouse quantities and unit cost on the base unit row.',
+                        )}
+                      </p>
+                    )}
                     <input
                       type="file"
                       accept=".xlsx"
@@ -507,6 +523,15 @@ export function CatalogScreen({
                         <h2>
                           {upload.products.length} {tr('produk', 'products')}
                         </h2>
+                        {!!upload.opening.length && (
+                          <p>
+                            {active.is_owner
+                              ? String(upload.opening.length) +
+                                ' saldo awal · ' +
+                                (active.outletNames[active.outlets.indexOf(outlet)] ?? '')
+                              : 'Hanya pemilik dapat mengimpor stok awal.'}
+                          </p>
+                        )}
                         {upload.errors.map((x, i) => (
                           <p key={i} role="alert">
                             {x}
@@ -518,10 +543,13 @@ export function CatalogScreen({
                           </p>
                         ))}
                         <button
-                          disabled={!!upload.errors.length}
+                          disabled={
+                            !!upload.errors.length ||
+                            (!!upload.opening.length && (!active.is_owner || !outlet))
+                          }
                           className="primary"
                           onClick={() => {
-                            save(upload.products, 'Impor Excel');
+                            save(upload.products, 'Impor Excel', upload.opening);
                           }}
                         >
                           {tr('Konfirmasi impor', 'Confirm import')}

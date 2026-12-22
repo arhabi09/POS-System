@@ -138,7 +138,7 @@ export const NAV: NavItem[] = [
     path: '/langganan',
     icon: CreditCard,
     label: ['Langganan', 'Subscription'],
-    module: '8',
+    allowed: (a) => a.is_owner,
   },
 ];
 

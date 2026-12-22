@@ -209,7 +209,7 @@ function Outlets() {
   const active = session?.active;
   const [name, setName] = useState('');
   if (!active) return null;
-  const canAdd = active.is_owner && active.plan !== 'Starter';
+  const canAdd = active.is_owner && active.outlets.length < (active.outletCapacity ?? Infinity);
   return (
     <Card className="grid gap-4 p-5">
       <h2 className="text-lg font-bold">Outlet</h2>
@@ -255,8 +255,8 @@ function Outlets() {
         <p className="text-[13px] text-[var(--pos-text-muted)]">
           {active.is_owner
             ? tr(
-                'Tambah outlet tersedia mulai paket Business.',
-                'More outlets need the Business plan.',
+                'Kuota outlet penuh. Ubah paket atau tambah kapasitas.',
+                'Outlet limit reached. Change the plan or add capacity.',
               )
             : tr('Hanya pemilik yang dapat menambah outlet.', 'Only owners can add outlets.')}
         </p>

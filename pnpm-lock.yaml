@@ -1644,6 +1644,15 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/backend-shared-kernel':
+        specifier: workspace:*
+        version: link:../shared-kernel
+      '@pos/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
+      pdf-lib:
+        specifier: ^1.17.1
+        version: 1.17.1
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
