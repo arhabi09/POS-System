@@ -188,6 +188,49 @@ export async function refundTests(call, session, header, owner, app, approve, he
   }
   assert.equal(Number((await balance()).physical), Number(after.physical) - 1);
   const { data: state } = await call('identity/cashier/sales', undefined, session, 200, header);
+  const log = async (params = {}) => (await call('audit', { type: 'list', ...params }, owner)).data;
+  await call('audit', { type: 'rule', threshold: 5, enabled: true }, owner);
+  const count = (await log({ action: 'Refund' })).entries.length;
+  assert.equal(count, 3);
+  const extra = await sell('3', pcs.price);
+  for (let n = 4; n <= 6; n++) {
+    const { data: a } = await approve({
+      code: 'K02',
+      pin: '582031',
+      action: 'refund',
+      reference: extra.payload.id,
+      amount: extra.payload.totals.total,
+    });
+    const body = {
+      order: extra.payload.id,
+      lines: [{ item: extra.payload.lines[0].id, quantity: '1', condition: 'resellable' }],
+      approval: a.approval,
+      reason: 'Audit ' + n,
+    };
+    await call('identity/cashier/refund', body, session, 201, header);
+    const view = await log({ action: 'Refund' });
+    assert.equal(view.entries.length, n);
+    assert.equal(view.alerts.length, n === 6 ? 1 : 0);
+  }
+  const view = await log();
+  const alert = view.alerts[0];
+  assert.equal((await log({ alert: alert.id })).entries.length, 6);
+  assert.equal((await log({ q: 'Audit 6' })).entries.length, 1);
+  assert.ok(
+    view.entries.some(
+      (x) =>
+        x.action === 'Harga' && x.actor && x.device.startsWith('Web') && x.prior && x.current_value,
+    ),
+  );
+  assert.ok(!JSON.stringify(view).includes('582031'));
+  for (const q of ["UPDATE audit.activity SET reason='edit'", 'DELETE FROM audit.activity'])
+    await assert.rejects(
+      db((tx) => tx.query(q)),
+      { code: '42501' },
+    );
+  const review = { type: 'review', id: alert.id, decision: 'wajar', note: 'Sudah diperiksa' };
+  await call('audit', review, owner);
+  await call('audit', review, owner, 409);
   const voidId = randomUUID();
   const { data: va } = await approve({
     code: 'K02',

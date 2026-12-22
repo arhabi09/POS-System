@@ -1,0 +1,3 @@
+# /etc/cron.d/pos-backup (server local time)
+PATH=/usr/local/bin:/usr/bin:/bin
+15 2 * * * posbackup /bin/bash -ec 'set -a; source /etc/pos/backup.env; exec /opt/pos/infrastructure/scripts/backup.sh'

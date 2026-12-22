@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.19 · 22 Desember 2026
+Draft v0.20 · 22 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -26,7 +26,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Penjualan | Detail transaksi | ✅ | ✅ | Halaman `/penjualan/:id` (`apps/web/src/sales/Detail.tsx`); kartu Stok dan Jurnal belum ada, Kirim WhatsApp dan Cetak ulang segera hadir, Refund dari aplikasi kasir |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Retur dari kasir. Refund nontunai di Kas & Bank memakai formulir ringkas dengan persetujuan supervisor untuk ganti rekening. |
 | Penjualan | Verifikasi pembayaran, Piutang tempo | 🟡 | ⚠️ | Owner dapat melaporkan penerimaan setelah keranjang batal. Antrean memuat tinjauan QRIS dan pilihan refund atau deposit. Verifikasi mutasi tetap manual. |
-| Pelanggan | Daftar, detail, jatuh tempo, duplikat | 🟡 | ⚠️ | Pencarian, profil, limit, setoran deposit, alokasi ke faktur dan riwayat tersedia di web. Pelunasan tunai melalui API. |
+| Pelanggan | Daftar, detail, jatuh tempo, duplikat | 🟡 | ⚠️ | Pencarian, profil, limit, setoran deposit, alokasi ke faktur dan riwayat tersedia di web. Owner dapat mengekspor dan menganonimkan profil. Pelunasan tunai melalui API. |
 | Pengaturan | Daftarkan, ganti dan nonaktifkan QRIS | 🟡 | ⚠️ | Unggah atau pindai, PIN Owner, rekening lewat isian teks. |
 | Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |
 | Katalog | Promosi | 🟡 | ⚠️ | Owner mengatur beli X gratis Y per varian dan satuan, periode tanggal dan kombinasi diskon. |
@@ -39,7 +39,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Kas & Bank | Akun keuangan, Kas masuk/keluar, Transfer & setoran, Rekonsiliasi bank, Tutup hari | 🟡 | ⚠️ | Desktop dengan data uji. Riwayat menampilkan pengajuan kas. Transfer terbatas ke brankas. Pencocokan manual, pencairan dan refund metode asal di Rekonsiliasi. Ekspor PDF dan Excel memakai rekap yang sama. |
 | Pembukuan | Semua 13 frame | ✅ | ⚠️ | Modul 5 memakai tab ringkas, tabel responsif dan pembanding otomatis. Jadwal dijalankan lewat Periode. |
 | Laporan | Katalog, Penampil, Laporan terjadwal | 🟡 | ⚠️ | Kartu responsif dan tabel bergulir horizontal di HP. Laporan terjadwal nonaktif sampai fase 2 |
-| Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
+| Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ⚠️ | Log harga, refund dan privasi, ambang refund serta tinjauan Owner. Detail di bawah tabel. Aturan lain segera hadir |
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
 | Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat, catatan lewat dialog |
@@ -76,15 +76,15 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Jual | Bayar — Tunai | ✅ | ✅ ponsel | `apps/mobile/src/sell/PayScreen.tsx`; EDC belum tersedia di kasir |
 | Jual | Bayar — QRIS merchant, Campuran, Tempo, Kasbon, Transfer & uang muka | 🟡 | ⚠️ | Campuran tunai dan transfer atau QRIS. QRIS diuji pada emulator ponsel dan tablet. Prabayar tunai penuh dan penyerahan bertahap melalui panel kasir saat online. |
 | Jual dan Pengaturan | Insentif langsung | 🟡 | ⚠️ | Aturan di web. Panel kasir untuk insentif tunai atau transfer pada penjualan tunai dengan bukti dan persetujuan sesuai aturan. |
-| Jual | Bayar — Berhasil (printer gagal) | 🟡 | ✅ ponsel | Bagikan struk lewat share sheet; Cetak segera hadir |
-| Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ❌ | Struk teks saja; cetak thermal menunggu printer uji |
+| Jual | Bayar — Berhasil (printer gagal) | 🟡 | ✅ ponsel | Bagikan, cetak dan ulangi pengiriman dari antrean |
+| Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ⚠️ | Ukuran dipilih bergantian dalam satu panel |
 | Lainnya | Riwayat transaksi shift | 🟡 | ✅ ponsel | `apps/mobile/src/more/History.tsx`; status kirim dari outbox lokal, bagikan ulang menggantikan cetak ulang |
 | Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Pengganti dari keranjang aktif, persetujuan supervisor dan selisih tunai online |
 | Lainnya | Refund — Offline | ✅ | ✅ ponsel | Coba lagi mengarahkan kasir masuk ulang online |
 | Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ✅ ponsel | `apps/mobile/src/more/Stock.tsx`; daftar dari katalog lokal, detail Toko/Gudang, minta dan terima per barang di sheet |
 | Lainnya | Pusat sinkron | 🟡 | ✅ ponsel | `apps/mobile/src/more/SyncCenter.tsx`; cadangan terenkripsi dan pulihkan segera hadir |
-| Lainnya | Pengaturan — Umum | 🟡 | ✅ ponsel | `apps/mobile/src/shell/Settings.tsx`; ukuran struk dan printer segera hadir |
-| Lainnya | Pengaturan — Printer, laci & pemindai | ❌ | ❌ | Menunggu printer uji |
+| Lainnya | Pengaturan — Umum | 🟡 | ✅ ponsel | `apps/mobile/src/shell/Settings.tsx`; pilih ukuran struk dan printer |
+| Lainnya | Pengaturan — Printer, laci & pemindai | 🟡 | ⚠️ | Bluetooth, USB, tes laci dan barcode di satu panel. Uji perangkat fisik tertunda |
 | Lainnya | Update wajib | ❌ | ❌ | |
 | Konfirmasi aksi sensitif | Kasir · Void transaksi, Persetujuan refund & tukar | ✅ | ⚠️ | |
 | Konfirmasi aksi sensitif | Kasir · Kosongkan keranjang | 🟡 | ❌ | Hapus baris ada, tanpa dialog |
@@ -128,3 +128,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.17 | 22 Desember 2026 | Catat layar web dan kasir Modul 6 beserta perbedaan tampilan. |
 | 0.18 | 22 Desember 2026 | Catat dashboard, notifikasi, katalog dan penampil laporan modul 7. |
 | 0.19 | 22 Desember 2026 | Catat halaman Langganan dan pratinjau stok awal Excel. |
+| 0.20 | 22 Desember 2026 | Perbarui status audit, privasi profil dan printer. |

@@ -116,7 +116,7 @@ export const NAV: NavItem[] = [
     path: '/audit',
     icon: ShieldCheck,
     label: ['Aktivitas & Audit', 'Activity & Audit'],
-    module: '9',
+    allowed: (a) => a.is_owner,
   },
   {
     key: 'perangkat',

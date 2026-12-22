@@ -119,7 +119,7 @@ export function Directory({
       open('');
       setNotice(
         body.type === 'archive'
-          ? 'Pelanggan diarsipkan.'
+          ? 'Profil pelanggan dianonimkan.'
           : body.type === 'limit'
             ? 'Limit tersimpan.'
             : 'Pelanggan ditambahkan.',
@@ -216,13 +216,36 @@ export function Directory({
             <>
               <Button
                 tone="ghost"
-                disabled={!canChange || !!BigInt(current.balance) || busy}
+                disabled={!owner || !canChange || !!BigInt(current.balance) || busy}
                 onClick={() => {
                   open('archive');
                 }}
               >
                 Hapus pelanggan
               </Button>
+              {owner && (
+                <Button
+                  tone="secondary"
+                  onClick={() => {
+                    void api('audit/profile/' + current.id)
+                      .then((file) => {
+                        if (!(file instanceof Blob)) throw Error();
+                        const link = document.createElement('a');
+                        link.href = URL.createObjectURL(file);
+                        link.download = 'pelanggan.json';
+                        link.click();
+                        setTimeout(() => {
+                          URL.revokeObjectURL(link.href);
+                        }, 3000);
+                      })
+                      .catch(() => {
+                        setError('Ekspor profil gagal.');
+                      });
+                  }}
+                >
+                  Ekspor profil
+                </Button>
+              )}
             </>
           }
         />
@@ -309,10 +332,14 @@ export function Directory({
         <Confirm
           open={modal === 'archive'}
           title="Hapus pelanggan?"
-          action="Arsipkan"
+          action="Anonimkan"
           danger
           busy={busy}
-          body={error || current.name}
+          body={
+            error ||
+            current.name +
+              ' · Nama dan nomor HP dihapus permanen. Riwayat transaksi tetap tersimpan.'
+          }
           onCancel={dismiss}
           onConfirm={() => {
             void submit({ type: 'archive', id: current.id });

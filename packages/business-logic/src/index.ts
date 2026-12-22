@@ -10,6 +10,11 @@ export {
 export { canonicalJson } from './canonical';
 export {
   quote,
+  baseQuantity,
+  addQuantity,
+  subtractQuantity,
+  stockShortage,
+  incrementQuantity,
   searchItems,
   type PricePack,
   type PriceRule,
@@ -30,4 +35,5 @@ export {
   type BuyGetPromotion,
 } from './sales';
 export { parseStaticQris, buildQris } from './qris';
+
 export { portionsFor } from './portions';

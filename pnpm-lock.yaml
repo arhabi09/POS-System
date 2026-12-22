@@ -873,6 +873,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3

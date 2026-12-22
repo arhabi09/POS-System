@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { quote, searchItems, type SnapshotItem } from './pricing';
+import {
+  baseQuantity,
+  addQuantity,
+  stockShortage,
+  quote,
+  searchItems,
+  type SnapshotItem,
+} from './pricing';
 
 const rule = (min: string, price: string, extra = {}) => ({
   min,
@@ -87,4 +94,10 @@ describe('searchItems', () => {
     expect(searchItems(items, 'kop', '1', 'o-1', '2026-12-18')).toHaveLength(1);
     expect(searchItems(items, 'minuman', '1', 'o-1', '2026-12-18')).toHaveLength(3);
   });
+});
+
+it('uses the same six decimal quantity for catalog, stock checks and sales', () => {
+  expect(baseQuantity('0.000001', '0.5')).toBe('0.000001');
+  expect(stockShortage(addQuantity('0.1', '0.2'), '0.3')).toBe('0');
+  expect(stockShortage('1.25', '-0.15')).toBe('1.25');
 });

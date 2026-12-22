@@ -81,10 +81,10 @@ export async function archiveCustomer(
   hasDebt: () => Promise<boolean>,
 ) {
   if (!(await lockCustomer(db, tid, id)) || (await hasDebt())) return false;
-  await db.query('UPDATE customer.customers SET deleted_at=now() WHERE tenant_id=$1 AND id=$2', [
-    tid,
-    id,
-  ]);
+  await db.query(
+    "UPDATE customer.customers SET name='Pelanggan anonim',phone=NULL,deleted_at=now() WHERE tenant_id=$1 AND id=$2",
+    [tid, id],
+  );
   return true;
 }
 export async function customers(db: EntityManager, tid: string, search: string) {

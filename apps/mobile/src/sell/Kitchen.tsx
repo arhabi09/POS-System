@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { portionsFor } from '@pos/business-logic';
 import { View, Pressable, useWindowDimensions } from 'react-native';
+import { thermal, paper } from '../thermal';
 import { printAsync } from 'expo-print';
 import type { Bill, KitchenView, MenuItem, KitchenLine } from '@pos/contracts';
 import { T, Field, Button, Choice, Card, KV, Message } from '../ui/kit';
@@ -59,6 +60,16 @@ export async function printKitchen(b: Bill, tickets: string[] = [], copy = false
       '</section>'
     );
   });
+  if ((await paper()).id) {
+    const text = blocks
+      .join('\n')
+      .replace(/<(?:br|hr|\/h2|\/p)>/g, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&amp;', '&');
+    return thermal(text);
+  }
   await printAsync({
     html:
       '<!doctype html><html><head><meta charset="utf-8"><style>body{font:16px monospace}section+section{break-before:page}</style></head><body>' +

@@ -19,6 +19,20 @@ const offer = (over: Partial<Offer> = {}): Offer => ({
 const add = (o: Offer, id = 'l1') => ({ type: 'add', offer: o, id }) as const;
 
 describe('cartReducer', () => {
+  it('preserves fractional price and quantity when adding one more item', () => {
+    const o = offer({ price: '1500.5001' });
+    const first = cartReducer(emptyCart, add(o));
+    const weighed = cartReducer(first, {
+      type: 'quantity',
+      id: 'l1',
+      quantity: '0.125',
+      price: o.price,
+    });
+    expect(cartReducer(weighed, add(o)).lines[0]).toMatchObject({
+      price: '1500.5001',
+      quantity: '1.125',
+    });
+  });
   it('keeps an incidental service and its agreed price separate from catalog offers', () => {
     const original = cartReducer(emptyCart, add(offer())).lines[0];
     if (!original) throw new Error('Missing catalog item');

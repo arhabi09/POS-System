@@ -1,3 +1,4 @@
+import { writeLocal } from '../sales/db';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -304,7 +305,7 @@ export function Tools({
         'Tunai · LUNAS',
         ...(extra ? [] : ['PRABAYAR · barang belum diserahkan']),
       ].join('\n');
-      await db.withExclusiveTransactionAsync(async (tx) => {
+      await writeLocal(db, async (tx) => {
         await tx.runAsync(
           'INSERT OR IGNORE INTO sales(id,shift,receipt,total,payload,created,printout,credit) VALUES(?,?,?,?,?,?,?,?)',
           p.id,

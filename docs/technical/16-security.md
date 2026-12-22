@@ -1,6 +1,6 @@
 # TDD 16 — Keamanan dan perlindungan data
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Autentikasi mengacu ke [TDD 06](06-authentication.md), otorisasi ke [TDD 07](07-authorization.md) dan isolasi tenant ke [TDD 04](04-multi-tenancy.md). Persyaratan enkripsi, cadangan dan penghapusan data mengacu ke NFR-04 di [PRD](../prd.md).
 
@@ -74,9 +74,21 @@ Penanganan data pribadi mengikuti UU Nomor 27 Tahun 2022 tentang Pelindungan Dat
 - Anonimisasi pelanggan tidak mengubah jurnal dan laporan keuangan.
 - Hasil uji penetrasi tingkat tinggi dan kritis diselesaikan sebelum peluncuran.
 
+## Operasi pilot
+
+Di produksi API dan worker memerlukan `DATABASE_URL` dengan `sslmode=verify-full`. API juga memerlukan `REDIS_URL` dengan skema `rediss`. Sediakan CA yang dipercaya dan verifikasi TLS di ingress serta enkripsi volume PostgreSQL, Redis, bukti dan cadangan sebelum go-live. Gunakan [kontrol profil](05-rest-api.md#audit-pilot) sesuai permintaan Owner. Sinkronisasi menghapus profil terarsip dari direktori lokal. Struk historis, salinan ekspor dan cadangan mengikuti retensi terpisah.
+
+### Cadangan dan latihan pemulihan
+
+1. Sediakan PostgreSQL 18 client, age, akun khusus yang dapat membaca seluruh basis data termasuk tabel RLS dan direktori di penyimpanan terpisah. Atur `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, `BACKUP_DIR` dan kunci publik `BACKUP_RECIPIENT` di berkas konfigurasi terlindungi. Simpan kunci privat di lokasi pemulihan terpisah.
+2. Jalankan [backup.sh](../../infrastructure/scripts/backup.sh). Dump mengalir langsung ke age dan dipublikasikan hanya jika seluruh pipeline berhasil. Sesuaikan [contoh cron](../../infrastructure/scripts/backup.cron) dengan lokasi instalasi untuk eksekusi tiap hari pukul 02.15 waktu server. Pantau kegagalan dan umur berkas terakhir. Jadwalkan cadangan objek privat, konfigurasi dan kunci secara terpisah.
+3. Di host latihan sementara yang terisolasi dengan disk terenkripsi, jalankan sebagai pengguna biasa. Atur `PG_BINDIR` ke direktori biner server 18 dan `BACKUP_IDENTITY` ke berkas kunci privat. Jalankan [restore-drill.sh](../../infrastructure/scripts/restore-drill.sh) dengan path arsip terpercaya sebagai argumen tunggal. Skrip membuat cluster sementara dengan socket privat tanpa TCP dan membersihkannya saat keluar.
+4. Bandingkan hasil dengan [kontrol sumber](../../infrastructure/scripts/restore-check.sql) pada data yang sama tanpa penulisan selama pengambilan. Selisih membatalkan kelulusan. Latihan ini memeriksa isi dump logis. Untuk pemulihan layanan, siapkan kembali kepemilikan, hak akses, rahasia, objek eksternal dan konfigurasi pemulihan titik waktu.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan standar keamanan, enkripsi, pengelolaan rahasia, keamanan aplikasi, rantai pasok, perlindungan data pribadi, retensi dan cadangan. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
+| 1.1 | 22 Desember 2026 | Tetapkan pemeriksaan koneksi dan prosedur cadangan pilot. |

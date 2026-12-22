@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { paper } from '../thermal';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ArrowLeft, Hourglass, Menu, Printer, WifiOff } from 'lucide-react-native';
 import { Icon, Pill, T } from './kit';
@@ -57,12 +58,25 @@ export function PhoneStatus({
   );
 }
 
-/** Printer belum didukung: ikon tampil redup sampai integrasi printer tersedia. */
 function PrinterIcon({ size }: { size: number }) {
   const { tr } = useUi();
+  const [ready, set] = useState(false);
+  useEffect(() => {
+    void paper()
+      .then((p) => {
+        set(Boolean(p.id));
+      })
+      .catch(() => undefined);
+  }, []);
   return (
-    <View accessibilityLabel={tr('Printer belum diatur', 'Printer not set up')}>
-      <Icon as={Printer} size={size} color="text.muted" />
+    <View
+      accessibilityLabel={
+        ready
+          ? tr('Printer dipilih', 'Printer selected')
+          : tr('Printer belum diatur', 'Printer not set up')
+      }
+    >
+      <Icon as={Printer} size={size} color={ready ? 'text.primary' : 'text.muted'} />
     </View>
   );
 }

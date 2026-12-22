@@ -5,6 +5,7 @@ import { sendCustomers } from './customers';
 import type { SalesDb } from './db';
 import { request } from '../terminal';
 
+vi.mock('./db', () => ({ writeLocal: vi.fn() }));
 vi.mock('../terminal', () => ({ request: vi.fn() }));
 
 const customer = {

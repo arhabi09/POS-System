@@ -267,7 +267,13 @@ export function CashierApp({
         {route === 'history' && <History reg={reg} onBack={back} />}
         {route === 'sync' && <SyncCenter reg={reg} onBack={back} />}
         {route === 'settings' && (
-          <Settings prefs={prefs} onChange={onPrefs} onBack={back} onLock={onLock} />
+          <Settings
+            prompt={permissionPrompt}
+            prefs={prefs}
+            onChange={onPrefs}
+            onBack={back}
+            onLock={onLock}
+          />
         )}
       </View>
       <Drawer

@@ -167,6 +167,7 @@ try {
   const keep = (
     await call('reports', { type: 'save', name: 'Tes izin', filter: testFilter }, joined)
   ).data;
+  await call('audit', { type: 'list' }, joined, 403);
   await call('billing', { type: 'view' }, joined, 403);
   const oldRun = (await call('reports', { type: 'run', filter: testFilter }, joined)).data;
   await call('team/access', change, active);
@@ -313,6 +314,15 @@ try {
   await paymentTests(call, session, deviceHeader, active, app, salesHelpers, emails);
   const { approve } = await approvalTests(call, session, deviceHeader, active, app);
   await refundTests(call, session, deviceHeader, active, app, approve, salesHelpers);
+  const independent = await register();
+  const { data: foreign } = await call(
+    'workspaces',
+    { ...business, requestId: randomUUID() },
+    independent.data,
+  );
+  const isolated = (await call('audit', { type: 'list', action: 'Refund' }, foreign)).data;
+  assert.deepEqual(isolated.entries, []);
+  assert.deepEqual(isolated.alerts, []);
   await shiftControlTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   await offlineTests(call, session, deviceHeader, active, app, salesHelpers);
   await reviewTests(call, session, deviceHeader, active, app, approve, salesHelpers);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { thermal } from '../thermal';
 import { ScrollView, Share, View } from 'react-native';
 import { Check, CircleX, GitCompare, MessageCircle, WifiOff } from 'lucide-react-native';
 import { Badge, Button, List, Message, Pills, Row, SearchBox, T } from '../ui/kit';
@@ -133,6 +134,20 @@ export function History({ reg, onBack }: { reg: Register; onBack: () => void }) 
       </ScrollView>
       {chosen?.printout && (
         <View style={{ padding: 16, paddingTop: 0 }}>
+          <Button
+            label={tr('Cetak ulang', 'Reprint')}
+            tone="secondary"
+            height={48}
+            size={14}
+            onPress={() => {
+              if (chosen.printout)
+                void thermal(chosen.printout)
+                  .then(() => {
+                    reg.setMessage(tr('Struk terkirim', 'Receipt sent'));
+                  })
+                  .catch(reg.fail);
+            }}
+          />
           <Button
             label={`${tr('Bagikan ulang', 'Share again')} ${chosen.receipt}`}
             icon={MessageCircle}

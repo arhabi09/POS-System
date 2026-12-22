@@ -1,5 +1,11 @@
 import { requireNativeModule } from 'expo';
 interface Vault {
+  printers(bt: boolean): Promise<{ id: string; name: string }[]>;
+  paper(): Promise<string | null>;
+  setPaper(input: string): Promise<void>;
+  thermal(id: string, text: string, drawer: boolean): Promise<void>;
+  printQueue(): Promise<string | null>;
+  saveQueue(input: string): Promise<void>;
   publicKey(): Promise<string>;
   sign(value: string): Promise<string>;
   binding(): Promise<string | null>;

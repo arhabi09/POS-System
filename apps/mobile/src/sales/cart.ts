@@ -1,3 +1,4 @@
+import { incrementQuantity } from '@pos/business-logic';
 import type { CartInput, Discount } from '@pos/business-logic';
 import type { Offer } from '@pos/contracts';
 
@@ -29,7 +30,7 @@ export type CartAction =
 
 const none: Discount = { kind: 'amount', value: '0' };
 export const emptyCart: Cart = { lines: [], discount: none };
-const whole = (v: string) => String(Math.round(Number(v)));
+
 const gross = (l: CartLine) => Number(l.price) * Number(l.quantity);
 /** Persentase diskon terhadap dasar; nominal dikonversi agar dapat dibandingkan dengan batas outlet. */
 export function discountPercent(d: Discount, base: number) {
@@ -43,8 +44,7 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
       return { ...state, lines: [...state.lines, action.line] };
     case 'add': {
       const o = action.offer;
-      // Penawaran dihitung untuk jumlah yang dicari; jumlah = total / harga.
-      const count = Number(o.total) / Number(o.price) || 1;
+      // Penambahan selalu satu unit. Perubahan jumlah memakai aksi quantity.
       const same = state.lines.find(
         (l) => !l.incidental && l.variant === o.variantId && l.unit === o.unitId,
       );
@@ -52,7 +52,7 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
         return {
           ...state,
           lines: state.lines.map((l) =>
-            l === same ? { ...l, quantity: String(Number(l.quantity) + count) } : l,
+            l === same ? { ...l, quantity: incrementQuantity(l.quantity) } : l,
           ),
         };
       return {
@@ -66,9 +66,9 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
             name: o.variant === 'Default' ? o.name : `${o.name} · ${o.variant}`,
             sku: o.sku,
             unitCode: o.unit,
-            factor: String(Number(o.baseQuantity) / count),
-            quantity: String(count),
-            price: whole(o.price),
+            factor: o.baseQuantity,
+            quantity: '1',
+            price: o.price,
             discount: none,
           },
         ],
@@ -78,7 +78,7 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
       return {
         ...state,
         lines: state.lines.map((l) =>
-          l.id === action.id ? { ...l, quantity: action.quantity, price: whole(action.price) } : l,
+          l.id === action.id ? { ...l, quantity: action.quantity, price: action.price } : l,
         ),
       };
     case 'discount': {
@@ -99,7 +99,7 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
         ...state,
         lines: state.lines.map((l) =>
           l.id === action.id && !l.incidental
-            ? { ...l, price: whole(action.price), override: { approval: action.approval } }
+            ? { ...l, price: action.price, override: { approval: action.approval } }
             : l,
         ),
       };
