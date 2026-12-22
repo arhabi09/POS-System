@@ -114,6 +114,7 @@ function NavLink({
       {item.children?.map((child) => (
         <Link
           key={child[0]}
+          hash={child[0]}
           to={item.path}
           onClick={onNavigate}
           className="flex h-8 items-center rounded-[var(--pos-radius-md)] pr-2.5 pl-10 text-[13px] font-medium text-[var(--pos-text-secondary)] hover:bg-[var(--pos-bg-subtle)]"

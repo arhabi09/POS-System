@@ -67,6 +67,7 @@ import { parse } from './security.js';
 import { Sessions } from './sessions.js';
 import { cashier, checkPin } from './terminals.js';
 
+import { ordinarySale } from './kitchen-stock.js';
 export { scope } from './scope.js';
 import { scope } from './scope.js';
 export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
@@ -93,7 +94,9 @@ export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
       return { price: q.price, factor: row.factor };
     },
     async stock(lines, receipt, businessDate) {
-      const actions: SaleAction[] = lines.map((l) => ({
+      const actions: SaleAction[] = (
+        await ordinarySale(db, { ...ctx, owner: false }, lines, businessDate, receipt)
+      ).map((l) => ({
         kind: 'sale',
         requestId: l.id,
         variant: l.variant,

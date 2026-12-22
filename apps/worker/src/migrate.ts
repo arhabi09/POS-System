@@ -1,3 +1,4 @@
+import { Kitchen1797976800000 } from '@pos/backend-fnb';
 import { Ledger1797973200000 } from '@pos/backend-accounting';
 import { PurchaseMovements1797836411000, Purchasing1797836409000 } from '@pos/backend-purchasing';
 import {
@@ -108,6 +109,7 @@ export async function migrate(
       PurchaseFiles1797836410000,
       PurchaseMovements1797836411000,
       Ledger1797973200000,
+      Kitchen1797976800000,
     ],
   });
   await db.initialize();

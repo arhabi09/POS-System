@@ -19,6 +19,14 @@ export function allow(actor: Operator, permission: string) {
     );
 }
 function authorize(actor: Operator, a: AnyAction) {
+  if (a.kind === 'produce' || a.kind === 'material') {
+    allow(actor, 'inventory.adjust');
+    return;
+  }
+  if (a.kind.startsWith('kitchen_')) {
+    allow(actor, 'sales.create');
+    return;
+  }
   if (a.kind === 'purchase' || a.kind === 'purchase_return' || a.kind === 'purchase_cost') {
     allow(actor, 'products.view_cost');
     allow(actor, a.kind === 'purchase_return' ? 'purchasing.approve' : 'purchasing.receive');

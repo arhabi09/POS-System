@@ -30,3 +30,4 @@ export {
   type BuyGetPromotion,
 } from './sales';
 export { parseStaticQris, buildQris } from './qris';
+export { portionsFor } from './portions';

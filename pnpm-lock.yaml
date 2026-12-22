@@ -447,6 +447,9 @@ importers:
       expo-linking:
         specifier: ~58.0.17
         version: 58.0.17(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0))(react@19.3.0)(supports-color@11.0.0)(typescript@6.0.3)
+      expo-print:
+        specifier: ~58.0.9
+        version: 58.0.9(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0))
       expo-router:
         specifier: ~58.1.1
         version: 58.1.1(6f8af6296a6f3584400e74a400d7b9d5)
@@ -1162,12 +1165,27 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/backend-production':
+        specifier: workspace:*
+        version: link:../production
+      '@pos/backend-shared-kernel':
+        specifier: workspace:*
+        version: link:../shared-kernel
+      '@pos/business-logic':
+        specifier: workspace:*
+        version: link:../../business-logic
+      '@pos/contracts':
+        specifier: workspace:*
+        version: link:../../contracts
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@pos/eslint-config':
         specifier: workspace:*
@@ -1184,6 +1202,9 @@ importers:
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@11.0.0)
+      typeorm:
+        specifier: ^1.1.4
+        version: 1.1.4(ioredis@6.2.0(supports-color@11.0.0))(pg@8.23.1)(supports-color@11.0.0)
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
@@ -1396,6 +1417,9 @@ importers:
       '@nestjs/common':
         specifier: ^12.7.2
         version: 12.7.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0)
+      '@pos/backend-shared-kernel':
+        specifier: workspace:*
+        version: link:../shared-kernel
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -5243,6 +5267,12 @@ packages:
 
   expo-modules-macros@0.33.0:
     resolution: {integrity: sha512-ddrT2jbYPYmiHmzcYOixRemFUUK9qQEb5pOBWgoFoW0gj3sGld1CZX0GwblUXeZMyEX65S9vc1bEhIAGVDRA9w==}
+
+  expo-print@58.0.9:
+    resolution: {integrity: sha512-LkjyzbbpTd9oaxZOIx7pIiZtPRZgp1FOG1B1akTs0i+2HfT5UNyVFNKgsfQKa/7Xo+Ec9+Pr73SLwRbYEtBL9Q==}
+    peerDependencies:
+      expo: '*'
+      react-native: '*'
 
   expo-router@58.1.1:
     resolution: {integrity: sha512-qYfvk1XHFqcMFcSXg7WrAKTowuJAhjptG7PfTdda+Xn5HbzF0UWocCOrDXhxyi+wg4aVhZFpFzolwwblS7Czeg==}
@@ -11235,6 +11265,11 @@ snapshots:
       '@expo/modules-macros-linux-x64': 0.33.0
       '@expo/modules-macros-win32-arm64': 0.33.0
       '@expo/modules-macros-win32-x64': 0.33.0
+
+  expo-print@58.0.9(expo@58.1.4)(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0)):
+    dependencies:
+      expo: 58.1.4(@babel/core@7.29.20(supports-color@11.0.0))(@expo/metro-runtime@58.0.19)(expo-router@58.1.1)(react-dom@19.3.0(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0))(react@19.3.0)(supports-color@11.0.0))(react-native@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0))(react@19.3.0)(supports-color@11.0.0)(typescript@6.0.3)
+      react-native: 0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(@react-native/metro-config@0.88.2(@babel/core@7.29.20(supports-color@11.0.0))(supports-color@11.0.0))(@types/react@19.3.4)(react@19.3.0)(supports-color@11.0.0)
 
   expo-router@58.1.1(6f8af6296a6f3584400e74a400d7b9d5):
     dependencies:

@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.16 · 22 Desember 2026
+Draft v0.17 · 22 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -30,8 +30,8 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Pengaturan | Daftarkan, ganti dan nonaktifkan QRIS | 🟡 | ⚠️ | Unggah atau pindai, PIN Owner, rekening lewat isian teks. |
 | Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |
 | Katalog | Promosi | 🟡 | ⚠️ | Owner mengatur beli X gratis Y per varian dan satuan, periode tanggal dan kombinasi diskon. |
-| Katalog | Editor paket | ❌ | ❌ | Paket modul 6 |
-| F&B | Menu & resep, Order produksi, Produksi multi-hasil, Editor denah meja, Status meja, Analisis menu | ❌ | ❌ | Modul 6 |
+| Katalog | Editor paket | ✅ | ⚠️ | Komponen diatur lewat F&B → Menu & Resep setelah varian dibuat di Katalog. |
+| F&B | Menu & resep, Order produksi, Produksi multi-hasil, Editor denah meja, Status meja, Analisis menu | ✅ | ⚠️ | Tab resep, produksi, meja dan analisis. Formulir produksi langsung dan denah berbasis kartu. |
 | Persediaan | Ringkasan stok, Kartu stok, Transfer internal, Penyesuaian stok | ✅ | ⚠️ | Di dalam shell dengan gaya desain; outlet mengikuti TopBar; tabel per frame belum dibangun ulang |
 | Persediaan | Opname 1–3 | 🟡 | ⚠️ | Hitung dan setujui ada; hitung buta belum menyembunyikan saldo |
 | Persediaan | Pusat konflik stok | 🟡 | ❌ | Antrean tinjau `stock_short` ada di layar Penjualan (PR #17) |
@@ -66,13 +66,13 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ✅ ponsel | `apps/mobile/src/sell/SellScreen.tsx`; grid dari katalog lokal, ikon produk generik karena katalog belum menyimpan gambar |
 | Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
-| Jual | Modifier / Modifier F&B | ❌ | ❌ | Modul 6 |
+| Jual | Modifier / Modifier F&B | ✅ | ⚠️ | Pilihan modifier di panel pesanan F&B dengan perhitungan kapasitas. |
 | Jual | Persetujuan supervisor / Stok habis, butuh persetujuan | ✅ | ✅ ponsel | `apps/mobile/src/sales/Approval.tsx`; supervisor mengetik kode karena daftar penyetuju belum tersedia di perangkat |
 | Jual (Tablet) | Stok Toko menipis, minta dari Gudang | ✅ | ⚠️ | PR #13, #15 |
 | Jual (Tablet) | Harga manual & item bebas | 🟡 | ⚠️ | Ubah harga berizin dan jasa insidental tanpa stok melalui panel Jasa & penyerahan. |
 | Jual (Tablet) | Diskon transaksi & pelanggan | 🟡 | ❌ | Diskon transaksi ada di logika tanpa layar; pelanggan belum |
 | Jual (Tablet) | Parkir keranjang | ✅ | ⚠️ | PR #15 |
-| Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ❌ | ❌ | Modul 6 |
+| Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ✅ | ⚠️ | Panel bawah pada ponsel dan tablet. Meja online, pembayaran tunai dan cetak melalui Android. |
 | Jual | Bayar — Tunai | ✅ | ✅ ponsel | `apps/mobile/src/sell/PayScreen.tsx`; EDC belum tersedia di kasir |
 | Jual | Bayar — QRIS merchant, Campuran, Tempo, Kasbon, Transfer & uang muka | 🟡 | ⚠️ | Campuran tunai dan transfer atau QRIS. QRIS diuji pada emulator ponsel dan tablet. Prabayar tunai penuh dan penyerahan bertahap melalui panel kasir saat online. |
 | Jual dan Pengaturan | Insentif langsung | 🟡 | ⚠️ | Aturan di web. Panel kasir untuk insentif tunai atau transfer pada penjualan tunai dengan bukti dan persetujuan sesuai aturan. |
@@ -125,3 +125,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.14 | 21 Desember 2026 | Catat alur jasa, prabayar, insentif, deposit, QRIS setelah batal dan persetujuan refund. |
 | 0.15 | 22 Desember 2026 | Catat tujuh layar pembelian dan tautan jurnal di kartu stok. |
 | 0.16 | 22 Desember 2026 | Catat layar pembukuan dan selisih dari desain. |
+| 0.17 | 22 Desember 2026 | Catat layar web dan kasir Modul 6 beserta perbedaan tampilan. |

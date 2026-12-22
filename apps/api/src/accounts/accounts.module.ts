@@ -1,3 +1,4 @@
+import { KitchenController } from './kitchen.js';
 import { BooksController } from './books.js';
 import { PurchasingController } from './purchasing.js';
 import { ExtrasController } from './extras.js';
@@ -239,6 +240,7 @@ export class AccountsModule {
         CashController,
         PurchasingController,
         BooksController,
+        KitchenController,
         EvidenceController,
       ],
       providers: [

@@ -69,7 +69,7 @@ export const NAV: NavItem[] = [
     path: '/fnb',
     icon: UtensilsCrossed,
     label: ['F&B', 'F&B'],
-    module: '6',
+    allowed: can('products.view_cost'),
     children: [
       ['Menu & Resep', 'Menu & Recipes'],
       ['Produksi', 'Production'],

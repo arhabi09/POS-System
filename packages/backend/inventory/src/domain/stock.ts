@@ -45,7 +45,16 @@ export type PurchaseAction = {
   value: string;
   receipt?: string;
 };
-export type AnyAction = PurchaseAction | StockAction | SaleAction | ReturnAction;
+export type KitchenStock = {
+  kind: 'kitchen_hold' | 'kitchen_release' | 'kitchen_waste' | 'material' | 'produce';
+  requestId: string;
+  variant: string;
+  location: Place;
+  quantity: string;
+  reason: string;
+  value: string;
+};
+export type AnyAction = KitchenStock | PurchaseAction | StockAction | SaleAction | ReturnAction;
 export type Balance = { physical: bigint; reserved: bigint; damaged: bigint };
 export const available = (b: Balance) => b.physical - b.reserved - b.damaged;
 export function suggestion(
@@ -135,6 +144,17 @@ export function movement(a: AnyAction, b: Balance, total: bigint, value: bigint,
         delta = -qty;
         damaged = -fixed(a.damage);
         break;
+      case 'kitchen_hold':
+        reserved = qty;
+        break;
+      case 'kitchen_release':
+        reserved = -qty;
+        break;
+      case 'material':
+      case 'kitchen_waste':
+        delta = -qty;
+        break;
+      case 'produce':
       case 'opening':
       case 'in':
         delta = qty;
@@ -179,7 +199,7 @@ export function movement(a: AnyAction, b: Balance, total: bigint, value: bigint,
     );
   const change = delta + transit;
   let amount = 0n;
-  if (a.kind === 'purchase') amount = fixed(a.value);
+  if (a.kind === 'purchase' || a.kind === 'produce') amount = fixed(a.value);
   else if (a.kind === 'purchase_cost') {
     amount = total > 0n ? fixed(a.value) : 0n;
     if (amount < -value) amount = -value;

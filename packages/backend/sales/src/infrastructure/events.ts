@@ -425,6 +425,17 @@ export async function completeSale(
   return { flags: [...flags] };
 }
 
+async function checkKitchen(db: EntityManager, shift: string) {
+  if (
+    (
+      await db.query<unknown[]>(
+        "SELECT 1 FROM fnb.bills WHERE body->>'shift'=$1 AND body->>'status'='open'",
+        [shift],
+      )
+    ).length
+  )
+    fail('FNB_OPEN', 'Selesaikan tagihan F&B sebelum menutup shift.');
+}
 export async function closeShift(
   db: EntityManager,
   ctx: SalesContext,
@@ -434,6 +445,7 @@ export async function closeShift(
   need(ctx, 'cash.record');
   const p = e.payload;
   await openShiftOf(db, ctx, p.shift);
+  await checkKitchen(db, p.shift);
   const counted = denominations.reduce(
     (n, d) => n + Number(d) * Number((p.counted as Partial<Record<string, string>>)[d] ?? '0'),
     0,
@@ -532,6 +544,7 @@ export async function forceCloseShift(
   );
   if (!row) return fail('SALES_SHIFT_NOT_FOUND', 'Shift tidak ditemukan.');
   if (row.status !== 'open') fail('SALES_SHIFT_CLOSED', 'Shift sudah ditutup.');
+  await checkKitchen(db, shift);
   await db.query(
     `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=clock_timestamp(),expected=$3,forced_reason=$4 WHERE id=$1`,
     [shift, actor, expected, reason],
