@@ -25,6 +25,7 @@ import {
 } from './db';
 import { refreshCustomers } from './customers';
 import { drain } from './drain';
+import { endedShift } from '../shift/logic';
 
 export type RegisterProps = {
   binding: Binding;
@@ -73,6 +74,7 @@ export function useRegister({
   const [parked, setParked] = useState<Parked[]>([]);
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   const [lastSync, setLastSync] = useState<string>();
+  const [ended, setEnded] = useState<string>();
 
   function fail(err: unknown) {
     if (err instanceof Denied && err.status === 401) onDenied();
@@ -124,15 +126,16 @@ export function useRegister({
       );
       setCatalog(await loadSnapshot(d));
       await refreshCustomers(d, token, did);
+      const before = await currentShift(d);
+      const { pending } = await outboxCounts(d);
+      const fresh = salesState.parse(
+        await request('identity/cashier/sales', undefined, token, did),
+      );
+      setEnded(endedShift(before, pending, fresh.shift));
       // Jangan mengganti aturan harga saat kasir sudah menawarkan total ke pelanggan.
       if (!cartRef.current?.lines.length) {
-        const fresh = salesState.parse(
-          await request('identity/cashier/sales', undefined, token, did),
-        );
-        if (!cartRef.current?.lines.length) {
-          setServer(fresh);
-          await setMeta(d, 'state', JSON.stringify(fresh));
-        }
+        setServer(fresh);
+        await setMeta(d, 'state', JSON.stringify(fresh));
       }
       setOnline(true);
       setLastSync(now);
@@ -255,6 +258,8 @@ export function useRegister({
     settings: server?.settings,
     shift,
     setShift,
+    /** Shift ini sudah ditutup di server; kasir harus menghitung kas sebelum berjualan lagi. */
+    ended: !!shift && ended === shift.id,
     catalog,
     online,
     counts,

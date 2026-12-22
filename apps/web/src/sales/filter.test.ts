@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterOrders, shiftDifference, tabCounts } from './filter';
+import { filterOrders, shiftDifference, tabCounts, unsettled } from './filter';
 
 const o = (receipt: string, cashier: string, total: string, flags: string[] = []) =>
   ({ id: receipt, receipt, cashier, total, flags, occurredAt: '2026-12-18T02:00:00Z' }) as never;
@@ -23,5 +23,12 @@ describe('transaksi', () => {
   it('menghitung selisih kas shift', () => {
     expect(shiftDifference({ expected: '100000', countedTotal: '95000' })).toBe(-5000);
     expect(shiftDifference({ expected: null, countedTotal: null })).toBeNull();
+  });
+  it('membedakan selisih terbuka, disetujui dan shift tanpa hitungan', () => {
+    const s = { status: 'closed', expected: '280000', countedTotal: '275000', settled: '0' };
+    expect(unsettled(s)).toBe(-5000);
+    expect(unsettled({ ...s, settled: '-5000' })).toBe(0);
+    expect(unsettled({ ...s, countedTotal: null })).toBeNull();
+    expect(unsettled({ ...s, status: 'open', countedTotal: null })).toBe(0);
   });
 });

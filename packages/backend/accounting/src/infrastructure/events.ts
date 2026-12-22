@@ -33,7 +33,7 @@ export async function postEventJournal(
   if (!(await periodOpen(db, tid, businessDate, adjust))) return false;
   // Tenant lama dibuat sebelum akun ini ada di templat.
   await db.query(
-    "INSERT INTO accounting.accounts(tenant_id,code,name) VALUES($1,'2105','Akrual overhead produksi'),($1,'1106','Barang ditagih belum diterima'),($1,'1107','Deposit pemasok'),($1,'1108','Klaim retur pemasok'),($1,'1109','Nota kredit pemasok'),($1,'2104','Barang diterima belum ditagih'),($1,'5102','Selisih retur pembelian'),($1,'2203','Kelebihan bayar pelanggan'),($1,'2202','Uang muka pelanggan'),($1,'6102','Beban insentif'),($1,'1130','Perantara QRIS dan EDC'),($1,'2201','Deposit pelanggan'),($1,'2102','PPN keluaran'),($1,'4102','Pendapatan layanan') ON CONFLICT DO NOTHING",
+    "INSERT INTO accounting.accounts(tenant_id,code,name) VALUES($1,'2105','Akrual overhead produksi'),($1,'1106','Barang ditagih belum diterima'),($1,'1107','Deposit pemasok'),($1,'1108','Klaim retur pemasok'),($1,'1109','Nota kredit pemasok'),($1,'2104','Barang diterima belum ditagih'),($1,'5102','Selisih retur pembelian'),($1,'2203','Kelebihan bayar pelanggan'),($1,'2202','Uang muka pelanggan'),($1,'6102','Beban insentif'),($1,'6230','Selisih kas'),($1,'1130','Perantara QRIS dan EDC'),($1,'2201','Deposit pelanggan'),($1,'2102','PPN keluaran'),($1,'4102','Pendapatan layanan') ON CONFLICT DO NOTHING",
     [tid],
   );
   const map = await mapping(db, outlet, kind);

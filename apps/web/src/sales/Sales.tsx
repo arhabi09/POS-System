@@ -6,9 +6,10 @@ import { useNavigate } from '@tanstack/react-router';
 import { useApp } from '../app/session';
 import { Alert, Button, Card, cx } from '../ui/kit';
 import { Badge, Confirm, Table } from '../ui/dialog';
-import { filterOrders, shiftDifference, tabCounts, type Tab } from './filter';
+import { filterOrders, flagLabel, shiftDifference, tabCounts, unsettled, type Tab } from './filter';
 
-const rupiah = (v: string | number) => 'Rp' + Math.round(Number(v)).toLocaleString('id-ID');
+const rupiah = (v: string | number) =>
+  (Number(v) < 0 ? '−' : '') + 'Rp' + Math.round(Math.abs(Number(v))).toLocaleString('id-ID');
 const jakarta = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
 
@@ -23,6 +24,8 @@ export function SalesPage() {
   const [cashier, setCashier] = useState('');
   const [query, setQuery] = useState('');
   const [closing, setClosing] = useState<string>();
+  const [settling, setSettling] = useState<{ id: string; count: boolean; left: number }>();
+  const [cash, setCash] = useState('');
   const navigate = useNavigate();
   const openDetail = (id: string) => {
     void navigate({ to: '/penjualan/$id', params: { id } });
@@ -64,14 +67,7 @@ export function SalesPage() {
   const counts = tabCounts(orders);
   const total = orders.reduce((n, o) => n + Number(o.total), 0);
   const cashiers = [...new Set(orders.map((o) => o.cashier))].sort();
-  const flag = (f: string) =>
-    f === 'credit_limit'
-      ? tr('Kasbon melebihi limit', 'Credit limit exceeded')
-      : f === 'stock_short'
-        ? tr('Stok kurang', 'Stock short')
-        : f === 'cashier_review'
-          ? tr('Cek kasir', 'Cashier review')
-          : tr('Cek harga', 'Price review');
+  const flag = (f: string) => flagLabel(f, tr);
   const time = (iso: string) =>
     new Date(iso.includes('T') ? iso : iso.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00'))
       .toLocaleTimeString(prefs.locale === 'id' ? 'id-ID' : 'en-GB', {
@@ -324,6 +320,7 @@ export function SalesPage() {
       <div className="grid gap-3 md:grid-cols-2">
         {current?.shifts.map((s) => {
           const diff = shiftDifference(s);
+          const left = unsettled(s);
           return (
             <Card key={s.id} className="grid gap-2 p-5 text-sm">
               <div className="flex items-center justify-between gap-2">
@@ -355,6 +352,27 @@ export function SalesPage() {
                 {s.closeReason &&
                   ` · ${tr('Alasan selisih', 'Difference reason')}: ${s.closeReason}`}
               </span>
+              {s.status === 'closed' && diff !== null && diff !== 0 && left === 0 && (
+                <span className="text-[var(--pos-status-success)]">
+                  {tr('Selisih sudah disetujui dan dijurnal', 'Difference approved and posted')}
+                </span>
+              )}
+              {left !== 0 && canClose && (
+                <div>
+                  <Button
+                    tone="secondary"
+                    size={36}
+                    onClick={() => {
+                      setCash('');
+                      setSettling({ id: s.id, count: left === null, left: left ?? 0 });
+                    }}
+                  >
+                    {left === null
+                      ? tr('Isi kas fisik', 'Enter counted cash')
+                      : tr('Setujui selisih', 'Approve difference')}
+                  </Button>
+                </div>
+              )}
               {s.status === 'open' && canClose && (
                 <div>
                   <Button
@@ -378,6 +396,60 @@ export function SalesPage() {
           </p>
         )}
       </div>
+      <Confirm
+        open={!!settling}
+        title={
+          settling?.count
+            ? tr('Isi kas fisik shift?', 'Enter counted cash?')
+            : tr('Setujui selisih kas?', 'Approve cash difference?')
+        }
+        body={
+          settling?.count ? (
+            <div className="grid gap-3">
+              <span>
+                {tr(
+                  'Shift ditutup paksa tanpa hitungan. Bila ada selisih, jurnal Selisih kas langsung dibuat.',
+                  'The shift was force closed without a count. Any difference is posted to Cash variance.',
+                )}
+              </span>
+              <label className="grid gap-1.5 text-[13px] font-semibold text-[var(--pos-text-primary)]">
+                {tr('Kas fisik (Rp)', 'Counted cash (Rp)')}
+                <input
+                  inputMode="numeric"
+                  value={cash}
+                  onChange={(e) => {
+                    setCash(e.target.value.replace(/\D/g, '').slice(0, 12));
+                  }}
+                  className="h-11 rounded-[var(--pos-radius-md)] border border-[var(--pos-border-strong)] bg-[var(--pos-bg-surface)] px-3 text-sm font-normal"
+                />
+              </label>
+            </div>
+          ) : (
+            tr(
+              `Selisih ${rupiah(settling?.left ?? 0)} dijurnal ke akun Selisih kas pada tanggal shift.`,
+              `A difference of ${rupiah(settling?.left ?? 0)} is posted to Cash variance on the shift date.`,
+            )
+          )
+        }
+        reason={tr('Alasan', 'Reason')}
+        action={settling?.count ? tr('Simpan', 'Save') : tr('Setujui', 'Approve')}
+        busy={busy}
+        onCancel={() => {
+          setSettling(undefined);
+        }}
+        onConfirm={(reason) => {
+          const s = settling;
+          if (!s || (s.count && !cash)) return;
+          setSettling(undefined);
+          run(async () => {
+            await api(`sales/shifts/${s.id}/settle`, {
+              reason,
+              ...(s.count ? { counted: String(BigInt(cash)) } : {}),
+            });
+            await load();
+          });
+        }}
+      />
       <Confirm
         open={!!closing}
         danger

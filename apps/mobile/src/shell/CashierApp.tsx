@@ -163,15 +163,27 @@ export function CashierApp({
         <OpenShift reg={reg} cashier={first} onLock={onLock} />
       </>
     );
-  if (route === 'cash' || route === 'handover' || route === 'close')
+  const counting = route === 'close' || (reg.ended && ['sell', 'cash', 'handover'].includes(route));
+  if (counting || route === 'cash' || route === 'handover')
     return (
       <>
         <PhoneStatus online={online} pending={pending} shift={shiftLabel} />
-        {route === 'cash' && <CashMove reg={reg} onBack={back} />}
-        {route === 'close' && (
-          <CloseShift reg={reg} cashier={first} onBack={back} onClosed={back} />
+        {!counting && route === 'cash' && <CashMove reg={reg} onBack={back} />}
+        {counting && (
+          <CloseShift
+            reg={reg}
+            cashier={first}
+            onBack={
+              reg.ended
+                ? () => {
+                    go('history');
+                  }
+                : back
+            }
+            onClosed={back}
+          />
         )}
-        {route === 'handover' && (
+        {!counting && route === 'handover' && (
           <Handover reg={reg} cashier={first} onBack={back} onDone={onLock} />
         )}
         <ApprovalSheet reg={reg} requester={first} />

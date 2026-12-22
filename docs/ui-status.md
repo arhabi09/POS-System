@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.20 · 22 Desember 2026
+Draft v0.21 · 22 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -22,7 +22,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Web Dashboard | Onboarding 7 Undang staf, 8 Perangkat kasir | ✅ | ✅ | Undang per email dan peran; perangkat didaftarkan dari aplikasi kasir, kode pairing segera hadir |
 | Web Dashboard | Beranda (desktop, mobile, memuat, kosong, offline, Admin), Sheet Lainnya | 🟡 | ✅ | `apps/web/src/app/home.tsx`; penjualan, transaksi, rata-rata, stok menipis, tren per jam dan metode bayar dari data yang ada; laba kotor, gross margin dan produk terlaris dari ringkasan server; laba bersih, piutang dan utang segera hadir |
 | Web Dashboard | Executive Dashboard, Pusat notifikasi | ✅ | ⚠️ | `apps/web/src/reports/Reports.tsx`, grafik batang perbandingan dan notifikasi di halaman tersendiri |
-| Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift dan tutup paksa di halaman yang sama |
+| Penjualan | Daftar transaksi | ✅ | ✅ | `apps/web/src/sales/Sales.tsx`; tab Menunggu verifikasi, Tempo dan Direfund segera hadir; kolom pelanggan menunggu modul 3; shift, tutup paksa dan persetujuan selisih kas di halaman yang sama (belum ada di frame) |
 | Penjualan | Detail transaksi | ✅ | ✅ | Halaman `/penjualan/:id` (`apps/web/src/sales/Detail.tsx`); kartu Stok dan Jurnal belum ada, Kirim WhatsApp dan Cetak ulang segera hadir, Refund dari aplikasi kasir |
 | Penjualan | Refund 1–3 | 🟡 | ❌ | Retur dari kasir. Refund nontunai di Kas & Bank memakai formulir ringkas dengan persetujuan supervisor untuk ganti rekening. |
 | Penjualan | Verifikasi pembayaran, Piutang tempo | 🟡 | ⚠️ | Owner dapat melaporkan penerimaan setelah keranjang batal. Antrean memuat tinjauan QRIS dan pilihan refund atau deposit. Verifikasi mutasi tetap manual. |
@@ -42,7 +42,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ⚠️ | Log harga, refund dan privasi, ambang refund serta tinjauan Owner. Detail di bawah tabel. Aturan lain segera hadir |
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
-| Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat, catatan lewat dialog |
+| Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat dengan alasan penolakan, nomor struk dan nominal; catatan lewat dialog |
 | Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email atau label kasir lokal di bawah nama; login terakhir dan daftar undangan menunggu data API |
 | Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
 | Staf & Akses | Editor peran kustom | ❌ | ❌ | |
@@ -62,7 +62,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ✅ ponsel | `apps/mobile/src/device/Register.tsx`; Masuk dengan Google "segera hadir", kode T-xx diturunkan dari urutan terminal |
 | POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ✅ ponsel | `apps/mobile/src/device/PinLogin.tsx`; "Minta Owner membuka kunci" segera hadir |
 | POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
-| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; alasan selisih tersimpan di server, foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
+| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; pemberitahuan shift yang ditutup dari dashboard belum ada di frame; alasan selisih tersimpan di server, foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
 | Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ✅ ponsel | `apps/mobile/src/sell/SellScreen.tsx`; grid dari katalog lokal, ikon produk generik karena katalog belum menyimpan gambar |
 | Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
@@ -129,3 +129,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.18 | 22 Desember 2026 | Catat dashboard, notifikasi, katalog dan penampil laporan modul 7. |
 | 0.19 | 22 Desember 2026 | Catat halaman Langganan dan pratinjau stok awal Excel. |
 | 0.20 | 22 Desember 2026 | Perbarui status audit, privasi profil dan printer. |
+| 0.21 | 22 Desember 2026 | Catat persetujuan selisih kas, alasan penolakan event dan pemberitahuan shift yang ditutup dari dashboard. |

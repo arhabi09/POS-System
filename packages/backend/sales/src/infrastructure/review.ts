@@ -38,7 +38,8 @@ export async function reviewQueue(db: EntityManager, oid: string): Promise<Revie
     [oid],
   );
   const conflicts = await db.query<ReviewQueue['conflicts']>(
-    `SELECT c.id,c.event_id "eventId",c.type,r.name device,c.received_at::text received FROM sync.conflicts c
+    `SELECT c.id,c.event_id "eventId",c.type,r.name device,c.received_at::text received,c.message,
+ c.payload->>'receipt' receipt,c.payload#>>'{totals,total}' total FROM sync.conflicts c
  JOIN identity.devices d ON d.id=c.device_id JOIN core.registers r ON r.id=d.register_id
  WHERE d.outlet_id=$1 AND NOT EXISTS(SELECT 1 FROM sales.reviews v WHERE v.kind='conflict' AND v.subject=c.id)
  ORDER BY c.received_at DESC LIMIT 200`,

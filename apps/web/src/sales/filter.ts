@@ -26,3 +26,27 @@ export function shiftDifference(s: { expected: string | null; countedTotal: stri
   if (s.expected === null || s.countedTotal === null) return null;
   return Number(s.countedTotal) - Number(s.expected);
 }
+
+/** Selisih yang belum disetujui. `null` berarti shift tertutup belum memiliki hitungan kas. */
+export function unsettled(s: {
+  status: string;
+  expected: string | null;
+  countedTotal: string | null;
+  settled: string;
+}) {
+  if (s.status !== 'closed') return 0;
+  const diff = shiftDifference(s);
+  return diff === null ? null : diff - Number(s.settled);
+}
+
+/** Label tanda tinjau pesanan, dipakai di Penjualan, detail transaksi dan Perangkat. */
+export const flagLabel = (f: string, tr: (id: string, en: string) => string) =>
+  f === 'credit_limit'
+    ? tr('Kasbon melebihi limit', 'Credit limit exceeded')
+    : f === 'stock_short'
+      ? tr('Stok kurang', 'Stock short')
+      : f === 'cashier_review'
+        ? tr('Cek kasir', 'Cashier review')
+        : f === 'shift_closed'
+          ? tr('Tiba setelah shift ditutup', 'Arrived after shift closed')
+          : tr('Cek harga', 'Price review');

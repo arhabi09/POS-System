@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
-import { Lock, Printer } from 'lucide-react-native';
-import { Button, Card, Field, KV, Message, T } from '../ui/kit';
+import { Lock, Printer, TriangleAlert } from 'lucide-react-native';
+import { Button, Card, Field, KV, Message, Note, T } from '../ui/kit';
 import { useUi } from '../ui/theme';
 import { money, short } from '../ui/format';
 import { localExpected, record, shiftEvent, shiftSales } from '../sales/db';
 import type { Register } from '../sales/register';
+import type { KitchenView } from '@pos/contracts';
+import { request } from '../terminal';
 import { countedPayload, countedTotal, type Count } from './logic';
 import { Denoms, ShiftBody, ShiftTitle } from './parts';
 
@@ -79,6 +81,19 @@ export function CloseShift({
   const close = () => {
     reg.run(async (d) => {
       if (!shift || expected === undefined) return;
+      // Server menahan tutup shift selama tagihan meja terbuka. Beri tahu sebelum shift lokal ditutup.
+      const kitchen = reg.token
+        ? await request<KitchenView>('identity/cashier/fnb', undefined, reg.token, reg.did).catch(
+            () => undefined,
+          )
+        : undefined;
+      if (kitchen?.bills.some((b) => b.shift === shift.id && b.status === 'open'))
+        throw new Error(
+          tr(
+            'Selesaikan tagihan meja sebelum menutup shift.',
+            'Settle open table bills before closing the shift.',
+          ),
+        );
       const opened = await shiftEvent(d, shift.id);
       await record(
         d,
@@ -150,6 +165,17 @@ export function CloseShift({
       }
     >
       <ShiftTitle title={`${tr('Tutup shift', 'Close shift')} · ${cashier}`} onBack={onBack} />
+      {reg.ended && (
+        <Note
+          icon={TriangleAlert}
+          tint="status.warning.soft"
+          color="status.warning"
+          text={tr(
+            'Shift ini sudah ditutup dari dashboard. Hitung kas untuk melanjutkan. Keranjang tetap tersimpan.',
+            'This shift was closed from the dashboard. Count the cash to continue. Your cart is kept.',
+          )}
+        />
+      )}
       <Denoms count={count} onChange={setCount} />
       <Variance expected={expected} counted={counted} />
       <Field

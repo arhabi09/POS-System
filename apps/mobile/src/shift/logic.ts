@@ -30,3 +30,13 @@ export const countedPayload = (count: Count) =>
 /** Selisih melebihi toleransi outlet butuh persetujuan supervisor. */
 export const needsApproval = (counted: number, expected: number, tolerance: string | undefined) =>
   Math.abs(counted - expected) > Number(tolerance ?? '0');
+
+/**
+ * Shift lokal sudah ditutup di server, misalnya tutup paksa oleh Owner. Hanya pasti bila semua event
+ * lokal sudah terkirim sebelum status server diambil.
+ */
+export const endedShift = (
+  local: { id: string } | null,
+  pending: number,
+  server: { id: string } | null,
+) => (local && !pending && server?.id !== local.id ? local.id : undefined);

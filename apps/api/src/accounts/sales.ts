@@ -17,7 +17,7 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
-import { AppError } from '@pos/backend-shared-kernel';
+import { AppError, DomainError } from '@pos/backend-shared-kernel';
 import { lockCustomer } from '@pos/backend-customer';
 
 import { canonicalJson } from '@pos/business-logic';
@@ -25,6 +25,7 @@ import {
   approveRequest,
   deviceStatus,
   reviewInput,
+  shiftSettlement,
   pushRequest,
   refundRequest,
   salesSettingsInput,
@@ -60,6 +61,7 @@ import {
   promotions,
   savePromotion,
   saveSettings,
+  settleShift,
   shiftExists,
   type SalesContext,
   type SalesHooks,
@@ -67,6 +69,7 @@ import {
 import { parse } from './security.js';
 import { Sessions } from './sessions.js';
 import { cashier, checkPin } from './terminals.js';
+import { selectTenant } from '@pos/backend-core';
 
 import { ordinarySale } from './kitchen-stock.js';
 export { scope } from './scope.js';
@@ -379,6 +382,28 @@ export class SalesController {
     if (input.deviceId !== v.did) throw new ForbiddenException();
     const results: { eventId: string; status: PushStatus; message?: string }[] = [];
     let halted = false;
+    // Event yang tidak diposting disimpan untuk ditinjau. Bila bukti gagal disimpan, event dikirim ulang.
+    const refuse = async (
+      e: SyncEvent,
+      hash: string,
+      status: 'conflict' | 'rejected',
+      message: string,
+    ) => {
+      try {
+        await this.sessions.transaction(async (db) => {
+          await selectTenant(db, v.tid);
+          await db.query(
+            `INSERT INTO sync.conflicts(tenant_id,event_id,device_id,type,payload_hash,payload,message)
+ VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING`,
+            [v.tid, e.eventId, v.did, e.type, hash, JSON.stringify(e.payload), message],
+          );
+        });
+        results.push({ eventId: e.eventId, status, message });
+      } catch {
+        results.push({ eventId: e.eventId, status: 'retry' });
+        halted = true;
+      }
+    };
     for (const e of [...input.events].sort((a, b) => a.deviceSeq - b.deviceSeq)) {
       // Urutan perangkat dijaga: setelah satu event ditunda, sisanya ikut ditunda.
       if (halted) {
@@ -387,11 +412,7 @@ export class SalesController {
       }
       const hash = createHash('sha256').update(canonicalJson(e.payload)).digest('hex');
       if (hash !== e.payloadHash) {
-        results.push({
-          eventId: e.eventId,
-          status: 'rejected',
-          message: 'payloadHash tidak cocok.',
-        });
+        await refuse(e, hash, 'rejected', 'payloadHash tidak cocok.');
         continue;
       }
       try {
@@ -431,6 +452,16 @@ export class SalesController {
             );
             return 'conflict';
           }
+          if (e.dependsOn.length) {
+            // Induk yang ditolak tidak akan pernah diterima. Menunggunya menahan seluruh antrean.
+            const refused = await db.query<unknown[]>(
+              `SELECT 1 FROM sync.conflicts c WHERE c.event_id=ANY($1::uuid[])
+ AND NOT EXISTS(SELECT 1 FROM sync.idempotency_keys k WHERE k.event_id=c.event_id) LIMIT 1`,
+              [e.dependsOn],
+            );
+            if (refused.length)
+              throw new DomainError('SYNC_PARENT_REFUSED', 'Bergantung pada event yang ditolak.');
+          }
           const shift = shiftOf(e);
           if (e.type !== 'shift.opened' && shift && !(await shiftExists(db, shift))) return 'retry';
           if (e.dependsOn.length) {
@@ -451,20 +482,19 @@ export class SalesController {
         results.push({ eventId: e.eventId, status });
         if (status === 'retry') halted = true;
       } catch (err) {
-        if (err instanceof AppError) {
-          results.push({
-            eventId: e.eventId,
-            status: err.kind === 'conflict' ? 'conflict' : 'rejected',
-            message: err.message,
-          });
-        } else if (err instanceof HttpException && [401, 403].includes(err.getStatus())) {
-          results.push({ eventId: e.eventId, status: 'rejected', message: 'Akses kasir ditolak.' });
+        if (err instanceof AppError && err.code === 'FNB_OPEN') {
+          // Dapat diselesaikan kasir: antrean menunggu tagihan meja lunas atau dibatalkan.
+          results.push({ eventId: e.eventId, status: 'retry', message: err.message });
+          halted = true;
+        } else if (
+          err instanceof AppError &&
+          !['infrastructure', 'external_service'].includes(err.kind)
+        ) {
+          await refuse(e, hash, err.kind === 'conflict' ? 'conflict' : 'rejected', err.message);
+        } else if (err instanceof HttpException && err.getStatus() === 403) {
+          await refuse(e, hash, 'rejected', 'Akses kasir ditolak.');
         } else if ((err as { code?: string }).code === '23505') {
-          results.push({
-            eventId: e.eventId,
-            status: 'conflict',
-            message: 'Data sudah ada dengan isi berbeda.',
-          });
+          await refuse(e, hash, 'conflict', 'Data sudah ada dengan isi berbeda.');
         } else {
           results.push({ eventId: e.eventId, status: 'retry' });
           halted = true;
@@ -560,6 +590,32 @@ export class SalesController {
         throw new ForbiddenException();
       await forceCloseShift(actor.db, shift, a.mid, reason, await drawerExpected(actor.db, shift));
       return { ok: true };
+    });
+  }
+
+  @Post('sales/shifts/:id/settle')
+  settle(@Req() req: FastifyRequest, @Param('id') id: string, @Body() body: unknown) {
+    const shift = parse(z.uuid(), id);
+    const input = parse(shiftSettlement, body);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      const db = actor.db;
+      const [row] = await db.query<{ oid: string }[]>(
+        'SELECT outlet_id oid FROM sales.shifts WHERE id=$1',
+        [shift],
+      );
+      if (
+        !a ||
+        !row ||
+        !a.outlets.includes(row.oid) ||
+        !(a.is_owner || a.permissions.includes('sales.void.approve'))
+      )
+        throw new ForbiddenException();
+      return settleShift(db, { tid: a.id, mid: a.mid, owner: a.is_owner }, shift, input, {
+        expected: (s) => drawerExpected(db, s),
+        journal: (source, date, lines) =>
+          postEventJournal(db, a.id, source, date, 'cash.variance', lines, row.oid, true),
+      });
     });
   }
 

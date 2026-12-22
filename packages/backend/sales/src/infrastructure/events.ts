@@ -6,7 +6,13 @@ import {
   promotionalCart,
   type BuyGetPromotion,
 } from '@pos/business-logic';
-import { denominations, type Promotion, type SaleCompleted, type SyncEvent } from '@pos/contracts';
+import {
+  denominations,
+  type Promotion,
+  type SaleCompleted,
+  type ShiftSettlement,
+  type SyncEvent,
+} from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
 import { debt } from './credit.js';
@@ -61,14 +67,31 @@ function need(ctx: SalesContext, permission: string) {
   if (!ctx.permissions.includes(permission))
     throw new AuthorizationError('SALES_ACCESS_DENIED', 'Tidak memiliki akses untuk tindakan ini.');
 }
-async function openShiftOf(db: EntityManager, ctx: SalesContext, id: string) {
+/**
+ * Kunci shift terminal ini. `late` menerima shift yang sudah ditutup: uang sudah berpindah tangan
+ * sebelum event tiba, misalnya setelah Owner menutup paksa shift.
+ */
+async function openShiftOf(db: EntityManager, ctx: SalesContext, id: string, late = false) {
   const [shift] = await db.query<{ business_date: string; status: string }[]>(
     'SELECT business_date::text,status FROM sales.shifts WHERE id=$1 AND register_id=$2 FOR UPDATE',
     [id, ctx.register],
   );
   if (!shift) return fail('SALES_SHIFT_NOT_FOUND', 'Shift tidak ditemukan untuk terminal ini.');
-  if (shift.status !== 'open') fail('SALES_SHIFT_CLOSED', 'Shift sudah ditutup.');
+  if (shift.status !== 'open' && !late) fail('SALES_SHIFT_CLOSED', 'Shift sudah ditutup.');
   return shift;
+}
+/** Kas seharusnya ikut berubah bila kas bergerak setelah shift ditutup. */
+async function refreshExpected(
+  db: EntityManager,
+  hooks: SalesHooks,
+  id: string,
+  shift: { status: string },
+) {
+  if (shift.status !== 'open')
+    await db.query('UPDATE sales.shifts SET expected=$2 WHERE id=$1', [
+      id,
+      await hooks.drawerExpected(id),
+    ]);
 }
 /** True bila shift ada di server. Dipakai untuk menunda event yang tiba lebih dulu. */
 export async function shiftExists(db: EntityManager, id: string) {
@@ -121,7 +144,7 @@ export async function moveCash(
 ) {
   need(ctx, 'cash.record');
   const p = e.payload;
-  const shift = await openShiftOf(db, ctx, p.shift);
+  const shift = await openShiftOf(db, ctx, p.shift, true);
   if (p.direction === 'out' && Number(await hooks.drawerExpected(p.shift)) < Number(p.amount))
     fail('SALES_DRAWER_SHORT', 'Kas laci tidak mencukupi.');
   await hooks.drawer({
@@ -139,6 +162,7 @@ export async function moveCash(
     ]))
   )
     fail('SALES_PERIOD_CLOSED', 'Periode akuntansi sudah ditutup.');
+  await refreshExpected(db, hooks, p.shift, shift);
 }
 
 function percentOf(part: string, whole: string) {
@@ -174,9 +198,10 @@ export async function completeSale(
 ) {
   need(ctx, 'sales.create');
   const p: SaleCompleted = e.payload;
-  const shift = await openShiftOf(db, ctx, p.shift);
+  const shift = await openShiftOf(db, ctx, p.shift, true);
   // Penjualan offline dapat dikirim sesi kasir lain; catat atas nama kasir yang menjual.
   const flags = new Set<string>();
+  if (shift.status !== 'open') flags.add('shift_closed');
   if (p.cashier !== ctx.mid && !(await hooks.permissionsOf(p.cashier)).includes('sales.create')) {
     // Uang sudah diterima: kasir yang kini nonaktif tetap dicatat dan ditinjau; ID asing ditolak.
     const [member] = await db.query<unknown[]>(
@@ -427,6 +452,7 @@ export async function completeSale(
     ...(credit && cash > 0 ? [{ debit: '1101', credit: '1103', amount: String(cash) }] : []),
   ]);
   if (!posted) fail('SALES_PERIOD_CLOSED', 'Periode akuntansi sudah ditutup.');
+  await refreshExpected(db, hooks, p.shift, shift);
   return { flags: [...flags] };
 }
 
@@ -449,7 +475,15 @@ export async function closeShift(
 ) {
   need(ctx, 'cash.record');
   const p = e.payload;
-  await openShiftOf(db, ctx, p.shift);
+  // Shift yang ditutup paksa masih menerima hitungan kas dari perangkat, sekali.
+  const { status } = await openShiftOf(db, ctx, p.shift, true);
+  if (status !== 'open') {
+    const [uncounted] = await db.query<unknown[]>(
+      'SELECT 1 FROM sales.shifts WHERE id=$1 AND forced_reason IS NOT NULL AND counted_total IS NULL',
+      [p.shift],
+    );
+    if (!uncounted) fail('SALES_SHIFT_CLOSED', 'Shift sudah ditutup.');
+  }
   await checkKitchen(db, p.shift);
   const counted = denominations.reduce(
     (n, d) => n + Number(d) * Number((p.counted as Partial<Record<string, string>>)[d] ?? '0'),
@@ -459,7 +493,7 @@ export async function closeShift(
     fail('SALES_COUNT_MISMATCH', 'Jumlah per pecahan tidak sama dengan total fisik.');
   const expected = await hooks.drawerExpected(p.shift);
   await db.query(
-    `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=$3,counted=$4,counted_total=$5,expected=$6,close_reason=$7 WHERE id=$1`,
+    `UPDATE sales.shifts SET status='closed',closed_by=coalesce(closed_by,$2),closed_at=coalesce(closed_at,$3),counted=$4,counted_total=$5,expected=$6,close_reason=$7 WHERE id=$1`,
     [
       p.shift,
       ctx.mid,
@@ -554,4 +588,63 @@ export async function forceCloseShift(
     `UPDATE sales.shifts SET status='closed',closed_by=$2,closed_at=clock_timestamp(),expected=$3,forced_reason=$4 WHERE id=$1`,
     [shift, actor, expected, reason],
   );
+}
+
+export type SettleHooks = {
+  expected(shift: string): Promise<string>;
+  journal(source: string, businessDate: string, lines: Line[]): Promise<boolean>;
+};
+/**
+ * Setujui selisih kas shift tertutup dan jurnal ke akun Selisih kas. Shift yang ditutup paksa tanpa
+ * hitungan harus diisi kas fisiknya. Penjualan terlambat dapat memunculkan sisa selisih baru.
+ */
+export async function settleShift(
+  db: EntityManager,
+  actor: { tid: string; mid: string; owner: boolean },
+  id: string,
+  input: ShiftSettlement,
+  hooks: SettleHooks,
+) {
+  const [shift] = await db.query<
+    { date: string; status: string; counted: string | null; people: (string | null)[] }[]
+  >(
+    `SELECT business_date::text date,status,counted_total::text counted,ARRAY[opened_by,cashier,closed_by]::text[] people
+ FROM sales.shifts WHERE id=$1 FOR UPDATE`,
+    [id],
+  );
+  if (!shift) return fail('SALES_SHIFT_NOT_FOUND', 'Shift tidak ditemukan.');
+  if (shift.status !== 'closed')
+    fail('SALES_SHIFT_OPEN', 'Tutup shift sebelum menyetujui selisih.');
+  if (!actor.owner && shift.people.includes(actor.mid))
+    throw new AuthorizationError('SALES_SELF_APPROVAL', 'Minta persetujuan dari orang lain.');
+  if (shift.counted === null && input.counted === undefined)
+    fail('SALES_COUNT_REQUIRED', 'Isi kas fisik di laci.');
+  if (shift.counted !== null && input.counted !== undefined)
+    fail('SALES_COUNT_EXISTS', 'Kas fisik sudah dihitung kasir.');
+  const counted = shift.counted ?? input.counted ?? '0';
+  const expected = await hooks.expected(id);
+  await db.query('UPDATE sales.shifts SET counted_total=$2,expected=$3 WHERE id=$1', [
+    id,
+    counted,
+    expected,
+  ]);
+  const [row] = await db.query<{ source: string; delta: string; short: boolean; amount: string }[]>(
+    `SELECT source,trim_scale(delta)::text delta,delta<0 short,trim_scale(abs(delta))::text amount FROM (
+ SELECT uuidv7() source,$2::numeric-$3::numeric-coalesce((SELECT sum(amount) FROM sales.shift_settlements WHERE shift_id=$1),0) delta) x`,
+    [id, counted, expected],
+  );
+  if (!row) return fail('SALES_SHIFT_NOT_FOUND', 'Shift tidak ditemukan.');
+  if (row.amount === '0') {
+    if (input.counted === undefined)
+      fail('SALES_NO_VARIANCE', 'Tidak ada selisih untuk disetujui.');
+    return { amount: '0' };
+  }
+  await db.query(
+    'INSERT INTO sales.shift_settlements(tenant_id,id,shift_id,amount,reason,actor) VALUES($1,$2,$3,$4,$5,$6)',
+    [actor.tid, row.source, id, row.delta, input.reason, actor.mid],
+  );
+  const [debit, credit] = row.short ? ['6230', '1101'] : ['1101', '6230'];
+  if (!(await hooks.journal(row.source, shift.date, [{ debit, credit, amount: row.amount }])))
+    fail('SALES_PERIOD_CLOSED', 'Periode akuntansi sudah ditutup.');
+  return { amount: row.delta };
 }

@@ -1,3 +1,4 @@
+import { flagLabel } from '../sales/filter';
 import { useEffect, useRef, useState } from 'react';
 import {
   Ban,
@@ -279,15 +280,24 @@ export function DevicesPage() {
               <Card key={c.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
                 <Badge tone="conflict" icon={GitCompare} label={tr('Konflik', 'Conflict')} />
                 <span className="flex-1">
-                  <b>{c.type}</b> · {c.device} ·{' '}
+                  <b>{c.receipt ?? c.type}</b>
+                  {c.total && ` · ${rupiah(c.total)}`} · {c.device} ·{' '}
                   {new Date(c.received).toLocaleString(prefs.locale === 'id' ? 'id-ID' : 'en-GB')}
+                  <span className="block text-xs text-[var(--pos-text-secondary)]">
+                    {c.message
+                      ? tr(`Belum dibukukan: ${c.message}`, `Not posted: ${c.message}`)
+                      : tr(
+                          'ID yang sama dikirim dengan isi berbeda. Transaksi pertama tetap berlaku.',
+                          'The same ID was sent with different content. The first transaction stands.',
+                        )}
+                  </span>
                 </span>
                 <Button
                   tone="secondary"
                   size={36}
                   trailing={ChevronRight}
                   onClick={() => {
-                    setResolving({ kind: 'conflict', id: c.id, label: c.type });
+                    setResolving({ kind: 'conflict', id: c.id, label: c.receipt ?? c.type });
                   }}
                 >
                   {tr('Selesaikan', 'Resolve')}
@@ -296,7 +306,11 @@ export function DevicesPage() {
             ))}
             {current.queue.orders.map((o) => (
               <Card key={o.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
-                <Badge tone="warning" icon={TriangleAlert} label={o.flags.join(', ')} />
+                <Badge
+                  tone="warning"
+                  icon={TriangleAlert}
+                  label={o.flags.map((f) => flagLabel(f, tr)).join(', ')}
+                />
                 <span className="flex-1">
                   <b>{o.receipt}</b> · {o.cashier} · {rupiah(o.total)}
                   {o.stockApproved && ` · ${tr('stok disetujui', 'stock approved')}`}

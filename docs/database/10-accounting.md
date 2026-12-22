@@ -1,6 +1,6 @@
 # 10 — Akuntansi dan buku besar
 
-Draft v0.5 · 22 Desember 2026
+Draft v0.6 · 22 Desember 2026
 
 Gunakan pembukuan berpasangan, basis akrual dan persediaan perpetual. Buku besar berasal dari baris jurnal yang telah diposting. Saldo dan snapshot dapat dibangun ulang. Mode sederhana dan mode akuntansi memakai sumber data yang sama. Lihat [PRD](../prd.md#pembukuan-dan-laporan) dan [izin pembukuan](02-auth.md#pembukuan).
 
@@ -14,6 +14,8 @@ Mode sederhana menampilkan omzet, modal barang, laba rugi, kas, utang, piutang, 
 - `accounting.event_journals` menyimpan jurnal peristiwa penjualan dan kas per `(source, line)`. Penjualan tunai: Dr 1101 Kas, Cr 4101 Penjualan, Cr 4102 Pendapatan layanan, Cr 2102 PPN keluaran. Kas masuk Dr 1101 Cr 6101, kas keluar sebaliknya (sementara). Akun 2102 dan 4102 ada di templat dan ditambahkan otomatis pada posting pertama untuk tenant lama karena RLS mencegah pengisian lewat migrasi.
 - Mutasi stok `sale` memakai Dr 5101 HPP, Cr 1104 Persediaan di `stock_journals`. Retur penjualan (`return`) membalik: Dr 1104, Cr 5101 dengan HPP asli.
 - Refund tunai: Dr 4101, Dr 4102, Dr 2102, Cr 1101 sesuai porsi baris yang dikembalikan.
+- Selisih kas yang [disetujui](07-sales.md) memakai akun 6230: kurang Dr 6230 Cr 1101, lebih Dr 1101 Cr 6230, pada tanggal bisnis shift. Jurnal diterima di periode `soft_closed` dan ditolak di periode `locked`.
+- Kunci bulan (ACC-07) ditahan bila ada selisih kas shift bulan itu yang belum disetujui, shift tanpa hitungan, atau perangkat aktif yang belum sinkron. Perangkat dianggap belum sinkron bila belum pernah sinkron, masih punya event tertunda, atau sinkron terakhirnya sebelum akhir periode. Untuk periode berjalan batasnya 15 menit terakhir. Perangkat yang didaftarkan setelah periode berakhir tidak dihitung.
 - Rancangan tabel berikut dipetakan ke [migrasi buku besar](../../packages/backend/accounting/src/migrations/20261222090000-ledger.ts) dan dua tabel jurnal di atas. Lihat [API pembukuan](../technical/05-rest-api.md#pembukuan).
 
 ## Pembukuan Modul 5
@@ -113,3 +115,4 @@ Ikuti [konvensi database](conventions.md). Buku besar tidak memerlukan salinan t
 | 0.3 | 18 Desember 2026 | Catat jurnal penjualan, HPP, kas laci dan akun 2102 serta 4102. |
 | 0.4 | 18 Desember 2026 | Catat jurnal refund dan HPP retur. |
 | 0.5 | 22 Desember 2026 | Catat implementasi jurnal, kontrol dan laporan Modul 5. |
+| 0.6 | 22 Desember 2026 | Catat jurnal selisih kas dan penghalang kunci bulan. |
