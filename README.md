@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.45 · 21 Desember 2026
+Aktif v0.46 · 22 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -105,6 +105,7 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 ## Dokumen
 
 - [PRD MVP](docs/prd.md) memuat kebutuhan, kriteria penerimaan dan keputusan terbuka.
+- [Audit kesesuaian PRD](docs/audit-prd.md) mencatat status setiap kebutuhan, bukti dan urutan perbaikan sebelum pilot.
 - [Roadmap](docs/roadmap.md) mengatur urutan modul dan PR setelah basecode.
 - [Status UI terhadap desain](docs/ui-status.md) memetakan setiap layar POS.pen ke status fitur dan kesesuaian UI.
 - [Konsep produk](docs/konsep-produk.md) menjelaskan latar belakang, contoh HPP dan arah pengembangan.
@@ -234,3 +235,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.43 | 18 Desember 2026 | Tambahkan langkah status perangkat, tinjau dan kebijakan stok. |
 | 0.44 | 18 Desember 2026 | Tambahkan status UI terhadap desain ke indeks. |
 | 0.45 | 21 Desember 2026 | Tambahkan desain teknis QRIS merchant ke indeks. |
+| 0.46 | 22 Desember 2026 | Tambahkan audit kesesuaian PRD ke indeks. |

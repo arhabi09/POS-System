@@ -222,6 +222,13 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   ) {
     run(async (d) => {
       if (!shift || !server || !settings || !totals) return;
+      if (reg.ended)
+        throw new Error(
+          tr(
+            'Shift ini sudah ditutup. Hitung kas dan buka shift baru.',
+            'This shift was closed. Count the cash and open a new shift.',
+          ),
+        );
       if (!choice && change < 0) throw new Error(tr('Uang tunai kurang.', 'Cash is not enough.'));
       if (!canSell(validUntil, Date.now()))
         throw new Error(

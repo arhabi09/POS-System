@@ -1,3 +1,5 @@
+import { Settlements1798010000000 } from '@pos/backend-sales';
+import { SyncEvidence1798010000001 } from '@pos/backend-sync';
 import { Pilot1798000000000 } from '@pos/backend-audit';
 import { Reports1797984000000 } from '@pos/backend-reporting';
 import { Kitchen1797976800000 } from '@pos/backend-fnb';
@@ -115,6 +117,8 @@ export async function migrate(
       Reports1797984000000,
       Billing1797987600000,
       Pilot1798000000000,
+      Settlements1798010000000,
+      SyncEvidence1798010000001,
     ],
   });
   await db.initialize();

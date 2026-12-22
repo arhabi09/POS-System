@@ -286,6 +286,8 @@ export const salesDaySchema = z.object({
       openingCash: z.string(),
       expected: z.string().nullable(),
       countedTotal: z.string().nullable(),
+      /** Selisih kas yang sudah disetujui dan dijurnal. */
+      settled: z.string(),
       cashier: z.string(),
       forcedReason: z.string().nullable(),
       /** Alasan selisih yang diisi kasir saat tutup shift. */
@@ -441,6 +443,10 @@ export const reviewQueueSchema = z.object({
       type: z.string(),
       device: z.string(),
       received: z.string(),
+      /** Alasan event tidak diposting; kosong bila ID sama dikirim dengan isi berbeda. */
+      message: z.string().nullable(),
+      receipt: z.string().nullable(),
+      total: z.string().nullable(),
     }),
   ),
 });
@@ -449,5 +455,11 @@ export const reviewInput = z.strictObject({
   id: z.uuid(),
   note: z.string().trim().min(1).max(250),
 });
+/** Persetujuan selisih kas. `counted` hanya untuk shift yang ditutup paksa tanpa hitungan. */
+export const shiftSettlement = z.strictObject({
+  reason: z.string().trim().min(3).max(250),
+  counted: rupiahSchema.optional(),
+});
+export type ShiftSettlement = z.infer<typeof shiftSettlement>;
 export type DeviceStatus = z.infer<typeof deviceStatus>;
 export type ReviewQueue = z.infer<typeof reviewQueueSchema>;

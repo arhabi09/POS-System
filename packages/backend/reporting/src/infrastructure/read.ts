@@ -46,7 +46,7 @@ export const inventory = `WITH balances AS (
  WHERE ($3::uuid IS NULL OR p.category_id=$3) AND ($4::text IS NULL OR b.location=$4) ORDER BY capital DESC,v.sku,b.location`;
 export const health = `SELECT 'partial' kind,'Perangkat belum sinkron · '||r.name||' · '||coalesce(to_char(s.last_sync AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD HH24:MI')||' WIB','belum melapor') message
  FROM identity.devices d JOIN core.registers r ON r.id=d.register_id LEFT JOIN sync.device_status s ON s.device_id=d.id
- WHERE d.outlet_id=$1 AND d.revoked_at IS NULL AND (s.last_sync IS NULL OR s.pending+s.failed>0 OR s.reported_at<now()-interval '15 minutes')
+ WHERE d.outlet_id=$1 AND d.revoked_at IS NULL AND (s.last_sync IS NULL OR s.pending>0 OR s.reported_at<now()-interval '15 minutes')
  UNION ALL SELECT 'pending','HPP sementara · '||o.receipt FROM sales.orders o WHERE o.outlet_id=$1 AND o.business_date<=$2 AND 'stock_short'=ANY(o.flags) AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='order' AND subject=o.id)
- UNION ALL SELECT 'pending','Konflik sinkronisasi · '||c.event_id FROM sync.conflicts c JOIN identity.devices d ON d.id=c.device_id WHERE d.outlet_id=$1 AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='conflict' AND subject=c.event_id)
+ UNION ALL SELECT 'pending','Konflik sinkronisasi · '||c.event_id FROM sync.conflicts c JOIN identity.devices d ON d.id=c.device_id WHERE d.outlet_id=$1 AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='conflict' AND subject=c.id)
  UNION ALL SELECT 'pending','Struk tertahan · '||id FROM accounting.late_receipts WHERE outlet_id=$1 AND day BETWEEN $3 AND $2`;

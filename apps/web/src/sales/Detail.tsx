@@ -1,3 +1,4 @@
+import { flagLabel } from './filter';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
 import { ChevronRight, MessageCircle, Printer, TriangleAlert, Undo2 } from 'lucide-react';
@@ -209,20 +210,7 @@ export function OrderPage() {
             <h2 className="text-base font-bold">Status</h2>
             <Badge tone={state.tone} label={state.label} />
             {o.flags.map((f) => (
-              <Badge
-                key={f}
-                tone="warning"
-                icon={TriangleAlert}
-                label={
-                  f === 'credit_limit'
-                    ? tr('Kasbon melebihi limit', 'Credit limit exceeded')
-                    : f === 'stock_short'
-                      ? tr('Stok kurang', 'Stock short')
-                      : f === 'cashier_review'
-                        ? tr('Cek kasir', 'Cashier review')
-                        : tr('Cek harga', 'Price review')
-                }
-              />
+              <Badge key={f} tone="warning" icon={TriangleAlert} label={flagLabel(f, tr)} />
             ))}
           </Card>
           <Card className="grid gap-3 p-5">

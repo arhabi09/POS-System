@@ -1,6 +1,6 @@
 # 11 — Audit dan sinkronisasi offline
 
-Draft v0.2 · 22 Desember 2026
+Draft v0.3 · 22 Desember 2026
 
 Dokumen ini menetapkan jejak audit, struktur penyimpanan dan penanganan konflik. Lihat [alur sinkronisasi](../sinkronisasi-offline.md) untuk urutan proses di perangkat dan [PRD](../prd.md#4-persyaratan-lintas-modul) untuk uji penerimaan.
 
@@ -24,7 +24,7 @@ Owner dapat menyaring aktivitas menurut waktu, outlet, petugas, perangkat, modul
 
 Owner mengatur ambang notifikasi untuk frekuensi refund, diskon, selisih kas, koreksi stok, gagal login, perubahan harga manual dan pengeluaran. Contoh aturan lebih dari lima refund per shift memicu peringatan pada refund keenam. Tautkan bukti, versi aturan, waktu, peninjau dan hasil pemeriksaan. Peringatan perlu ditinjau sebelum menyimpulkan terjadi pelanggaran.
 
-Dashboard perangkat menampilkan waktu laporan terakhir, waktu sinkron sukses, versi aplikasi, status koneksi, jumlah tertunda, gagal, konflik, ditolak dan riwayat kesalahan. Tampilkan umur data. Jika perangkat terputus, jumlah terakhir adalah laporan historis. Jangan menyimpulkan antrean kosong dari ketiadaan laporan. Tandai laporan operasional sementara hingga data lengkap.
+Dashboard perangkat menampilkan waktu laporan terakhir, waktu sinkron sukses, versi aplikasi, status koneksi, jumlah tertunda, gagal, konflik, ditolak dan riwayat kesalahan. Tampilkan umur data. Jika perangkat terputus, jumlah terakhir adalah laporan historis. Event yang ditolak disimpan di `sync.conflicts` beserta alasannya (`message`) dan tampil di antrean tinjau dengan nomor struk dan nominal. Jangan menyimpulkan antrean kosong dari ketiadaan laporan. Tandai laporan operasional sementara hingga data lengkap.
 
 ## Resolusi konflik
 
@@ -83,3 +83,4 @@ Batasi data lokal sesuai tenant, outlet, perangkat dan hak pengguna. Simpan kata
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan cakupan audit, pemantauan, kebijakan konflik, 12 tabel pusat dan 5 tabel lokal pendukung. |
 | 0.2 | 22 Desember 2026 | Petakan audit harga, refund dan privasi ke skema pilot. |
+| 0.3 | 22 Desember 2026 | Catat alasan penolakan pada bukti sinkronisasi. |

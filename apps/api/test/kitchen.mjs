@@ -1,6 +1,6 @@
 import { randomUUID as uid } from 'node:crypto';
 import assert from 'node:assert/strict';
-export async function kitchenTests(call, owner, session, header) {
+export async function kitchenTests(call, owner, session, header, helpers) {
   const outlet = owner.active.outlets[0],
     route = 'fnb/' + outlet,
     desk = 'identity/cashier/fnb';
@@ -196,6 +196,15 @@ export async function kitchenTests(call, owner, session, header) {
   await send({ type: 'split', method: 'equal', bill, version: 5, count: 2 });
   await send({ type: 'pay', bill, version: 6, part: 0, tendered: 100000 });
   assert.equal((await current()).status, 'open');
+  // Tutup shift menunggu tagihan meja, lalu diterima tanpa kehilangan antrean.
+  const { data: desktop } = await call('identity/cashier/sales', undefined, session, 200, header);
+  const closing = helpers.event('shift.closed', {
+    shift: desktop.shift.id,
+    counted: { 1000: '1' },
+    countedTotal: '1000',
+    expected: '1000',
+  });
+  assert.deepEqual(await helpers.push([closing]), ['retry']);
   await send({ type: 'pay', bill, version: 7, part: 0, tendered: 100000 }, 422);
   const pay = { id: uid(), type: 'pay', bill, version: 7, part: 1, tendered: 100000 };
   await send(pay);
@@ -234,6 +243,7 @@ export async function kitchenTests(call, owner, session, header) {
   assert.notEqual(extended.items[1].ticket, item.ticket);
   await send({ type: 'cancel', bill: waste, version: 3, wasted: [item.id], reason: 'Terbuang' });
   assert.equal(get(await read(), 1).available, 1274);
+  assert.deepEqual(await helpers.push([closing]), ['accepted']);
   process.stdout.write(
     'Resep, kapasitas, produksi, meja, tiket, pisah tagihan, HPP dan limbah lulus.\n',
   );

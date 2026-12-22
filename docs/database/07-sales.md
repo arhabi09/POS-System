@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.10 · 21 Desember 2026
+Draft v0.11 · 22 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -21,6 +21,8 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - **Parkir** keranjang di perangkat dengan nomor antrean dan nama, bertahan setelah aplikasi dimulai ulang, tidak menahan stok.
 - **Serah terima** lewat event `shift.handover`; selisih kas di atas `tolerance` outlet memerlukan persetujuan minimal sebesar selisih. Shift berlanjut dengan kasir pengganti (`sales.shifts.cashier`). Tutup shift dan serah terima boleh membawa alasan selisih opsional (maks 250 karakter) yang disimpan di `sales.shifts.close_reason` dan `sales.handovers.reason`; alasan tutup shift tampil di daftar shift dashboard, sedangkan alasan serah terima baru tersimpan dan belum ditampilkan. Payload event memakai skema ketat, jadi rilis API yang menerima `reason` harus lebih dulu daripada aplikasi kasir yang mengirimnya; batch push yang memuat kolom tak dikenal ditolak seluruhnya. **Tutup paksa** dari dashboard oleh pemilik atau pemegang `sales.void.approve` dengan alasan; laporan shift dicetak dari browser.
 - **Penjualan offline** dicatat atas nama kasir di payload walau dikirim sesi kasir lain, bila kasir itu aktif di outlet dengan `sales.create`. Kasir yang sudah dinonaktifkan saat event tiba tetap dicatat dengan tanda `cashier_review` karena uang sudah diterima; ID yang bukan anggota usaha ditolak.
+- **Transaksi terlambat** (NFR-02): `sales.order.completed` dan `cash.moved` dari shift yang sudah ditutup tetap dibukukan pada tanggal shift. Penjualannya ditandai `shift_closed` untuk ditinjau dan `sales.shifts.expected` dihitung ulang. Shift yang ditutup paksa tanpa hitungan menerima satu `shift.closed` dari perangkat; alasan, pelaku dan waktu tutup paksa dipertahankan.
+- **Selisih kas** (ACC-07) disetujui lewat `POST /v1/sales/shifts/:id/settle` oleh pemilik atau pemegang `sales.void.approve` yang tidak bertugas di shift itu. Shift yang ditutup paksa tanpa hitungan wajib menyertakan kas fisik. Setiap persetujuan menambah satu baris `sales.shift_settlements` yang tidak dapat diubah, sebesar sisa selisih saat itu, dan satu [jurnal selisih kas](10-accounting.md#implementasi-awal). Transaksi terlambat dapat memunculkan sisa baru yang perlu disetujui lagi.
 - **Tinjau.** Penjualan bertanda dan bukti konflik yang belum ditinjau tampil di dashboard (`GET /v1/sales/:outlet/review`). Pemilik atau pemegang `sales.void.approve` menandai selesai dengan catatan di `sales.reviews`; tanda pesanan tidak diubah.
 - **Ringkasan dan detail dashboard.** `GET /v1/sales/:outlet?date=` menyertakan `summary`: pendapatan bersih tanpa layanan dan pajak serta HPP (dari `inventory.stock_movements` jual dengan ID sama dengan `sales.order_items.id`, dikurangi bagian yang direfund), hanya untuk pemilik atau pemegang `reports.profit`, dan lima produk terlaris. `GET /v1/sales/:outlet/orders/:id` mengembalikan baris, jumlah yang sudah direfund, pembayaran dan refund. Status perangkat menyertakan versi aplikasi terakhir.
 - **Struk** teks dibagikan lewat share sheet Android dan dapat dibagikan ulang dengan nomor sama.
@@ -112,3 +114,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.8 | 19 Desember 2026 | Catat alasan selisih tutup shift dan serah terima. |
 | 0.9 | 19 Desember 2026 | Selaraskan kasbon offline dengan POS-11 di PRD v0.18. |
 | 0.10 | 21 Desember 2026 | Selaraskan pembayaran campuran dan offline dengan PAY-08. |
+| 0.11 | 22 Desember 2026 | Catat transaksi yang tiba setelah shift ditutup dan persetujuan selisih kas. |

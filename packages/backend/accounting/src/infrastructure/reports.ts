@@ -9,7 +9,7 @@ export function scope(db: EntityManager, a: User) {
 export async function chart(db: EntityManager, tid: string) {
   await db.query(
     `INSERT INTO accounting.accounts(tenant_id,code,name) VALUES
- ($1,'1105','Brankas'),($1,'1106','Barang ditagih belum diterima'),($1,'1107','Deposit pemasok'),($1,'1108','Klaim retur pemasok'),($1,'1109','Nota kredit pemasok'),($1,'1130','Perantara QRIS dan EDC'),($1,'1500','Aset tetap'),($1,'1510','Akumulasi penyusutan'),($1,'2104','Barang diterima belum ditagih'),($1,'2201','Deposit pelanggan'),($1,'2202','Uang muka pelanggan'),($1,'2203','Kelebihan bayar pelanggan'),($1,'2500','Pinjaman'),($1,'3200','Prive'),($1,'3300','Saldo laba'),($1,'4400','Pendapatan lain'),($1,'5102','Selisih retur pembelian'),($1,'6102','Beban insentif'),($1,'6110','Sewa'),($1,'6120','Listrik'),($1,'6200','Penyusutan') ON CONFLICT DO NOTHING`,
+ ($1,'1105','Brankas'),($1,'1106','Barang ditagih belum diterima'),($1,'1107','Deposit pemasok'),($1,'1108','Klaim retur pemasok'),($1,'1109','Nota kredit pemasok'),($1,'1130','Perantara QRIS dan EDC'),($1,'1500','Aset tetap'),($1,'1510','Akumulasi penyusutan'),($1,'2104','Barang diterima belum ditagih'),($1,'2201','Deposit pelanggan'),($1,'2202','Uang muka pelanggan'),($1,'2203','Kelebihan bayar pelanggan'),($1,'2500','Pinjaman'),($1,'3200','Prive'),($1,'3300','Saldo laba'),($1,'4400','Pendapatan lain'),($1,'5102','Selisih retur pembelian'),($1,'6102','Beban insentif'),($1,'6110','Sewa'),($1,'6120','Listrik'),($1,'6200','Penyusutan'),($1,'6230','Selisih kas') ON CONFLICT DO NOTHING`,
     [tid],
   );
   return db.query<Account[]>(
@@ -98,15 +98,26 @@ export async function report(db: EntityManager, a: User, from: string, to: strin
     "SELECT starts::text,p.status,a.command->>'reason' reason,m.display_name actor FROM accounting.periods p JOIN accounting.actions a ON a.id=p.source JOIN core.tenant_memberships m ON m.id=a.actor ORDER BY starts DESC",
   );
   const plans = await duePlans(db, a, to);
+  // Perangkat offline bisa memegang penjualan periode ini sampai sinkron setelah periode berakhir.
+  const [until] = await db.query<{ at: string }[]>(
+    "SELECT (($1::date+1)::timestamp AT TIME ZONE 'Asia/Jakarta')::text at",
+    [to],
+  );
   const blockers = await q<{ reason: string; source: string }>(
     `SELECT 'Shift masih terbuka' reason,id::text source FROM sales.shifts WHERE tenant_id=$1 AND outlet_id=$2 AND business_date<=$3 AND status='open'
- UNION ALL SELECT 'Perangkat belum sinkron',d.id::text FROM identity.devices d LEFT JOIN sync.device_status s ON s.device_id=d.id WHERE d.outlet_id=$2 AND d.revoked_at IS NULL AND (s.last_sync IS NULL OR s.pending+s.failed>0)
+ UNION ALL SELECT 'Perangkat belum sinkron',d.id::text FROM identity.devices d LEFT JOIN sync.device_status s ON s.device_id=d.id WHERE d.outlet_id=$2 AND d.revoked_at IS NULL AND coalesce(uuid_extract_timestamp(d.id),'-infinity')<$4::timestamptz AND (s.last_sync IS NULL OR s.pending>0 OR s.last_sync<least($4::timestamptz,now()-interval '15 minutes'))
+ UNION ALL SELECT 'Selisih kas belum disetujui',r.name||' · '||h.business_date::text FROM sales.shifts h JOIN core.registers r ON r.id=h.register_id
+ WHERE h.tenant_id=$1 AND h.outlet_id=$2 AND h.business_date BETWEEN $5::date AND $3 AND h.status='closed'
+ AND h.counted_total-(SELECT coalesce(sum(CASE WHEN kind IN ('out','refund') THEN -amount ELSE amount END),0) FROM cash_management.drawer_movements WHERE shift_id=h.id)
+ IS DISTINCT FROM (SELECT coalesce(sum(amount),0) FROM sales.shift_settlements WHERE shift_id=h.id)
  UNION ALL SELECT 'Konflik sinkronisasi',c.event_id::text FROM sync.conflicts c JOIN identity.devices d ON d.id=c.device_id WHERE d.outlet_id=$2 AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='conflict' AND subject=c.id)
  UNION ALL SELECT 'Stok minus',v.sku FROM inventory.inventory_balances b JOIN core.warehouses w ON w.id=b.warehouse_id JOIN catalog.product_variants v ON v.id=b.variant_id WHERE w.outlet_id=$2 AND b.physical<0
  UNION ALL SELECT 'HPP sementara',o.receipt FROM sales.orders o WHERE o.outlet_id=$2 AND o.business_date<=$3 AND 'stock_short'=ANY(flags) AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='order' AND subject=o.id)
  UNION ALL SELECT 'Mutasi bank belum cocok',s.reference FROM payment.statements s WHERE outlet_id=$2 AND posted<=$3 AND s.amount<>coalesce((SELECT sum(amount) FROM payment.matches WHERE statement_id=s.id),0)
  UNION ALL SELECT 'Pencairan belum lengkap',p.reference FROM payment.payments p JOIN payment.reports r ON r.id=p.report_id WHERE r.outlet_id=$2 AND p.business_date<=$3 AND p.method NOT IN ('cash','transfer') AND p.amount>coalesce((SELECT sum(gross) FROM payment.settlements WHERE payment_id=p.id AND settled<=$3),0)`,
     to,
+    until?.at,
+    from,
   );
   for (const p of plans)
     blockers.push({ reason: 'Jadwal belum diposting', source: p.id + ' · ' + p.due });

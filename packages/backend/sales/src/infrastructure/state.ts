@@ -147,6 +147,7 @@ export async function salesDay(
   const shifts = await db.query<SalesDay['shifts']>(
     `SELECT s.id,r.name register,s.status,m.display_name "openedBy",trim_scale(s.opening_cash)::text "openingCash",
  trim_scale(s.expected)::text expected,trim_scale(s.counted_total)::text "countedTotal",
+ (SELECT trim_scale(coalesce(sum(amount),0))::text FROM sales.shift_settlements x WHERE x.shift_id=s.id) settled,
  c.display_name cashier,s.forced_reason "forcedReason",s.close_reason "closeReason",
  (SELECT trim_scale(coalesce(sum(amount),0))::text FROM sales.refunds f WHERE f.shift_id=s.id) refunds,
  (SELECT count(*)::int FROM sales.voids v WHERE v.shift_id=s.id) voids
