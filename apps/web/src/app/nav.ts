@@ -62,7 +62,7 @@ export const NAV: NavItem[] = [
     path: '/pembelian',
     icon: ShoppingCart,
     label: ['Pembelian', 'Purchasing'],
-    module: '4',
+    allowed: (a) => can('suppliers.read')(a) && can('products.view_cost')(a),
   },
   {
     key: 'fnb',

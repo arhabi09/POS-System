@@ -11,7 +11,7 @@ import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
 
 export const evidenceInput = z.strictObject({
-  purpose: z.literal('payment'),
+  purpose: z.enum(['payment', 'purchasing']),
   name: z.string().trim().min(1).max(255).optional(),
   contentType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   size: z
@@ -59,7 +59,7 @@ export async function uploadEvidence(db: EntityManager, tid: string, mid: string
   const data = evidenceInput.parse(input);
   const id = new UuidV7Generator().next();
   const month = new Date().toISOString().slice(0, 7).replace('-', '/');
-  const key = 'tenants/' + z.uuid().parse(tid) + '/payment/' + month + '/' + id;
+  const key = 'tenants/' + z.uuid().parse(tid) + '/' + data.purpose + '/' + month + '/' + id;
   const { client, Bucket } = storage();
   const expiresIn = 300;
   const url = await getSignedUrl(
@@ -75,8 +75,18 @@ export async function uploadEvidence(db: EntityManager, tid: string, mid: string
     client.destroy();
   });
   await db.query(
-    `INSERT INTO file_storage.files(tenant_id,id,owner_id,module,name,content_type,size,checksum,object_key) VALUES($1,$2,$3,'payment',$4,$5,$6,$7,$8)`,
-    [tid, id, mid, data.name ?? null, data.contentType, data.size, data.checksum ?? null, key],
+    `INSERT INTO file_storage.files(tenant_id,id,owner_id,module,name,content_type,size,checksum,object_key) VALUES($1,$2,$3,$9,$4,$5,$6,$7,$8)`,
+    [
+      tid,
+      id,
+      mid,
+      data.name ?? null,
+      data.contentType,
+      data.size,
+      data.checksum ?? null,
+      key,
+      data.purpose,
+    ],
   );
   return { id, url, expiresIn, headers: { 'Content-Type': data.contentType } };
 }
@@ -129,7 +139,7 @@ async function seal(row: FileRow) {
   }
 }
 
-const owned = "tenant_id=$1 AND owner_id=$2 AND id=$3 AND module='payment'";
+const owned = 'tenant_id=$1 AND owner_id=$2 AND id=$3';
 
 export async function completeEvidence(db: EntityManager, tid: string, mid: string, id: string) {
   const [row] = await db.query<FileRow[]>(
@@ -147,19 +157,30 @@ export async function completeEvidence(db: EntityManager, tid: string, mid: stri
   return { id, status };
 }
 
-export async function assertEvidence(db: EntityManager, tid: string, mid: string, id: string) {
+export async function assertEvidence(
+  db: EntityManager,
+  tid: string,
+  mid: string,
+  id: string,
+  purpose = 'payment',
+) {
   const [row] = await db.query<{ id: string }[]>(
-    `SELECT id FROM file_storage.files WHERE ${owned} AND status='ready' FOR SHARE`,
-    [tid, mid, id],
+    `SELECT id FROM file_storage.files WHERE ${owned} AND module=$4 AND status='ready' FOR SHARE`,
+    [tid, mid, id, purpose],
   );
   if (!row) throw new DomainError('FILE_NOT_READY', 'Bukti pembayaran tidak tersedia.');
 }
 
 /** Panggil setelah memeriksa akses verifikator ke outlet dan laporan yang menautkan bukti. */
-export async function paymentEvidenceUrl(db: EntityManager, tid: string, id: string) {
+export async function paymentEvidenceUrl(
+  db: EntityManager,
+  tid: string,
+  id: string,
+  purpose = 'payment',
+) {
   const [row] = await db.query<{ object_key: string }[]>(
-    "SELECT object_key FROM file_storage.files WHERE tenant_id=$1 AND id=$2 AND module='payment' AND status='ready'",
-    [tid, id],
+    "SELECT object_key FROM file_storage.files WHERE tenant_id=$1 AND id=$2 AND module=$3 AND status='ready'",
+    [tid, id, purpose],
   );
   if (!row) throw new NotFoundError('FILE_NOT_FOUND', 'Bukti tidak tersedia.');
   const { client, Bucket } = storage();

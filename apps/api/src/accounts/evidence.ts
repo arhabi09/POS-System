@@ -10,7 +10,15 @@ import { Sessions } from './sessions.js';
 function check(grants: readonly string[]) {
   if (
     !grants.some((p) =>
-      ['payments.receive', 'payments.verify', 'cash.record', 'cash.deposit'].includes(p),
+      [
+        'purchasing.create',
+        'purchasing.receive',
+        'suppliers.pay',
+        'payments.receive',
+        'payments.verify',
+        'cash.record',
+        'cash.deposit',
+      ].includes(p),
     )
   )
     throw new ForbiddenException();

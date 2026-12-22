@@ -34,7 +34,18 @@ export type ReturnAction = {
   cost: string;
   damaged: boolean;
 };
-export type AnyAction = StockAction | SaleAction | ReturnAction;
+export type PurchaseAction = {
+  kind: 'purchase' | 'purchase_return' | 'purchase_cost';
+  requestId: string;
+  variant: string;
+  location: Place;
+  quantity: string;
+  damage: string;
+  reason: string;
+  value: string;
+  receipt?: string;
+};
+export type AnyAction = PurchaseAction | StockAction | SaleAction | ReturnAction;
 export type Balance = { physical: bigint; reserved: bigint; damaged: bigint };
 export const available = (b: Balance) => b.physical - b.reserved - b.damaged;
 export function suggestion(
@@ -116,6 +127,14 @@ export function movement(a: AnyAction, b: Balance, total: bigint, value: bigint,
     }
   } else {
     switch (a.kind) {
+      case 'purchase':
+        delta = qty;
+        damaged = fixed(a.damage);
+        break;
+      case 'purchase_return':
+        delta = -qty;
+        damaged = -fixed(a.damage);
+        break;
       case 'opening':
       case 'in':
         delta = qty;
@@ -146,14 +165,25 @@ export function movement(a: AnyAction, b: Balance, total: bigint, value: bigint,
     damaged: b.damaged + damaged,
   };
   const short = a.kind === 'sale' && available(next) < 0n;
-  if ((available(next) < 0n && a.kind !== 'sale') || next.damaged < 0n || next.reserved < 0n)
+  if (
+    (available(next) < 0n &&
+      a.kind !== 'sale' &&
+      a.kind !== 'purchase' &&
+      a.kind !== 'purchase_cost') ||
+    next.damaged < 0n ||
+    next.reserved < 0n
+  )
     throw new DomainError(
       'INVENTORY_INSUFFICIENT_STOCK',
       'Stok tersedia atau jumlah rusak tidak mencukupi.',
     );
   const change = delta + transit;
   let amount = 0n;
-  if (a.kind === 'sale') {
+  if (a.kind === 'purchase') amount = fixed(a.value);
+  else if (a.kind === 'purchase_cost') {
+    amount = total > 0n ? fixed(a.value) : 0n;
+    if (amount < -value) amount = -value;
+  } else if (a.kind === 'sale') {
     // Stok kurang tetap dijual (opsi A). Nilai keluar tidak melebihi nilai persediaan tersisa.
     const abs = -change;
     amount =

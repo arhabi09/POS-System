@@ -7,3 +7,4 @@ export {
   evidenceInput,
   paymentEvidenceUrl,
 } from './infrastructure/evidence.js';
+export { PurchaseFiles1797836410000 } from './migrations/20261221210001-purchasing.js';

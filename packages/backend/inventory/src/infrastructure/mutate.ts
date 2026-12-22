@@ -19,6 +19,11 @@ export function allow(actor: Operator, permission: string) {
     );
 }
 function authorize(actor: Operator, a: AnyAction) {
+  if (a.kind === 'purchase' || a.kind === 'purchase_return' || a.kind === 'purchase_cost') {
+    allow(actor, 'products.view_cost');
+    allow(actor, a.kind === 'purchase_return' ? 'purchasing.approve' : 'purchasing.receive');
+    return;
+  }
   if (a.kind === 'sale' || a.kind === 'return') {
     allow(actor, 'sales.create');
     return;
@@ -145,6 +150,23 @@ export async function applyStock(
       required(!used.length, 'Saldo awal hanya dapat dicatat sebelum mutasi pertama di lokasi.');
     }
     const m = movement(a, before, total, fixed(asset.amount), doc);
+    if (a.kind === 'purchase_cost' && a.receipt && m.amount) {
+      // Retain the share of the provisional value still held after each weighted-average issue.
+      const [retained] = await db.query<{ amount: string }[]>(
+        `WITH history AS (
+        SELECT id,delta+transit AS change,created,
+          sum(delta+transit) OVER(ORDER BY created,id ROWS UNBOUNDED PRECEDING) AS balance
+        FROM inventory.stock_movements WHERE tenant_id=$1 AND warehouse_id=$2 AND variant_id=$3)
+        SELECT round($5::numeric*CASE WHEN bool_or(balance<=0) THEN 0 ELSE
+          exp(coalesce(sum(ln(balance/nullif(balance-change,0))) FILTER(WHERE change<0 AND balance>0),0)) END,4)::text amount
+        FROM history WHERE (created,id)>(SELECT created,id FROM history WHERE id=$4)`,
+        [...keys, a.receipt, a.value],
+      );
+      if (retained) {
+        m.amount = fixed(retained.amount);
+        if (m.amount < -fixed(asset.amount)) m.amount = -fixed(asset.amount);
+      }
+    }
     if (m.short) short.push(a.requestId);
     const loc = [...keys, a.location];
     const reason = 'reason' in a ? a.reason : (doc?.reason ?? 'Aturan stok');

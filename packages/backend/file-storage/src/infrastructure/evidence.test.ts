@@ -38,6 +38,7 @@ it('limits metadata and signs only a short-lived tenant staging key', async () =
     8,
     null,
     expect.any(String),
+    'payment',
   ]);
 });
 it('rejects executable bytes, size and checksum mismatches', () => {
@@ -52,9 +53,9 @@ it('filters by active tenant, owner and final status and cannot complete missing
   await expect(assertEvidence(db, tenant, 'other', 'id')).rejects.toThrow();
   expect(query).toHaveBeenCalledWith(
     expect.stringContaining(
-      "tenant_id=$1 AND owner_id=$2 AND id=$3 AND module='payment' AND status='ready'",
+      "tenant_id=$1 AND owner_id=$2 AND id=$3 AND module=$4 AND status='ready'",
     ),
-    [tenant, 'other', 'id'],
+    [tenant, 'other', 'id', 'payment'],
   );
   await expect(completeEvidence(db, tenant, 'other', 'id')).rejects.toThrow();
   await expect(

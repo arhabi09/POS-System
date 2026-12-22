@@ -1,3 +1,4 @@
+import { PurchasingController } from './purchasing.js';
 import { ExtrasController } from './extras.js';
 import { EvidenceController } from './evidence.js';
 import { PaymentsController } from './payments.js';
@@ -235,6 +236,7 @@ export class AccountsModule {
         SalesController,
         PaymentsController,
         CashController,
+        PurchasingController,
         EvidenceController,
       ],
       providers: [

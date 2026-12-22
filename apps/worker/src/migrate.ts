@@ -1,4 +1,8 @@
-import { PaymentEvidence1797836400000 } from '@pos/backend-file-storage';
+import { PurchaseMovements1797836411000, Purchasing1797836409000 } from '@pos/backend-purchasing';
+import {
+  PurchaseFiles1797836410000,
+  PaymentEvidence1797836400000,
+} from '@pos/backend-file-storage';
 import { Customers1797562824000 } from '@pos/backend-customer';
 import { Promotions1797836407000, Receivables1797562826000 } from '@pos/backend-sales';
 import { CashControls1797562825000 } from '@pos/backend-cash-management';
@@ -99,6 +103,9 @@ export async function migrate(
       Overpayments1797836406000,
       Promotions1797836407000,
       Cancelled1797836408000,
+      Purchasing1797836409000,
+      PurchaseFiles1797836410000,
+      PurchaseMovements1797836411000,
     ],
   });
   await db.initialize();

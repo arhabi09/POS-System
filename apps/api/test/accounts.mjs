@@ -1,3 +1,4 @@
+import { purchaseTests } from './purchasing.mjs';
 import { paymentTests } from './payments.mjs';
 import { reviewTests } from './review.mjs';
 import { offlineTests } from './offline.mjs';
@@ -120,6 +121,7 @@ try {
   await call(`outlets/${joined.active.outlets[0]}`, { name: 'Diambil alih' }, joined, 403);
   await catalogTests(call, active, joined, app, other.active.id);
   const inventoryVariant = await inventoryTests(call, active, joined, app, other.active.outlets[0]);
+  await purchaseTests(call, active, joined, app, other.active.outlets[0]);
   const change = {
     id: joined.active.mid,
     roles: ['Admin', 'Gudang'],
