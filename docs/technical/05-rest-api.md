@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.3 · 21 Desember 2026
+Aktif v1.4 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -153,6 +153,17 @@ Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uan
 | `cash/:outlet` | [Aturan pengeluaran, pengajuan, keputusan, rekap harian dan ekspor](../../apps/api/src/accounts/cash.ts). |
 | `POST files/uploads` dan `files/:id/complete` | Unggah bukti privat. Tambahkan awalan `identity/cashier/` untuk sesi kasir. |
 
+## Pembelian
+
+Gunakan awalan `/v1/purchasing/:outlet`. Akses memerlukan izin melihat pemasok dan harga modal. Semua penulisan memakai ID perintah unik.
+
+| Metode | Perilaku |
+|---|---|
+| `GET` | Profil, katalog, riwayat harga, faktur, usia utang, sisa penerimaan, retur, saldo dan saran pengadaan. |
+| `POST /preview` | Simulasi diskon, biaya dan harga efektif tanpa posting. Periksa peringatan harga dan persetujuan nominal secara terpisah. |
+| `POST` | Kirim [perintah pembelian](../../packages/backend/purchasing/src/domain/purchase.ts). Sertakan `ack` dari simulasi untuk konfirmasi kenaikan oleh Owner. |
+| `GET /files/:file` | URL sementara lampiran yang ditautkan ke dokumen outlet. Gunakan unggahan privat dengan `purpose=purchasing`. |
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -162,3 +173,4 @@ Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uan
 | 1.1 | 21 Desember 2026 | Catat kontrak operasional modul 3. |
 | 1.2 | 21 Desember 2026 | Tambahkan promosi, akses laci dan unduhan rekap. |
 | 1.3 | 21 Desember 2026 | Lengkapi pembacaan data kasir, deposit, insentif, laporan tanpa faktur dan persetujuan refund. |
+| 1.4 | 22 Desember 2026 | Tambahkan kontrak pembelian dan akses dokumen privat. |

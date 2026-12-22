@@ -73,6 +73,14 @@ export function InventoryScreen({ active, initial, tr, close, busy, error, api, 
     approve: tr('Setujui', 'Approve'),
     reject: tr('Tolak', 'Reject'),
   };
+  const ledgerLabels: Record<string, string> = {
+    ...label,
+    purchase: tr('Penerimaan pembelian', 'Purchase receipt'),
+    purchase_cost: tr('Koreksi biaya pembelian', 'Purchase cost adjustment'),
+    purchase_return: tr('Retur pembelian', 'Purchase return'),
+    sale: tr('Penjualan', 'Sale'),
+    return: tr('Retur penjualan', 'Sales return'),
+  };
   const options: Action[] = [];
   if (can('request')) options.push('request', 'reserve');
   if (can('adjust')) {
@@ -659,7 +667,7 @@ export function InventoryScreen({ active, initial, tr, close, busy, error, api, 
                   <div key={h.id} className="cat-pack">
                     <div className="cat-row">
                       <strong>
-                        {label[h.kind as Action]} · {h.before} → {h.after} ({h.delta})
+                        {ledgerLabels[h.kind] ?? h.kind} · {h.before} → {h.after} ({h.delta})
                       </strong>
                       <span>#{(h.reference ?? h.id).slice(-8)}</span>
                     </div>

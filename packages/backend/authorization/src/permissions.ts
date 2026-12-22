@@ -68,6 +68,7 @@ export const permissionCodes = Array.from(
     'accounting.post',
     'bank.reconcile',
     'suppliers.pay',
+    'purchasing.approve',
     'shifts.close_others',
   ]),
 );
@@ -85,6 +86,11 @@ export function effectivePermissions(grant: Grants, enabled = true, outlet?: str
   return permissionCodes.filter(
     (code) =>
       (grant.is_owner || !protectedCodes.includes(code)) &&
+      (code !== 'purchasing.approve' || grant.is_owner || grant.roles.includes('Admin')) &&
+      (code !== 'suppliers.pay' ||
+        grant.is_owner ||
+        grant.roles.includes('Admin') ||
+        grant.roles.includes('Akuntan')) &&
       (code !== 'devices.manage' || grant.is_owner || grant.roles.includes('Admin')) &&
       !grant.denied.includes(code) &&
       (grant.is_owner || grant.allowed.includes(code) || inherited.has(code)),

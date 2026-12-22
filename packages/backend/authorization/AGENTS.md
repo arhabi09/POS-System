@@ -1,6 +1,6 @@
 # Pedoman modul authorization
 
-Draft v0.8 · 21 Desember 2026
+Draft v0.9 · 22 Desember 2026
 
 ## Tanggung jawab
 
@@ -15,6 +15,8 @@ Pengelolaan produk membutuhkan `products.read` serta `products.create` atau `pro
 Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_store`. Gudang menerima `inventory.send` dan `inventory.adjust`. Admin menerima keduanya ditambah `inventory.send_store` dan `inventory.receive_warehouse`. `products.view_cost` dimiliki Gudang, Admin dan Akuntan. `inventory.approve` untuk persetujuan opname tidak termasuk peran bawaan dan hanya diberikan sebagai izin individual. Pemilik memiliki semua izin. `sales.void.approve`, `sales.refund.approve` dan `sales.price.approve` diberikan sebagai izin individual kepada supervisor.
 
 ## Batas modul
+
+Batasi delegasi `suppliers.pay` ke Admin atau Akuntan dan `purchasing.approve` ke Admin. Kenaikan harga di atas ambang dikonfirmasi Owner.
 
 Periksa izin `sales.incidental` saat menjual jasa insidental, termasuk saat sinkronisasi.
 
@@ -36,3 +38,4 @@ Izin individual modul 3 meliputi credit.approve, customers.limit, cash.close, pa
 | 0.6 | 18 Desember 2026 | Catat izin persetujuan penjualan. |
 | 0.7 | 21 Desember 2026 | Perbarui kontrak modul 3. |
 | 0.8 | 21 Desember 2026 | Tambahkan izin khusus jasa insidental. |
+| 0.9 | 22 Desember 2026 | Catat kontrak dan batas akses pembelian. |

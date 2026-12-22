@@ -74,10 +74,10 @@ export async function encoded(file: File, limit: number) {
     reader.readAsDataURL(file);
   });
 }
-export async function evidence(api: Api, file: File) {
+export async function evidence(api: Api, file: File, purpose = 'payment') {
   const upload = z.object({ id: str, url: z.url(), headers: z.record(str, str) }).parse(
     await api('files/uploads', {
-      purpose: 'payment',
+      purpose,
       name: file.name,
       size: file.size,
       contentType: file.type,

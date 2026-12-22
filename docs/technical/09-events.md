@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.2 · 21 Desember 2026
+Aktif v1.3 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -117,6 +117,8 @@ Setiap modul mendeklarasikan event yang diterbitkan dan dikonsumsi di `src/event
 | `identity.session.revoked` | identity | sync, authorization, realtime |
 | `sync.device.status_changed` | sync | realtime |
 
+Modul 4 memposting stok, utang dan jurnal secara sinkron dalam transaksi pembelian. Event `purchasing.receipt.posted` masih direncanakan untuk pelaporan. Jangan mengulangi posting dari consumer.
+
 ## Realtime dashboard dengan SSE
 
 Dashboard web menerima pembaruan realtime melalui Server-Sent Events. Perangkat POS tetap memakai sinkronisasi [TDD 10](10-offline-sync.md).
@@ -165,3 +167,4 @@ Outbox → consumer realtime (worker) → Redis pub/sub channel t:{tenantId}
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 21 Desember 2026 | Catat perluasan payload kasir modul 3. |
 | 1.2 | 21 Desember 2026 | Catat kontrak promo, jasa insidental dan pembayaran campuran. |
+| 1.3 | 22 Desember 2026 | Jelaskan batas transaksi pembelian dan event pelaporan. |
