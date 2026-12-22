@@ -1,6 +1,6 @@
 # Pedoman modul subscription
 
-Draft v0.2 · 18 Desember 2026
+Draft v0.3 · 22 Desember 2026
 
 ## Tanggung jawab
 
@@ -10,7 +10,7 @@ Paket, kuota dan penagihan platform. Acuan [TDD 02](../../../docs/technical/02-b
 
 ## Batas modul
 
-- Ekspor publik `SubscriptionModule` melalui `@pos/backend-subscription`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`startTrial`, `subscription`). Belum ada event aktif. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
+- Ekspor publik `SubscriptionModule` melalui `@pos/backend-subscription`. Modul juga mengekspor migrasi dan fungsi atau data untuk dashboard (`startTrial`, `subscription`, `quota`, `restrictedSince`, `billing`, `invoicePdf`). Gunakan `remind` dalam transaksi per tenant dan `settle` hanya setelah otorisasi layanan platform. Pertahankan isolasi dari jurnal merchant. Tidak ada event integrasi keluar. Saat menambah kontrak, perbarui pedoman ini dan [katalog event](../../../docs/technical/09-events.md#katalog-event).
 - Gunakan primitive publik `@pos/backend-shared-kernel`. Akses modul bisnis lain hanya lewat kontrak publik sesuai [aturan dependensi](../../../docs/technical/02-backend-architecture.md#aturan-dependensi). Dilarang mengimpor internal, repository modul lain atau aplikasi.
 - Jalankan `pnpm --filter @pos/backend-subscription test` dan `pnpm test:architecture` dari root.
 
@@ -20,3 +20,4 @@ Paket, kuota dan penagihan platform. Acuan [TDD 02](../../../docs/technical/02-b
 |---|---|---|
 | 0.1 | 18 Desember 2026 | Tetapkan tanggung jawab dan batas modul. |
 | 0.2 | 18 Desember 2026 | Catat migrasi dan kontrak awal untuk akun dan onboarding. |
+| 0.3 | 22 Desember 2026 | Catat jalur publik dan batas aktivasi paket. |

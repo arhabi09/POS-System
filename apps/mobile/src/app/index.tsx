@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { drain } from '../sales/drain';
 import { StatusBar } from 'expo-status-bar';
 import storage from 'expo-sqlite/kv-store';
 import { mobileTheme } from '@pos/design-tokens';
@@ -306,7 +307,7 @@ export default function Screen() {
           onUnlock={(code, pin) => {
             run(async (current) => {
               try {
-                const result = await unlock(binding, code, pin);
+                const result = await unlock(binding, code, pin, drain);
                 if (!current()) return;
                 const who = { code, name: result.name };
                 storage.setItemSync(LAST_CASHIER, JSON.stringify(who));

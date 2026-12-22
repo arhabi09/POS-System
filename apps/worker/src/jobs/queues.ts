@@ -7,6 +7,7 @@ export const QUEUES = {
   files: 'files',
   inventoryRecalculate: 'inventory.recalculate',
   syncSnapshot: 'sync.snapshot',
+  billing: 'billing.daily',
   maintenance: 'maintenance',
 } as const;
 
@@ -21,6 +22,7 @@ export const QUEUE_CONCURRENCY: Record<QueueName, number> = {
   files: 4,
   'inventory.recalculate': 2,
   'sync.snapshot': 2,
+  'billing.daily': 1,
   maintenance: 1,
 };
 

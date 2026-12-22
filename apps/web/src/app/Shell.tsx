@@ -538,6 +538,7 @@ function BottomNav() {
 
 /** Kerangka dashboard: Sidebar + TopBar di desktop, Mobile TopBar + Bottom Nav di ponsel. */
 export function Shell({ children }: { children: ReactNode }) {
+  const notice = useApp().session?.active?.billingNotice;
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   return (
     <div className="flex min-h-dvh bg-[var(--pos-bg-canvas)] text-[var(--pos-text-primary)]">
@@ -551,6 +552,14 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <MobileTopBar />
+        {notice && (
+          <Link
+            to="/langganan"
+            className="bg-amber-100 px-5 py-2 text-center text-sm font-semibold text-amber-950"
+          >
+            {notice} · Lihat langganan →
+          </Link>
+        )}
         <main className="flex-1 px-4 pt-4 pb-24 lg:px-8 lg:pt-6 lg:pb-10">{children}</main>
       </div>
       <BottomNav />

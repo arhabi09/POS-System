@@ -23,6 +23,8 @@ export const contextSchema = z.object({
       id: z.string(),
       name: z.string(),
       plan: z.string(),
+      billingNotice: z.string().optional(),
+      outletCapacity: z.number().nullable().optional(),
       business_type: z.string(),
       is_owner: z.boolean(),
       is_primary_owner: z.boolean(),

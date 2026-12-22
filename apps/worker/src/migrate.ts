@@ -32,7 +32,7 @@ import {
   StockJournal1797562812000,
   AccountsTemplate1797562806000,
 } from '@pos/backend-accounting';
-import { Trials1797562805000 } from '@pos/backend-subscription';
+import { Billing1797987600000, Trials1797562805000 } from '@pos/backend-subscription';
 import {
   SaleStock1797562818000,
   Stock1797562811000,
@@ -112,6 +112,7 @@ export async function migrate(
       Ledger1797973200000,
       Kitchen1797976800000,
       Reports1797984000000,
+      Billing1797987600000,
     ],
   });
   await db.initialize();

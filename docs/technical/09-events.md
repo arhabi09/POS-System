@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.5 · 22 Desember 2026
+Aktif v1.6 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -167,6 +167,10 @@ Posting jurnal berlangsung dalam transaksi sumber melalui `postEventJournal` ata
 
 Perintah meja dan produksi diproses secara sinkron. Kunci transaksi per outlet mengurutkan perubahan dan versi tagihan mencegah tindakan atas data lama. Pengiriman tambahan menghasilkan satu tiket baru per stasiun untuk item tambahan saja. Pembayaran terakhir menggunakan jalur penjualan yang sama dengan kasir biasa. Mutasi resep yang sudah dibuat oleh dapur tidak diulang oleh penjualan. Lihat [penyimpanan F&B](../database/08-fnb.md#modul-6--fb).
 
+## Modul 8 · Langganan
+
+Konfirmasi platform memakai [API internal](05-rest-api.md#langganan-modul-8). Layanan mengunci langganan dan menyimpan ID event, referensi pembayaran serta perubahan hak akses dalam satu transaksi. Konfirmasi gagal tidak mengaktifkan paket. Pengulangan event yang cocok atau event baru dengan referensi pembayaran sama untuk invoice yang sudah lunas tidak menambah periode. Modul tidak menerbitkan event penjualan atau jurnal merchant.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -178,3 +182,4 @@ Perintah meja dan produksi diproses secara sinkron. Kunci transaksi per outlet m
 | 1.3 | 22 Desember 2026 | Jelaskan batas transaksi pembelian dan event pelaporan. |
 | 1.4 | 22 Desember 2026 | Jelaskan posting sinkron dan struk terlambat. |
 | 1.5 | 22 Desember 2026 | Jelaskan transaksi sinkron dapur, produksi dan konsumsi resep. |
+| 1.6 | 22 Desember 2026 | Catat idempotensi konfirmasi tagihan platform. |

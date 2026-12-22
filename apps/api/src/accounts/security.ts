@@ -41,10 +41,12 @@ export class Security {
   private readonly privateKey;
   private readonly publicKey;
   private readonly secret;
+  readonly billingToken: string | undefined;
   constructor(
     env: ApiEnv,
     private readonly redis: Redis,
   ) {
+    this.billingToken = env.BILLING_CONFIRMATION_TOKEN;
     if (
       env.NODE_ENV === 'production' &&
       (!env.AUTH_PRIVATE_KEY || !env.AUTH_SECRET || !env.SMTP_FROM || !env.SMTP_URL)

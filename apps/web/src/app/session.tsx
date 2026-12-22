@@ -25,6 +25,7 @@ export type App = {
   prefsSaved: boolean;
   setPrefs: (next: DisplayPreferences) => void;
   tr: (id: string, en: string) => string;
+  syncPlan: (id: string, plan: string, capacity: number | null) => void;
   enter: (next: Session) => void;
   /** Jalankan aksi async dengan status sibuk, galat dan 401 ditangani satu tempat. */
   run: (work: () => Promise<void>) => void;
@@ -158,6 +159,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     prefsSaved,
     setPrefs,
     tr,
+    syncPlan: (id, plan, capacity) => {
+      setSession((s) =>
+        s?.active?.id === id
+          ? { ...s, active: { ...s.active, plan, outletCapacity: capacity } }
+          : s,
+      );
+    },
     enter,
     run,
     api,

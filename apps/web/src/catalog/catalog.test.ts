@@ -51,7 +51,7 @@ it('mempertahankan barcode teks, menandai duplikat dan kuota sebelum konfirmasi'
   const { p } = fixture();
   const full = { ...catalog, products: [p], limit: 1 };
   const sheet = rows(full);
-  expect(preview(catalog, sheet)).toEqual({ products: [p], errors: [] });
+  expect(preview(catalog, sheet)).toEqual({ products: [p], errors: [], opening: [] });
   expect(preview(full, sheet).errors).toEqual(
     expect.arrayContaining([
       '2 · SKU duplikat',
@@ -63,4 +63,25 @@ it('mempertahankan barcode teks, menandai duplikat dan kuota sebelum konfirmasi'
   if (!invalid[1]) throw new Error('Baris kosong');
   invalid[1][10] = 123;
   expect(preview(catalog, invalid).errors).toContain('2 · Barcode harus berupa teks');
+});
+it('memvalidasi stok pada satuan dasar sebelum impor Excel', () => {
+  const { p } = fixture();
+  p.tracked = true;
+  const sheet = rows({ ...catalog, products: [p] });
+  const row = sheet[1];
+  if (!row) throw new Error('Baris kosong');
+  row[19] = '5';
+  row[20] = '7';
+  row[21] = '8000';
+  const result = preview(catalog, sheet);
+  expect(result.errors).toEqual([]);
+  expect(result.opening.map((x) => x.location)).toEqual(['store', 'warehouse']);
+  row[6] = 'SALAH';
+  row[20] = '-1';
+  expect(preview(catalog, sheet).errors).toEqual(
+    expect.arrayContaining([
+      '2 · Satuan tidak terdaftar',
+      '2 · Periksa jumlah stok dan HPP per unit',
+    ]),
+  );
 });

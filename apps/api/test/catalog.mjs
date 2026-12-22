@@ -111,4 +111,43 @@ export async function catalogTests(call, owner, clerk, app, otherTenant) {
   assert.equal(after.length, 2);
   assert.equal(new Set(after[0].variants.map((x) => x.sku)).size, 6);
   process.stdout.write('Katalog, konversi, barcode, histori dan harga grosir lulus.\n');
+  return async () => {
+    const initial = {
+      products: [
+        {
+          ...product,
+          name: 'Awal',
+          variants: [{ ...v, sku: 'INIT8', units: [{ ...pack, supplier: [] }] }],
+        },
+      ],
+      reason: 'Impor Excel',
+      opening: {
+        outlet: owner.active.outlets[0],
+        lines: [{ sku: 'INIT8', location: 'warehouse', quantity: '5', cost: '9500' }],
+      },
+    };
+    await call(
+      'catalog/products',
+      {
+        ...initial,
+        opening: {
+          ...initial.opening,
+          lines: [...initial.opening.lines, ...initial.opening.lines],
+        },
+      },
+      owner,
+      422,
+    );
+    await call('catalog/products', initial, owner);
+    await call('catalog/products', initial, owner, 409);
+    await db.transaction(async (tx) => {
+      await selectTenant(tx, owner.active.id);
+      assert.deepEqual(
+        await tx.query(
+          "SELECT sum(delta)::int qty,sum(amount)::int amount FROM inventory.stock_movements m JOIN catalog.product_variants v ON v.id=m.variant_id WHERE v.sku='INIT8'",
+        ),
+        [{ qty: 5, amount: 47500 }],
+      );
+    });
+  };
 }

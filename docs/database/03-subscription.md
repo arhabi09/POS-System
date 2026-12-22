@@ -1,6 +1,6 @@
 # 03 — Langganan dan penagihan
 
-Draft v0.2 · 17 Desember 2026
+Draft v0.3 · 22 Desember 2026
 
 Domain ini menjabarkan SaaS-03, SaaS-04 dan SaaS-06 sampai SaaS-08 di [PRD](../prd.md). Satu usaha berlangganan satu paket dasar dengan kuota dan add-on. Tagihan platform terpisah dari pembayaran di kasir, omzet, piutang dan buku besar merchant.
 
@@ -69,9 +69,21 @@ Ikuti [konvensi database](conventions.md). Gunakan ruang nama khusus billing pla
 
 Pilih gateway pembayaran SaaS secara terpisah dari pembayaran POS. Tetapkan harga publik, cakupan trial, aturan penggabungan diskon dan kebijakan retensi final.
 
+## Implementasi modul 8
+
+[Migrasi billing](../../packages/backend/subscription/src/migrations/20261222130000-billing.ts) dan [kontrak API](../technical/05-rest-api.md#langganan-modul-8) mencakup langganan platform tanpa pencatatan di akun merchant.
+
+- `subscription.prices` menyimpan konfigurasi global simulasi `sim-1`. Harga Enterprise berasal dari kolom `contract` per usaha. Tanpa harga, penerbitan tagihan Enterprise ditolak. Kuota dihitung dari paket dan jumlah unit add-on. Pemakaian dihitung dari outlet, staf aktif selain Owner, perangkat yang belum dicabut dan produk induk.
+- `subscriptions` menyimpan pilihan saat ini, batas waktu dan paket berikutnya. Status efektif dihitung saat membaca data. Trial berakhir langsung setelah 14 hari. Periode berbayar yang dibatalkan tetap berlaku hingga batas periode. Periode lain memiliki masa tenggang tujuh hari. Setelah pembatasan, Owner tetap bisa mengunduh laporan dan membayar. Perangkat hanya mendapat token sinkronisasi tanpa paket PIN offline. Server mengenali pengiriman ulang event yang telah diproses. Setelah batas paket, struk dari sesi offline yang masih sah diterima hingga perangkat pertama kali menerima pembatasan atau otorisasi 24 jam berakhir, mana yang lebih dahulu.
+- `invoices` menyimpan salinan harga, versi, baris, jatuh tempo dan diskon. Setiap usaha boleh mempunyai satu tagihan terbuka. Diskon siklus berlaku pada paket dasar. Biaya add-on dikalikan jumlah bulan. Upgrade memakai selisih harga siklus dikalikan proporsi waktu tersisa, dibulatkan ke atas dalam rupiah. Upgrade berlaku saat lunas. Pembayaran awal untuk siklus berikutnya disimpan sebagai `prepaid` dan baru mengubah kuota di batas periode.
+- `promos` membatasi paket, jumlah bulan minimum, rentang waktu dan kapasitas. Satu voucher per invoice, sesudah diskon siklus atau prorata. Diskon voucher dibulatkan ke bawah. Penerbitan memesan satu pemakaian, pembatalan melepaskannya. Satu usaha dapat menggunakan setiap kode satu kali. Tagihan yang dibatalkan tidak dihitung.
+- Perpanjangan otomatis menerbitkan invoice sejak H-7 tanpa mendebit rekening. Pengingat muncul di aplikasi. Pengelola platform perlu menyediakan harga, voucher, dan integrasi penerimaan pembayaran sebelum peluncuran komersial. Tidak ada penghapusan otomatis.
+- `events` merekam perintah dan konfirmasi. ID event dan referensi transaksi berhasil bersifat unik. `calendar` memuat ID usaha untuk penjadwalan. Hasil pengingat disimpan menurut usaha, batas periode dan jumlah hari di `reminders`.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Catat paket, siklus, perubahan akses, pembayaran dan rancangan data billing platform. |
 | 0.2 | 17 Desember 2026 | Tetapkan satuan kuota produk induk. |
+| 0.3 | 22 Desember 2026 | Catat skema aktual, penagihan simulasi, akses saat terlambat dan aktivasi pembayaran. |

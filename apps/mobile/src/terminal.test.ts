@@ -1,5 +1,6 @@
 import { it, expect, vi, beforeEach, afterEach } from 'vitest';
 const vault = vi.hoisted(() => ({
+  bind: vi.fn(),
   sign: vi.fn(() => Promise.resolve('signature')),
   offline: vi.fn(),
   cache: vi.fn(),
@@ -58,4 +59,15 @@ it('menyimpan paket hanya setelah autentikasi perangkat dan PIN berhasil', async
   expect(vault.sign).toHaveBeenCalledWith('nonce');
   expect(vault.cache).toHaveBeenCalledWith('K01', JSON.stringify(data.packet));
   expect(result).not.toHaveProperty('packet');
+});
+const drain = vi.fn();
+it('mengirim antrean tanpa mengaktifkan kasir atau menyimpan PIN saat langganan berakhir', async () => {
+  const { unlock } = await import('./terminal');
+  send
+    .mockResolvedValueOnce(Response.json({ data: { challenge: 'abc' } }))
+    .mockResolvedValueOnce(Response.json({ data: { accessToken: 'old', syncOnly: true } }));
+  await expect(unlock(binding, 'K01', '123456', drain)).rejects.toMatchObject({ status: 403 });
+  expect(drain).toHaveBeenCalledWith(binding, 'old');
+  expect(vault.bind).toHaveBeenCalled();
+  expect(vault.cache).not.toHaveBeenCalled();
 });

@@ -22,7 +22,7 @@ import { z } from 'zod';
 import { selectTenant } from '@pos/backend-core';
 import { grantRoles, effectivePermissions, type Grants } from '@pos/backend-authorization';
 import { hashPassword, checkPassword } from '@pos/backend-identity';
-import { subscription } from '@pos/backend-subscription';
+import { subscription, quota, restrictedSince } from '@pos/backend-subscription';
 import { Sessions, audit, type Actor } from './sessions.js';
 import { parse } from './security.js';
 
@@ -68,7 +68,7 @@ export async function checkPin(
   );
   return { mid: record.mid };
 }
-export async function cashier(db: EntityManager, mid: string, oid: string) {
+export async function cashier(db: EntityManager, mid: string, oid: string, sync = false) {
   const [row] = await db.query<(Grants & { name: string })[]>(
     `SELECT m.display_name AS name,m.is_owner,g.roles,g.allowed,g.denied,ARRAY[a.outlet_id] outlets
  FROM core.tenant_memberships m JOIN "authorization".grants g ON m.id=g.membership_id
@@ -77,7 +77,7 @@ export async function cashier(db: EntityManager, mid: string, oid: string) {
     [mid, oid],
   );
   if (!row) throw new ForbiddenException();
-  const permissions = effectivePermissions(row, (await subscription(db))?.enabled ?? false, oid);
+  const permissions = effectivePermissions(row, sync || !!(await subscription(db))?.enabled, oid);
   if (!permissions.includes('sales.create')) throw new ForbiddenException();
   return { name: row.name, permissions };
 }
@@ -112,7 +112,7 @@ export class Terminals {
         'SELECT public_key FROM identity.devices WHERE revoked_at IS NULL',
       );
       if (
-        devices.length >= (a.plan === 'Starter' ? 1 : a.plan === 'Business' ? 5 : Infinity) ||
+        devices.length >= (await quota(db, 'devices')) ||
         devices.some((d) => d.public_key === publicKey)
       )
         throw new ConflictException('Batas perangkat tercapai atau perangkat sudah terdaftar.');
@@ -165,10 +165,7 @@ export class Terminals {
       const [count] = await db.query<{ used: number }[]>(
         "SELECT count(*)::int used FROM core.tenant_memberships WHERE status='active' AND NOT is_owner",
       );
-      if (
-        !count ||
-        count.used >= (a.plan === 'Starter' ? 3 : a.plan === 'Business' ? 15 : Infinity)
-      )
+      if (!count || count.used >= (await quota(db, 'staff')))
         throw new ConflictException('Kuota staf penuh.');
       const [member] = await db.query<{ id: string }[]>(
         'INSERT INTO core.tenant_memberships(tenant_id,display_name) VALUES($1,$2) RETURNING id',
@@ -235,7 +232,8 @@ export class Terminals {
       const record = checked;
       const { mid } = record;
       const { oid } = device;
-      const profile = await cashier(db, mid, oid);
+      const profile = await cashier(db, mid, oid, true);
+      const syncOnly = (await restrictedSince(db, did)) !== null;
       await db.query(
         'UPDATE identity.device_sessions SET ended_at=now() WHERE device_id=$1 AND ended_at IS NULL',
         [did],
@@ -246,6 +244,13 @@ export class Terminals {
       );
       if (!session) throw new ConflictException();
       const claims = { sid: session.sid, mid, tid, did, oid };
+      if (syncOnly)
+        return {
+          name: profile.name,
+          permissions: [],
+          syncOnly: true,
+          accessToken: await security.cashier(claims),
+        };
       const issued = Date.now();
       const packet = security.packet({
         ...claims,
@@ -322,14 +327,15 @@ export class Terminals {
     ) => Promise<T>,
   ) {
     const { tid, did, oid, sid, mid } = await this.sessions.security.verifyCashier(req);
-    return this.sessions.transaction(async (db) => {
+    const result = await this.sessions.transaction(async (db) => {
       await selectTenant(db, tid);
       const [session] = await db.query<{ id: string }[]>(
         `SELECT s.id FROM identity.device_sessions s JOIN identity.devices d ON s.device_id=d.id WHERE s.id=$1 AND d.id=$2 AND d.outlet_id=$3 AND s.membership_id=$4 AND s.ended_at IS NULL AND d.revoked_at IS NULL`,
         [sid, did, oid, mid],
       );
       if (!session) throw new UnauthorizedException();
-      const profile = await cashier(db, mid, oid);
+      if ((await restrictedSince(db, did)) !== null) return null;
+      const profile = await cashier(db, mid, oid, true);
       return work(db, profile, oid, {
         mid,
         tid,
@@ -338,5 +344,7 @@ export class Terminals {
         permissions: profile.permissions.filter((p) => p !== 'products.view_cost'),
       });
     });
+    if (result === null) throw new ForbiddenException('Langganan berakhir.');
+    return result;
   }
 }

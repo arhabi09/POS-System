@@ -1,3 +1,4 @@
+import { restrictedSince } from '@pos/backend-subscription';
 import { execute } from './payments.js';
 import { createHash, randomUUID } from 'node:crypto';
 import {
@@ -120,7 +121,7 @@ export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
     drawerExpected: (shift) => drawerExpected(db, shift),
     async permissionsOf(mid) {
       try {
-        return (await cashier(db, mid, ctx.oid)).permissions;
+        return (await cashier(db, mid, ctx.oid, true)).permissions;
       } catch {
         return [];
       }
@@ -395,7 +396,7 @@ export class SalesController {
       }
       try {
         const status = await this.sessions.transaction(async (db): Promise<PushStatus> => {
-          const ctx = await scope(db, v);
+          const ctx = await scope(db, v, true);
           // Push bersamaan untuk event yang sama menunggu, lalu melihat kunci idempotensi.
           await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,3))', [
             v.tid + e.eventId,
@@ -414,6 +415,8 @@ export class SalesController {
             );
             return 'conflict';
           }
+          const cutoff = await restrictedSince(db, v.did);
+          if (cutoff !== null && Date.parse(e.occurredAt) >= cutoff) throw new ForbiddenException();
           if (
             e.type === 'sales.order.completed' &&
             !(await periodOpen(db, ctx.tid, e.businessDate))

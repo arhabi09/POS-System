@@ -1,4 +1,10 @@
-import { productSchema, type Product, type Catalog } from '@pos/contracts';
+import {
+  quantitySchema,
+  stockAmount,
+  productSchema,
+  type Product,
+  type Catalog,
+} from '@pos/contracts';
 import { blankProduct, blankVariant, byUnit } from './model';
 const header = [
   'Grup',
@@ -20,6 +26,9 @@ const header = [
   'Stok',
   'Bahan',
   'Varian aktif',
+  'Stok Toko',
+  'Stok Gudang',
+  'HPP per unit',
 ];
 export function rows(data: Catalog) {
   return [
@@ -43,6 +52,9 @@ export function rows(data: Catalog) {
           ...[p.active, p.sellable, p.purchasable, p.tracked, p.ingredient, v.active].map((x) =>
             x ? '1' : '0',
           ),
+          '',
+          '',
+          '',
         ]),
       ),
     ),
@@ -56,6 +68,12 @@ export async function download(data: Catalog) {
 }
 export function preview(data: Catalog, lines: unknown[][]) {
   const errors: string[] = [];
+  const opening: {
+    sku: string;
+    location: 'store' | 'warehouse';
+    quantity: string;
+    cost: string;
+  }[] = [];
   const groups = new Map<string, Product>();
   const firstRow = new Map<string, number>();
   const codes = new Set(
@@ -64,7 +82,7 @@ export function preview(data: Catalog, lines: unknown[][]) {
     ),
   );
   const skus = new Set(data.products.flatMap((p) => p.variants.map((v) => v.sku)));
-  if (!header.every((h, i) => lines[0]?.[i] === h))
+  if (!header.every((h, i) => lines[0]?.[i] === h || (i >= 19 && (lines[0]?.length ?? 0) === 19)))
     errors.push('Gunakan format hasil ekspor katalog.');
   for (const [i, line] of lines.slice(1).entries()) {
     const text = (k: number) => {
@@ -103,6 +121,21 @@ export function preview(data: Catalog, lines: unknown[][]) {
     const v = p.variants.find((x) => x.name === name);
     if (!v && sku && skus.has(sku)) issue('SKU duplikat');
     if (v && v.sku !== sku) issue('SKU varian berbeda');
+    for (const [index, location] of [
+      [19, 'store'],
+      [20, 'warehouse'],
+    ] as const) {
+      const quantity = text(index);
+      if (!quantity || quantity === '0') continue;
+      if (!sku || v || !p.tracked || !p.active || text(18) === '0')
+        issue('Isi stok pada satuan dasar SKU aktif yang dilacak');
+      else if (
+        !quantitySchema.safeParse(quantity).success ||
+        !stockAmount.safeParse(text(21)).success
+      )
+        issue('Periksa jumlah stok dan HPP per unit');
+      else opening.push({ sku, location, quantity, cost: text(21) });
+    }
     skus.add(sku);
     const variant = v ?? { ...blankVariant(''), sku, name, active: text(18) !== '0', units: [] };
     if (!v) p.variants.push(variant);
@@ -142,7 +175,8 @@ export function preview(data: Catalog, lines: unknown[][]) {
   if (!groups.size || groups.size > 500) errors.push('Impor 1–500 produk per berkas.');
   if (data.limit && groups.size + data.products.length > data.limit)
     errors.push('Kuota produk terlampaui.');
-  return { errors, products: [...groups.values()] };
+  if (opening.length > 1000) errors.push('Maksimal 1.000 saldo awal per berkas.');
+  return { errors, products: [...groups.values()], opening };
 }
 export async function read(data: Catalog, file: File) {
   const { readSheet } = await import('read-excel-file/browser');
