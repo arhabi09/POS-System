@@ -34,7 +34,7 @@ import {
 import { applyStock, inventory, type ReturnAction, type SaleAction } from '@pos/backend-inventory';
 import { markVariantUsed, masters, products } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
-import { postEventJournal, postStockJournal } from '@pos/backend-accounting';
+import { periodOpen, postEventJournal, postStockJournal } from '@pos/backend-accounting';
 import { recordCashPayment } from '@pos/backend-payment';
 import { drawerExpected, recordDrawer } from '@pos/backend-cash-management';
 import {
@@ -112,7 +112,7 @@ export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
       return result.short;
     },
     journal: (source, businessDate, kind, lines) =>
-      postEventJournal(db, ctx.tid, source, businessDate, kind, lines),
+      postEventJournal(db, ctx.tid, source, businessDate, kind, lines, ctx.oid),
     drawer: (e) => recordDrawer(db, ctx.tid, { ...e, actor: ctx.mid }),
     drawerExpected: (shift) => drawerExpected(db, shift),
     async permissionsOf(mid) {
@@ -407,6 +407,20 @@ export class SalesController {
             await db.query(
               `INSERT INTO sync.conflicts(tenant_id,event_id,device_id,type,payload_hash,payload)
  VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`,
+              [ctx.tid, e.eventId, v.did, e.type, hash, JSON.stringify(e.payload)],
+            );
+            return 'conflict';
+          }
+          if (
+            e.type === 'sales.order.completed' &&
+            !(await periodOpen(db, ctx.tid, e.businessDate))
+          ) {
+            await db.query(
+              'INSERT INTO accounting.late_receipts VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING',
+              [ctx.tid, e.eventId, ctx.oid, e.businessDate, e],
+            );
+            await db.query(
+              "INSERT INTO sync.idempotency_keys(tenant_id,event_id,device_id,type,payload_hash,status,payload) VALUES($1,$2,$3,$4,$5,'conflict',$6)",
               [ctx.tid, e.eventId, v.did, e.type, hash, JSON.stringify(e.payload)],
             );
             return 'conflict';

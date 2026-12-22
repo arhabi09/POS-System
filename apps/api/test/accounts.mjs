@@ -1,3 +1,4 @@
+import { bookTests } from './books.mjs';
 import { purchaseTests } from './purchasing.mjs';
 import { paymentTests } from './payments.mjs';
 import { reviewTests } from './review.mjs';
@@ -96,6 +97,7 @@ try {
   assert.equal(profiled.active.name, 'Toko Baru');
   assert.ok(profiled.workspaces.some((w) => w.name === 'Toko Baru'));
   assert.equal(other.workspaces.length, 2);
+  await bookTests(call, profiled, app);
   const { data: active } = await call('workspaces/select', { id: first.active.id }, other);
   const { data: staff } = await register();
   await call('workspaces/select', { id: first.active.id }, staff, 403);
@@ -120,6 +122,18 @@ try {
   await call('workspace/profile', { name: 'Diambil alih' }, joined, 403);
   await call(`outlets/${joined.active.outlets[0]}`, { name: 'Diambil alih' }, joined, 403);
   await catalogTests(call, active, joined, app, other.active.id);
+  await call(
+    'books/' + active.active.outlets[0],
+    {
+      id: randomUUID(),
+      type: 'period',
+      date: '2022-01-01',
+      status: 'locked',
+      reviewed: true,
+      reason: 'Tes struk terlambat',
+    },
+    active,
+  );
   const inventoryVariant = await inventoryTests(call, active, joined, app, other.active.outlets[0]);
   await purchaseTests(call, active, joined, app, other.active.outlets[0]);
   const change = {
@@ -277,6 +291,20 @@ try {
   await shiftControlTests(call, session, deviceHeader, active, app, approve, salesHelpers);
   await offlineTests(call, session, deviceHeader, active, app, salesHelpers);
   await reviewTests(call, session, deviceHeader, active, app, approve, salesHelpers);
+  const late = salesHelpers.saleOf('1', '20000');
+  late.businessDate = '2022-01-01';
+  assert.deepEqual(await salesHelpers.push([late]), ['conflict']);
+  const path = 'books/' + active.active.outlets[0];
+  const view = (await call(path + '?from=2020-01-01&to=2030-12-31', undefined, active)).data;
+  assert.ok(view.late.some((x) => x.id === late.eventId));
+  assert.ok(!view.rows.some((x) => x.source === late.eventId));
+  assert.equal(view.current.difference, '0');
+  assert.ok(view.rows.some((x) => x.kind === 'stock.sale' && x.order_id));
+  assert.ok(view.blockers.length);
+  for (const side of ['Piutang', 'Utang']) {
+    const sum = view.bills.filter((b) => b.side === side).reduce((n, b) => n + Number(b.amount), 0);
+    assert.equal(sum, Number(side === 'Piutang' ? view.current.receivable : view.current.payable));
+  }
   const { data: scan } = await call(
     'identity/cashier/catalog',
     { query: '0000123', quantity: '10' },

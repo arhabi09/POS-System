@@ -57,16 +57,22 @@ const request = z.discriminatedUnion('kind', [
   z.strictObject({ ...base, kind: z.literal('deposit') }),
 ]);
 
-function journal(db: EntityManager, tid: string): CashJournal {
+function journal(db: EntityManager, tid: string, oid: string): CashJournal {
   return async (source, date, kind, amount) => {
     if (kind === 'deposit')
       await db.query(
         "INSERT INTO accounting.accounts(tenant_id,code,name) VALUES($1,'1105','Brankas') ON CONFLICT DO NOTHING",
         [tid],
       );
-    return postEventJournal(db, tid, source, date, 'cash.' + kind, [
-      { debit: kind === 'deposit' ? '1105' : '6101', credit: '1101', amount },
-    ]);
+    return postEventJournal(
+      db,
+      tid,
+      source,
+      date,
+      'cash.' + kind,
+      [{ debit: kind === 'deposit' ? '1105' : '6101', credit: '1101', amount }],
+      oid,
+    );
   };
 }
 
@@ -117,7 +123,7 @@ export class CashController {
       req,
       outlet,
       input.kind === 'deposit' ? 'cash.deposit' : 'cash.record',
-      (db, a) => requestCash(db, a, input, journal(db, a.tid)),
+      (db, a) => requestCash(db, a, input, journal(db, a.tid, a.oid)),
     );
   }
 
@@ -141,7 +147,7 @@ export class CashController {
   ) {
     const { accept, reason } = parse(z.strictObject({ accept: z.boolean(), reason: label }), body);
     return this.run(req, outlet, 'owner', (db, a) =>
-      decideCash(db, a, parse(z.uuid(), id), accept, reason, journal(db, a.tid)),
+      decideCash(db, a, parse(z.uuid(), id), accept, reason, journal(db, a.tid, a.oid)),
     );
   }
 

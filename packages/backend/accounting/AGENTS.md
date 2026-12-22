@@ -1,6 +1,6 @@
 # Pedoman modul accounting
 
-Draft v0.7 · 22 Desember 2026
+Draft v0.8 · 22 Desember 2026
 
 ## Tanggung jawab
 
@@ -9,6 +9,8 @@ Daftar akun, jurnal, buku besar dan penutupan periode. Acuan [TDD 02](../../../d
 **Invariant** — Pastikan debit sama dengan kredit sebelum commit dan tolak posting pada periode terkunci.
 
 ## Batas modul
+
+Gunakan `record` di dalam transaksi untuk tindakan pembukuan. Periksa izin Owner sebelum mengubah pemetaan dan periode. Gunakan `report` untuk kedua mode dan ekspor. Pertahankan versi pemetaan saat replay. Ikuti [alur buku besar](../../../docs/database/10-accounting.md#pembukuan-modul-5) untuk otorisasi, jadwal dan penguncian lintas outlet.
 
 Gunakan `postEventJournal` untuk jurnal pembelian. Akun 1106 dan 2104 menampung dokumen yang belum cocok, 1107–1109 mencatat deposit, klaim dan kredit pemasok, 5102 mencatat selisih retur.
 
@@ -31,3 +33,4 @@ Jurnal pembayaran memakai 1103 untuk piutang, 1130 untuk perantara, 2201 untuk d
 | 0.5 | 21 Desember 2026 | Perbarui kontrak modul 3. |
 | 0.6 | 21 Desember 2026 | Catat kewajiban kelebihan bayar QRIS. |
 | 0.7 | 22 Desember 2026 | Catat kontrak dan batas akses pembelian. |
+| 0.8 | 22 Desember 2026 | Tambahkan batas posting, laporan dan periode. |

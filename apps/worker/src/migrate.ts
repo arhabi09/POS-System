@@ -1,3 +1,4 @@
+import { Ledger1797973200000 } from '@pos/backend-accounting';
 import { PurchaseMovements1797836411000, Purchasing1797836409000 } from '@pos/backend-purchasing';
 import {
   PurchaseFiles1797836410000,
@@ -106,6 +107,7 @@ export async function migrate(
       Purchasing1797836409000,
       PurchaseFiles1797836410000,
       PurchaseMovements1797836411000,
+      Ledger1797973200000,
     ],
   });
   await db.initialize();

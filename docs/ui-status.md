@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.15 · 22 Desember 2026
+Draft v0.16 · 22 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -37,7 +37,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Persediaan | Pusat konflik stok | 🟡 | ❌ | Antrean tinjau `stock_short` ada di layar Penjualan (PR #17) |
 | Pembelian | Penerimaan, Pemasok, Detail pemasok, Utang usaha, Retur, Bandingkan harga, Saran restock | 🟡 | ⚠️ | Tujuh tampilan di `/pembelian`. Form penerimaan bertahap, histori harga berupa tabel, retur per baris, target restock dari aturan stok outlet. Kartu stok menampilkan jenis mutasi dan ID jurnal. |
 | Kas & Bank | Akun keuangan, Kas masuk/keluar, Transfer & setoran, Rekonsiliasi bank, Tutup hari | 🟡 | ⚠️ | Desktop dengan data uji. Riwayat menampilkan pengajuan kas. Transfer terbatas ke brankas. Pencocokan manual, pencairan dan refund metode asal di Rekonsiliasi. Ekspor PDF dan Excel memakai rekap yang sama. |
-| Pembukuan | Semua 13 frame | 🟡 | ❌ | Jurnal stok, penjualan, refund dan kas ada di backend tanpa layar; modul 5 |
+| Pembukuan | Semua 13 frame | ✅ | ⚠️ | Modul 5 memakai tab ringkas, tabel responsif dan pembanding otomatis. Jadwal dijalankan lewat Periode. |
 | Laporan | Katalog, Penampil, Laporan terjadwal | ❌ | ❌ | Modul 7 |
 | Aktivitas & Audit | Log aktivitas, Aturan peringatan, Tinjau peringatan | 🟡 | ❌ | Audit login dan perangkat tercatat tanpa layar |
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
@@ -124,3 +124,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.13 | 21 Desember 2026 | Hubungkan lima tampilan Kas & Bank, promosi, tukar barang, QRIS campuran dan tinjauan kelebihan bayar. |
 | 0.14 | 21 Desember 2026 | Catat alur jasa, prabayar, insentif, deposit, QRIS setelah batal dan persetujuan refund. |
 | 0.15 | 22 Desember 2026 | Catat tujuh layar pembelian dan tautan jurnal di kartu stok. |
+| 0.16 | 22 Desember 2026 | Catat layar pembukuan dan selisih dari desain. |

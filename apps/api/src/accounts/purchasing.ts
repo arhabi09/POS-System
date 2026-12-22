@@ -75,7 +75,7 @@ export class PurchasingController {
       return executePurchase(db, a, c, row.date, {
         file: (id) => assertEvidence(db, a.tid, a.mid, id, 'purchasing'),
         journal: (source, kind, lines) =>
-          postEventJournal(db, a.tid, source, row.date, kind, lines),
+          postEventJournal(db, a.tid, source, row.date, kind, lines, a.oid),
         stock: async (action) => {
           // The purchase journal clears the invoice/receipt accounts in this same transaction.
           await applyStock(

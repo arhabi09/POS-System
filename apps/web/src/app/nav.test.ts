@@ -27,7 +27,10 @@ describe('navigasi dashboard', () => {
   it('menyembunyikan menu tanpa izin, menampilkan modul segera hadir', () => {
     const keys = visible(active({ permissions: ['products.read'] })).map((n) => n.key);
     expect(keys).toContain('katalog');
-    expect(keys).toContain('pembukuan');
+    expect(keys).not.toContain('pembukuan');
+    expect(visible(active({ permissions: ['accounting.read'] })).map((n) => n.key)).toContain(
+      'pembukuan',
+    );
     expect(keys).not.toContain('staf');
     expect(keys).not.toContain('persediaan');
     expect(visible(active({ is_owner: true })).map((n) => n.key)).toContain('staf');
