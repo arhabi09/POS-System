@@ -211,6 +211,9 @@ export class PaymentsController {
       if (!a.permissions.includes(input.type === 'create' ? 'payments.receive' : 'customers.limit'))
         throw new ForbiddenException();
       const db = actor.db;
+      if (input.type === 'archive') {
+        if (!a.is_owner) throw new ForbiddenException();
+      }
       const ok =
         input.type === 'create'
           ? await addCustomer(db, a.id, a.mid, input)
@@ -230,6 +233,12 @@ export class PaymentsController {
                   ).length > 0,
               );
       if (!ok) throw new ConflictException('Periksa identitas pelanggan dan sisa piutang.');
+      if (input.type === 'archive') {
+        await db.query(
+          "INSERT INTO audit.activity(tenant_id,actor,device,action,source,detail,reason,outlet) VALUES($1,$2,'Web','Anonimisasi',$3,'Profil pelanggan','Penghapusan profil',$4)",
+          [a.id, a.mid, input.id, outlet],
+        );
+      }
       return { id: input.id };
     });
   }

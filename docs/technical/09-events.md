@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.6 · 22 Desember 2026
+Aktif v1.7 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -171,6 +171,10 @@ Perintah meja dan produksi diproses secara sinkron. Kunci transaksi per outlet m
 
 Konfirmasi platform memakai [API internal](05-rest-api.md#langganan-modul-8). Layanan mengunci langganan dan menyimpan ID event, referensi pembayaran serta perubahan hak akses dalam satu transaksi. Konfirmasi gagal tidak mengaktifkan paket. Pengulangan event yang cocok atau event baru dengan referensi pembayaran sama untuk invoice yang sudah lunas tidak menambah periode. Modul tidak menerbitkan event penjualan atau jurnal merchant.
 
+## Audit sinkron
+
+Trigger PostgreSQL menambahkan [audit harga dan refund](../database/11-audit-sync.md#implementasi-pilot) di transaksi asal. Kegagalan pencatatan membatalkan transaksi. Dashboard membaca peringatan ketika membuka atau memuat ulang tab audit. Tidak ada pengiriman melalui outbox, surel atau push untuk aturan ini.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -183,3 +187,4 @@ Konfirmasi platform memakai [API internal](05-rest-api.md#langganan-modul-8). La
 | 1.4 | 22 Desember 2026 | Jelaskan posting sinkron dan struk terlambat. |
 | 1.5 | 22 Desember 2026 | Jelaskan transaksi sinkron dapur, produksi dan konsumsi resep. |
 | 1.6 | 22 Desember 2026 | Catat idempotensi konfirmasi tagihan platform. |
+| 1.7 | 22 Desember 2026 | Catat batas transaksi audit dan peringatan pilot. |

@@ -1,7 +1,7 @@
 import { Kitchen } from './Kitchen';
 import { CheckoutTools } from './CheckoutTools';
-import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
 import type { Offer } from '@pos/contracts';
 import { ChevronUp, Package, PauseCircle, ScanBarcode } from 'lucide-react-native';
@@ -51,7 +51,16 @@ export function SellScreen({
   const items = reg.catalog?.items ?? [];
   // Harga mengikuti tanggal usaha shift, sama dengan yang dipakai server.
   const date = reg.shift?.businessDate ?? jakartaDate();
-  const view = catalogView(items, reg.catalog?.stock ?? [], { category, query, outlet, date });
+  const view = useMemo(
+    () =>
+      catalogView(reg.catalog?.items ?? [], reg.catalog?.stock ?? [], {
+        category,
+        query,
+        outlet,
+        date,
+      }),
+    [reg.catalog, category, query, outlet, date],
+  );
   const pick = (tile: Tile) => {
     if (tile.offers.length > 1) setUnits(tile);
     else if (tile.offers[0]) sale.add(tile.offers[0]);
@@ -122,119 +131,127 @@ export function SellScreen({
   };
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <FlatList
+        data={view.tiles}
+        numColumns={2}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={5}
+        keyExtractor={(tile) => tile.item.variantId}
+        columnWrapperStyle={{ gap: 10 }}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 12 }}
-      >
-        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <View
-            style={{
-              flex: 1,
-              height: 52,
-              paddingHorizontal: 14,
-              gap: 10,
-              flexDirection: 'row',
-              alignItems: 'center',
-              borderRadius: radius.md,
-              borderWidth: 1.5,
-              borderColor: c['focus.ring'],
-              backgroundColor: c['bg.surface'],
-            }}
-          >
-            <Icon as={ScanBarcode} size={20} color="action.primary" />
-            <TextInput
-              accessibilityLabel={tr('Cari produk', 'Search products')}
-              value={query}
-              onChangeText={setQuery}
-              autoCorrect={false}
-              placeholder={tr('Cari produk atau pindai barcode', 'Search or scan a barcode')}
-              placeholderTextColor={c['text.muted']}
-              onSubmitEditing={() => {
-                // Pemindai USB mengetik barcode lalu Enter: tambahkan langsung bila barcode persis.
-                if (addCode(query)) setQuery('');
-              }}
-              style={{ flex: 1, fontFamily: font[400], fontSize: 16, color: c['text.primary'] }}
-            />
-          </View>
-          <ScanButton
-            permissionPrompt={permissionPrompt}
-            onDenied={reg.setMessage}
-            onCode={(code) => {
-              if (!addCode(code))
-                reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
-            }}
-          />
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {chip(null, tr('Semua', 'All'))}
-            {view.categories.map((name) => chip(name, name))}
-          </View>
-        </ScrollView>
-        <Kitchen reg={reg} />
-        <CheckoutTools reg={reg} sale={sale} permissionPrompt={permissionPrompt} />
-        <Message text={reg.message} danger />
-        {!items.length && (
-          <T size={14} color="text.secondary" center>
-            {tr(
-              'Katalog belum tersimpan di perangkat. Hubungkan internet untuk mengunduh.',
-              'Catalog not on this device yet. Connect to download it.',
-            )}
-          </T>
-        )}
-        {items.length > 0 && !view.tiles.length && (
-          <T size={14} color="text.secondary" center>
-            {tr('Produk tidak ditemukan.', 'No products found.')}
-          </T>
-        )}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {view.tiles.map((tile) => {
-            const [tint, color] = tintFor(tile.item.category, view.categories);
-            const offer = tile.offers[0];
-            return (
-              <Pressable
-                key={tile.item.variantId}
-                accessibilityRole="button"
-                accessibilityLabel={`${tile.item.name} ${offer ? money(offer.price) : ''}`}
-                onPress={() => {
-                  pick(tile);
-                }}
-                style={({ pressed }) => ({
-                  width: '48.5%',
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <View
+                style={{
+                  flex: 1,
+                  height: 52,
+                  paddingHorizontal: 14,
+                  gap: 10,
+                  flexDirection: 'row',
+                  alignItems: 'center',
                   borderRadius: radius.md,
-                  borderWidth: 1,
-                  borderColor: c['border.default'],
+                  borderWidth: 1.5,
+                  borderColor: c['focus.ring'],
                   backgroundColor: c['bg.surface'],
-                  overflow: 'hidden',
-                  opacity: pressed ? 0.8 : 1,
-                })}
+                }}
               >
-                <View
-                  style={{
-                    height: 56,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: c[tint],
+                <Icon as={ScanBarcode} size={20} color="action.primary" />
+                <TextInput
+                  accessibilityLabel={tr('Cari produk', 'Search products')}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoCorrect={false}
+                  placeholder={tr('Cari produk atau pindai barcode', 'Search or scan a barcode')}
+                  placeholderTextColor={c['text.muted']}
+                  onSubmitEditing={() => {
+                    // Pemindai USB mengetik barcode lalu Enter: tambahkan langsung bila barcode persis.
+                    if (addCode(query)) setQuery('');
                   }}
-                >
-                  <Icon as={Package} size={30} color={color} />
-                </View>
-                <View style={{ padding: 10, gap: 4 }}>
-                  <T size={14} weight={600} lines={2}>
-                    {tile.item.variant === 'Default'
-                      ? tile.item.name
-                      : `${tile.item.name} · ${tile.item.variant}`}
-                  </T>
-                  <T size={15} weight={700} color="action.primary">
-                    {offer ? money(offer.price) : '—'}
-                  </T>
-                  {stockPill(tile)}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      </ScrollView>
+                  style={{ flex: 1, fontFamily: font[400], fontSize: 16, color: c['text.primary'] }}
+                />
+              </View>
+              <ScanButton
+                permissionPrompt={permissionPrompt}
+                onDenied={reg.setMessage}
+                onCode={(code) => {
+                  if (!addCode(code))
+                    reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
+                }}
+              />
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {chip(null, tr('Semua', 'All'))}
+                {view.categories.map((name) => chip(name, name))}
+              </View>
+            </ScrollView>
+            <Kitchen reg={reg} />
+            <CheckoutTools reg={reg} sale={sale} permissionPrompt={permissionPrompt} />
+            <Message text={reg.message} danger />
+            {!items.length && (
+              <T size={14} color="text.secondary" center>
+                {tr(
+                  'Katalog belum tersimpan di perangkat. Hubungkan internet untuk mengunduh.',
+                  'Catalog not on this device yet. Connect to download it.',
+                )}
+              </T>
+            )}
+            {items.length > 0 && !view.tiles.length && (
+              <T size={14} color="text.secondary" center>
+                {tr('Produk tidak ditemukan.', 'No products found.')}
+              </T>
+            )}
+          </View>
+        }
+        renderItem={({ item: tile }) => {
+          const [tint, color] = tintFor(tile.item.category, view.categories);
+          const offer = tile.offers[0];
+          return (
+            <Pressable
+              key={tile.item.variantId}
+              accessibilityRole="button"
+              accessibilityLabel={`${tile.item.name} ${offer ? money(offer.price) : ''}`}
+              onPress={() => {
+                pick(tile);
+              }}
+              style={({ pressed }) => ({
+                width: '48.5%',
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: c['border.default'],
+                backgroundColor: c['bg.surface'],
+                overflow: 'hidden',
+                opacity: pressed ? 0.8 : 1,
+              })}
+            >
+              <View
+                style={{
+                  height: 56,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: c[tint],
+                }}
+              >
+                <Icon as={Package} size={30} color={color} />
+              </View>
+              <View style={{ padding: 10, gap: 4 }}>
+                <T size={14} weight={600} lines={2}>
+                  {tile.item.variant === 'Default'
+                    ? tile.item.name
+                    : `${tile.item.name} · ${tile.item.variant}`}
+                </T>
+                <T size={15} weight={700} color="action.primary">
+                  {offer ? money(offer.price) : '—'}
+                </T>
+                {stockPill(tile)}
+              </View>
+            </Pressable>
+          );
+        }}
+      />
       <View
         style={{
           flexDirection: 'row',

@@ -19,6 +19,7 @@ import { AppProvider, useApp } from './app/session';
 import { Shell } from './app/Shell';
 import { NAV } from './app/nav';
 import { CatalogPage, ComingSoon, InventoryPage, SettingsPage, TeamPage } from './app/pages';
+import { Activity } from './app/Activity';
 import { Subscription } from './billing/Subscription';
 import { Executive, Reports } from './reports/Reports';
 import { SalesPage } from './sales/Sales';
@@ -83,6 +84,7 @@ const router = createRouter({
     }),
     dashboard.addChildren([
       page('/', Executive),
+      page('/audit', Activity),
       page('/langganan', Subscription),
       page('/laporan', () => <Reports />),
       page('/penjualan', SalesPage),

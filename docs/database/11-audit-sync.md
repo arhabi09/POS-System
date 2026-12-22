@@ -1,6 +1,6 @@
 # 11 — Audit dan sinkronisasi offline
 
-Draft v0.1 · 17 Desember 2026
+Draft v0.2 · 22 Desember 2026
 
 Dokumen ini menetapkan jejak audit, struktur penyimpanan dan penanganan konflik. Lihat [alur sinkronisasi](../sinkronisasi-offline.md) untuk urutan proses di perangkat dan [PRD](../prd.md#4-persyaratan-lintas-modul) untuk uji penerimaan.
 
@@ -69,8 +69,17 @@ Batasi data lokal sesuai tenant, outlet, perangkat dan hak pengguna. Simpan kata
 | `local_conflicts` | Referensi event tertahan, bukti dan status penyelesaian |
 | `local_audit_logs` | Identitas aktivitas, pelaku, waktu perangkat dan referensi objek |
 
+## Implementasi pilot
+
+[Migrasi modul audit](../../packages/backend/audit/src/migrations/20261222163000-pilot.ts) menerapkan bagian NFR-07 dan NFR-08 dari rancangan. Tabel memakai RLS per usaha. Peran aplikasi hanya bisa membaca dan menambah baris.
+
+- `audit.activity` menyimpan waktu server, anggota, perangkat, tindakan dan ID sumber unik per tindakan dan usaha. Trigger riwayat harga menyertakan SKU, alasan dan nilai lama serta baru. Harga berlaku lintas outlet. Refund menyertakan struk, outlet, shift, kasir dan pemberi persetujuan. Ekspor dan anonimisasi merujuk ID pelanggan tanpa menyalin profil.
+- `audit.rules` menyimpan revisi ambang. Trigger refund mengunci per shift dan kasir, menghitung refund tersimpan lalu menambahkan paling banyak satu `audit.alerts` per pasangan tersebut. Nilai awal aktif dengan ambang lima. Perubahan hanya dievaluasi saat refund baru dicatat.
+- `audit.reviews` menyimpan satu keputusan, catatan, pelaku dan waktu per peringatan. [API audit](../technical/05-rest-api.md#audit-pilot) membatasi akses ke Owner. Log autentikasi dan aktivitas modul lain tetap terpisah.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Tetapkan cakupan audit, pemantauan, kebijakan konflik, 12 tabel pusat dan 5 tabel lokal pendukung. |
+| 0.2 | 22 Desember 2026 | Petakan audit harga, refund dan privasi ke skema pilot. |

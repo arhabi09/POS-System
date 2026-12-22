@@ -83,7 +83,7 @@ export const saleLine = z.strictObject({
   unit: z.uuid(),
   factor: quantitySchema,
   quantity: quantitySchema,
-  price: rupiahSchema,
+  price: z.string().regex(/^(0|[1-9]\d{0,14})(\.\d{1,4})?$/),
   discount: discountSchema,
   /** Harga diganti kasir dengan persetujuan; `price` adalah harga yang dipakai. */
   incidental: z.string().trim().min(1).max(160).optional(),
@@ -227,7 +227,7 @@ export const refundRequest = z.strictObject({
     )
     .min(1)
     .max(200),
-  reason,
+  reason: reason.regex(/^(?![\s\S]*\b(pin|password|token|bearer|otp)\b)/i),
   approval: z.uuid(),
 });
 export const refundResult = z.object({ refund: z.uuid(), amount: rupiahSchema });

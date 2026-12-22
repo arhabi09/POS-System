@@ -25,6 +25,27 @@ export async function paymentTests(
   assert.equal(rows.length, 2);
   assert.ok(rows.every((row) => row.duplicate));
   const web = 'customers/' + outlet;
+  const disposable = randomUUID();
+  await cashier('customers', { id: disposable, name: 'Profil uji', phone: '081234567891' });
+  const download = () =>
+    app.inject({
+      method: 'GET',
+      url: '/v1/audit/profile/' + disposable,
+      headers: { authorization: 'Bearer ' + owner.accessToken },
+    });
+  const exported = await download();
+  assert.equal(exported.statusCode, 200);
+  assert.equal(exported.json().name, 'Profil uji');
+  await call(web, { type: 'archive', id: disposable }, owner);
+  await call(web, { type: 'archive', id: disposable }, owner, 409);
+  assert.equal((await download()).statusCode, 403);
+  await app.get(DATA_SOURCE).transaction(async (tx) => {
+    await selectTenant(tx, owner.active.id);
+    assert.deepEqual(
+      await tx.query('SELECT name,phone FROM customer.customers WHERE id=$1', [disposable]),
+      [{ name: 'Pelanggan anonim', phone: null }],
+    );
+  });
   await call(web, { type: 'limit', id: customer, amount: '100' }, owner);
   const price = (await offer('0000123', '1')).price;
   const bill = (kind) => {

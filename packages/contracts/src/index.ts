@@ -15,3 +15,4 @@ export * from './sales';
 export * from './fnb';
 export * from './reports';
 export * from './billing';
+export * from './audit';

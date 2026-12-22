@@ -11,7 +11,7 @@ describe('localAvailable', () => {
         { variant: 'v2', quantity: '1' },
       ],
     );
-    expect(available('v1')).toBe(5);
+    expect(available('v1')).toBe('5');
     expect(available('v2')).toBeUndefined();
   });
 });

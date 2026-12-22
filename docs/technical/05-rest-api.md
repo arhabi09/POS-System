@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.8 · 22 Desember 2026
+Aktif v1.9 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -191,6 +191,12 @@ Gunakan awalan `/v1/purchasing/:outlet`. Akses memerlukan izin melihat pemasok d
 - Saat akses jual dibatasi, respons login kasir memuat `syncOnly` tanpa paket PIN. Perangkat mengirim antrean lama dan kembali ke layar PIN. Lihat [aturan akses](../database/03-subscription.md#implementasi-modul-8).
 - `POST /v1/catalog/products` menerima `opening` opsional dengan outlet dan maksimal 1.000 baris SKU, lokasi, kuantitas dan biaya satuan. Lihat [impor stok awal](../database/04-catalog.md#impor-stok-awal).
 
+## Audit pilot
+
+Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contracts/src/audit.ts). Perintah `list` mengembalikan 100 aktivitas per halaman, peringatan dan aturan terkini. Filter opsional meliputi outlet, aksi, tanggal WIB, nominal minimum, teks, ID peringatan dan offset. Gunakan semua outlet untuk harga katalog. Perintah `rule` menerima status aktif dan ambang 1–10.000. Perintah `review` menerima ID, keputusan wajar atau tindak lanjut serta catatan wajib. Keputusan kedua menghasilkan HTTP 409.
+
+`GET /v1/audit/profile/:id` mengunduh lampiran JSON profil aktif. Owner dengan izin limit dapat mengirim `archive` ke `POST /v1/customers/:outlet` untuk menghapus nama dan nomor HP. Piutang atau saldo deposit menahan penghapusan. ID pelanggan dan riwayat keuangan tetap ada.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -205,3 +211,4 @@ Gunakan awalan `/v1/purchasing/:outlet`. Akses memerlukan izin melihat pemasok d
 | 1.6 | 22 Desember 2026 | Tambahkan kontrak resep, produksi, meja dan kasir F&B. |
 | 1.7 | 22 Desember 2026 | Tambahkan laporan, filter pribadi, ambang stok mati dan unduhan hasil. |
 | 1.8 | 22 Desember 2026 | Tambahkan perintah langganan, konfirmasi platform, invoice dan impor saldo awal. |
+| 1.9 | 22 Desember 2026 | Tambahkan operasi audit dan ekspor profil Owner. |

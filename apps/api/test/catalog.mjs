@@ -74,6 +74,39 @@ export async function catalogTests(call, owner, clerk, app, otherTenant) {
   assert.equal(history[0].previous.price, '20000');
   const edited = (await list())[0];
   const db = app.get(DATA_SOURCE);
+  // Fail the audit trigger by reserving the history source in this transaction.
+  await assert.rejects(
+    db.transaction(async (tx) => {
+      await selectTenant(tx, owner.active.id);
+      const [row] = await tx.query(
+        "SELECT * FROM pricing.product_price_histories WHERE variant_id=$1 AND current_price->>'price'='21000'",
+        [variant.id],
+      );
+      await tx.query(
+        'UPDATE pricing.product_prices SET price=999 WHERE variant_id=$1 AND unit_id=$2',
+        [variant.id, row.unit_id],
+      );
+      const [{ source }] = await tx.query(
+        "INSERT INTO audit.activity(tenant_id,actor,device,action,source,detail,reason) VALUES($1,$2,'Test','Harga',uuidv7(),'test','collision') RETURNING source",
+        [owner.active.id, owner.active.mid],
+      );
+      await tx.query(
+        'INSERT INTO pricing.product_price_histories(tenant_id,id,variant_id,unit_id,previous,current_price,changed_by,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+        [
+          owner.active.id,
+          source,
+          variant.id,
+          row.unit_id,
+          row.current_price,
+          { price: '999' },
+          row.changed_by,
+          'rollback',
+        ],
+      );
+    }),
+    { code: '23505' },
+  );
+  assert.equal((await lookup('0000123')).price, '21000');
   await db.transaction(async (tx) => {
     await selectTenant(tx, owner.active.id);
     await markVariantUsed(tx, variant.id);

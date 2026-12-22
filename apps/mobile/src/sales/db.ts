@@ -1,5 +1,5 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
-import { canonicalJson } from '@pos/business-logic';
+import { baseQuantity, canonicalJson } from '@pos/business-logic';
 import type { Snapshot, SyncEvent } from '@pos/contracts';
 import type { SnapshotItem } from '@pos/business-logic';
 import { vault } from '../terminal';
@@ -31,6 +31,13 @@ export type LocalShift = {
   openedAt?: string;
 };
 
+type Operation = (tx: SalesDb) => Promise<void>;
+const writers = new WeakMap<SalesDb, (work: Operation) => Promise<void>>();
+export function writeLocal(db: SalesDb, work: Operation) {
+  const run = writers.get(db);
+  if (!run) throw Error('Database belum siap.');
+  return run(work);
+}
 const opened = new Map<string, Promise<SalesDb>>();
 /**
  * Satu berkas per tenant, dienkripsi SQLCipher dengan kunci dari Keystore. Koneksi dibagi
@@ -46,13 +53,35 @@ export function openSalesDb(tenant: string): Promise<SalesDb> {
   return db;
 }
 async function openFresh(tenant: string): Promise<SalesDb> {
-  const db = await openDatabaseAsync(`sales-${tenant}.db`);
+  const file = 'sales-' + tenant + '.db';
   const key = await vault.databaseKey(tenant);
-  await db.execAsync(`PRAGMA key = "x'${key}'"`);
+  const open = async () => {
+    const conn = await openDatabaseAsync(file, { useNewConnection: true });
+    try {
+      await conn.execAsync(`PRAGMA key = "x'${key}'"`);
+      if (!(await conn.getFirstAsync('PRAGMA cipher_version')))
+        throw Error('SQLCipher diperlukan.');
+      await conn.execAsync('PRAGMA busy_timeout=5000');
+      return conn;
+    } catch (e) {
+      await conn.closeAsync();
+      throw e;
+    }
+  };
+  const db = await open();
+  const writer = await open();
+  // Expo's exclusive transaction opens a new connection without the SQLCipher key.
+  // Serialize writers on a second keyed connection, isolated from reads.
+  let tail = Promise.resolve();
+  writers.set(db, (work) => {
+    const result = tail.then(() => writer.withTransactionAsync(() => work(writer)));
+    tail = result.catch(() => undefined);
+    return result;
+  });
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const version = row?.user_version ?? 0;
   for (let i = version; i < migrations.length; i++) {
-    await db.withExclusiveTransactionAsync(async (tx) => {
+    await writeLocal(db, async (tx) => {
       await tx.execAsync(migrations[i] ?? '');
       await tx.execAsync(`PRAGMA user_version = ${String(i + 1)}`);
     });
@@ -82,7 +111,7 @@ export async function record<T extends SyncEvent['type']>(
 ): Promise<string> {
   const payloadHash = await vault.sha256(canonicalJson(payload));
   const eventId = uuidv7();
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await writeLocal(db, async (tx) => {
     const seq = Number((await meta(tx, 'device_seq')) ?? '0') + 1;
     await setMeta(tx, 'device_seq', String(seq));
     const event = {
@@ -325,7 +354,7 @@ export async function outboxSummary(db: SalesDb): Promise<OutboxSummary> {
 
 /** Simpan snapshot katalog dan stok beserta waktu sinkron; versi sama tidak menimpa data. */
 export async function saveSnapshot(db: SalesDb, s: Snapshot) {
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await writeLocal(db, async (tx) => {
     if (!s.unchanged) {
       await tx.runAsync(
         'INSERT OR REPLACE INTO snapshot(k,v) VALUES(?,?)',
@@ -372,7 +401,7 @@ export async function pendingSales(db: SalesDb) {
       JSON.parse(r.payload) as { lines: { variant: string; factor: string; quantity: string }[] }
     ).lines.map((l) => ({
       variant: l.variant,
-      quantity: String(Number(l.factor) * Number(l.quantity)),
+      quantity: baseQuantity(l.factor, l.quantity),
     })),
   );
 }

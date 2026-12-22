@@ -105,6 +105,16 @@ class TerminalModule : Module() {
   }
   override fun definition() = ModuleDefinition {
     Name("Terminal")
+    AsyncFunction("printers"){bt:Boolean -> Thermal(context).list(bt)}
+    AsyncFunction("paper"){ -> read("paper") }
+    AsyncFunction("setPaper"){v:String -> save("paper",v)}
+    AsyncFunction("printQueue"){ -> read("queue."+JSONObject(requireNotNull(read("terminal"))).getString("tid")) }
+    AsyncFunction("saveQueue"){v:String -> save("queue."+JSONObject(requireNotNull(read("terminal"))).getString("tid"),v)}
+    AsyncFunction("thermal"){id:String,text:String,drawer:Boolean ->
+      val safe=text.map{if(it=='\n'||it.code in 32..126)it else '?'}.joinToString("")
+      val bytes=if(drawer)byteArrayOf(27,112,0,50,100) else byteArrayOf(27,64)+safe.toByteArray()+byteArrayOf(10,10,10,10,29,86,1)
+      Thermal(context).write(id,bytes)
+    }
     AsyncFunction("publicKey") { encode(deviceKey().generatePublicKey().encoded) }
     AsyncFunction("sign") { challenge: String ->
       val bytes = challenge.toByteArray()

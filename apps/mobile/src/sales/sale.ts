@@ -1,5 +1,15 @@
+import { writeLocal } from '../sales/db';
 import { useState } from 'react';
-import { canonicalJson, promotionalCart, searchItems, type CartTotals } from '@pos/business-logic';
+import {
+  incrementQuantity,
+  baseQuantity,
+  addQuantity,
+  stockShortage,
+  canonicalJson,
+  promotionalCart,
+  searchItems,
+  type CartTotals,
+} from '@pos/business-logic';
 import { inventorySchema, offerSchema, type Offer } from '@pos/contracts';
 import { vault, request, Unreachable, type Binding } from '../terminal';
 import { toCartInput, type Cart } from './cart';
@@ -93,17 +103,18 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
       return;
     }
     let offers;
-    try {
-      if (!token) throw new Unreachable('offline');
-      offers = offerSchema
-        .array()
-        .parse(
-          await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did),
-        );
-    } catch (err) {
-      if (!(err instanceof Unreachable)) throw err;
-      offers = local(line.sku, quantity);
-    }
+    if (catalog?.items.length || !token) offers = local(line.sku, quantity);
+    else
+      try {
+        offers = offerSchema
+          .array()
+          .parse(
+            await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did),
+          );
+      } catch (err) {
+        if (!(err instanceof Unreachable)) throw err;
+        offers = local(line.sku, quantity);
+      }
     const hit = offers.find((o) => o.variantId === line.variant && o.unitId === line.unit);
     if (!hit) throw new Error(tr('Harga tidak ditemukan.', 'Price not found.'));
     dispatch({ type: 'quantity', id, quantity, price: line.override ? line.price : hit.price });
@@ -112,10 +123,13 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   /** INV-05: blokir penjualan bila stok Toko kurang, selama server dapat dihubungi. */
   /** True bila ada baris yang melebihi stok Toko; kekurangannya ditawarkan untuk diminta. */
   async function checkStock(): Promise<boolean> {
-    const need = new Map<string, number>();
+    const need = new Map<string, string>();
     for (const l of cart.lines)
       if (!l.incidental)
-        need.set(l.variant, (need.get(l.variant) ?? 0) + Number(l.factor) * Number(l.quantity));
+        need.set(
+          l.variant,
+          addQuantity(need.get(l.variant) ?? '0', baseQuantity(l.factor, l.quantity)),
+        );
     for (const [variant, qty] of need) {
       let item: { name: string; store: { available: string } } | undefined;
       try {
@@ -128,12 +142,13 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
         // Offline: saldo snapshot dikurangi penjualan lokal yang belum terkirim.
         const left = localAvailable(catalog.stock, await pendingSales(db))(variant);
         const name = catalog.items.find((x) => x.variantId === variant)?.name ?? '';
-        item = left === undefined ? undefined : { name, store: { available: String(left) } };
+        item = left === undefined ? undefined : { name, store: { available: left } };
       }
-      if (item && Number(item.store.available) < qty) {
+      const missing = item ? stockShortage(qty, item.store.available) : '0';
+      if (item && missing !== '0') {
         setShortage({
           variant,
-          quantity: String(qty - Math.max(Number(item.store.available), 0)),
+          quantity: missing,
           name: item.name,
         });
         return true;
@@ -163,7 +178,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     const day = shift.businessDate;
     let seq = 0,
       deviceSeq = 0;
-    await db.withExclusiveTransactionAsync(async (tx) => {
+    await writeLocal(db, async (tx) => {
       seq = await nextReceipt(tx, day, server.lastReceipt);
       deviceSeq = Number((await meta(tx, 'device_seq')) ?? '0') + 1;
       await setMeta(tx, 'device_seq', String(deviceSeq));
@@ -273,7 +288,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
       }
       const date = shift.businessDate;
       let seq = 0;
-      await d.withExclusiveTransactionAsync(async (tx) => {
+      await writeLocal(d, async (tx) => {
         seq = await nextReceipt(tx, date, server.lastReceipt);
       });
       const number = `${settings.outletCode}-${settings.registerCode}-${date.slice(2).replace(/-/g, '')}-${String(seq).padStart(4, '0')}`;
@@ -389,7 +404,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   }
   /**
    * Tambah dari grid atau pindaian. Baris yang sama dihitung ulang untuk jumlah baru (harga grosir);
-   * baris baru memakai harga server saat online dan harga snapshot saat offline.
+   * gunakan snapshot lokal yang disegarkan saat sinkronisasi.
    */
   function add(offer: Offer) {
     setReceipt(undefined);
@@ -398,11 +413,11 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     );
     if (same) {
       run(async () => {
-        await requote(same.id, String(Number(same.quantity) + 1));
+        await requote(same.id, incrementQuantity(same.quantity));
       });
       return;
     }
-    if (!token) {
+    if (catalog?.items.length || !token) {
       dispatch({ type: 'add', offer, id: uuidv7() });
       return;
     }

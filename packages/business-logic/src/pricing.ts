@@ -1,3 +1,21 @@
+import Decimal from 'decimal.js';
+const Quantity = Decimal.clone({ precision: 40, rounding: Decimal.ROUND_HALF_UP });
+export function baseQuantity(factor: string, count: string) {
+  return decimal((fixed(factor) * fixed(count) + 500000n) / scale, 6);
+}
+export function addQuantity(a: string, b: string) {
+  return new Quantity(a).plus(b).toFixed();
+}
+export function subtractQuantity(a: string, b: string) {
+  return new Quantity(a).minus(b).toFixed();
+}
+export function stockShortage(needed: string, available: string) {
+  return Quantity.max(0, new Quantity(needed).minus(Quantity.max(0, available))).toFixed();
+}
+export function incrementQuantity(value: string) {
+  const [units, part] = value.split('.');
+  return String(BigInt(units ?? '0') + 1n) + (part ? '.' + part : '');
+}
 const scale = 1000000n;
 function fixed(s: string) {
   const [whole = '0', frac = ''] = s.split('.');
@@ -46,7 +64,7 @@ export function quote(pack: PricePack, input: QuoteInput, date: string) {
     price,
     min: best?.min ?? '1',
     total: decimal((fixed(price) * quantity + 50000000n) / 100000000n, 4),
-    baseQuantity: decimal((fixed(pack.factor) * quantity + 500000n) / scale, 6),
+    baseQuantity: baseQuantity(pack.factor, input.quantity),
   };
 }
 

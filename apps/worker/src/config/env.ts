@@ -18,5 +18,16 @@ export function loadEnv(source: Record<string, string | undefined>): WorkerEnv {
       .join('; ');
     throw new Error(`Konfigurasi environment tidak valid. ${problems}`);
   }
+  if (result.data.NODE_ENV === 'production') {
+    const url = URL.parse(result.data.DATABASE_URL);
+    if (
+      !url ||
+      !['postgres:', 'postgresql:'].includes(url.protocol) ||
+      !url.hostname ||
+      url.searchParams.getAll('sslmode').join() !== 'verify-full' ||
+      url.searchParams.has('ssl')
+    )
+      throw Error('DATABASE_URL harus menggunakan sslmode=verify-full.');
+  }
   return result.data;
 }

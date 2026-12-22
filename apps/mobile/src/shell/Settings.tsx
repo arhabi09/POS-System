@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react';
+import { PrinterPanel } from './Printer';
+import { configure, paper, type Paper } from '../thermal';
 import { Pressable, ScrollView, View } from 'react-native';
 import Constants from 'expo-constants';
 import { ChevronRight, LogOut } from 'lucide-react-native';
@@ -10,16 +13,36 @@ import { useUi } from '../ui/theme';
 /** Frame "Pengaturan — Umum — Ponsel": bahasa, tema, ukuran struk dan menu perangkat. */
 export function Settings({
   prefs,
+  prompt,
   onChange,
   onBack,
   onLock,
 }: {
   prefs: DisplayPreferences;
+  prompt: (open: boolean) => void;
   onChange: (next: DisplayPreferences) => void;
   onBack: () => void;
   onLock: () => void;
 }) {
   const { c, tr } = useUi();
+  const [printer, setPrinter] = useState<Paper>({ width: 58, id: '' }),
+    [show, open] = useState(false);
+  useEffect(() => {
+    void paper()
+      .then(setPrinter)
+      .catch(() => undefined);
+  }, []);
+  if (show)
+    return (
+      <PrinterPanel
+        prefs={printer}
+        select={setPrinter}
+        back={() => {
+          open(false);
+        }}
+        prompt={prompt}
+      />
+    );
   const label = (text: string) => (
     <T size={13} weight={700} color="text.secondary">
       {text}
@@ -62,7 +85,7 @@ export function Settings({
   const rows = [
     {
       name: tr('Printer & laci uang', 'Printer & cash drawer'),
-      sub: tr('Segera hadir', 'Coming soon'),
+      sub: printer.id || tr('Pilih perangkat', 'Select a device'),
     },
     { name: tr('Pemindai barcode', 'Barcode scanner'), sub: tr('Kamera', 'Camera') },
     {
@@ -96,13 +119,21 @@ export function Settings({
           onChange({ ...prefs, theme });
         },
       )}
-      {label(tr('UKURAN STRUK · SEGERA HADIR', 'RECEIPT SIZE · COMING SOON'))}
+      {label(tr('UKURAN STRUK', 'RECEIPT SIZE'))}
       {choices(
         [
           { key: '58', label: '58 mm' },
           { key: '80', label: '80 mm' },
         ],
-        '58',
+        printer.width === 58 ? '58' : '80',
+        (v) => {
+          const next: Paper = { ...printer, width: v === '58' ? 58 : 80 };
+          void configure(next)
+            .then(() => {
+              setPrinter(next);
+            })
+            .catch(() => undefined);
+        },
       )}
       <View
         style={{
@@ -114,7 +145,11 @@ export function Settings({
         }}
       >
         {rows.map((r, i) => (
-          <View
+          <Pressable
+            disabled={i === 2}
+            onPress={() => {
+              open(true);
+            }}
             key={r.name}
             style={{
               flexDirection: 'row',
@@ -134,7 +169,7 @@ export function Settings({
               </T>
             </View>
             <Icon as={ChevronRight} size={16} color="text.muted" />
-          </View>
+          </Pressable>
         ))}
       </View>
       <Spacer />

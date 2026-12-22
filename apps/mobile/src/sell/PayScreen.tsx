@@ -1,9 +1,11 @@
+import { Sheet } from '../ui/overlays';
+import { thermal, paper, printLayout } from '../thermal';
 import { CheckoutTools } from './CheckoutTools';
 import { Transfer } from './Transfer';
 import { MerchantQr } from './MerchantQr';
 import { useState } from 'react';
 import { CreditScreen } from './CreditScreen';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Text, Pressable, ScrollView, Share, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
 import { ArrowLeft, Check, MessageCircle, PackagePlus, Plus, Printer } from 'lucide-react-native';
 import { Button, Choice, Icon, Message, MoneyBox, Note, T } from '../ui/kit';
@@ -209,6 +211,9 @@ export function PayScreen({
 export function PaidScreen({ reg, sale, onNew }: { reg: Register; sale: Sale; onNew: () => void }) {
   const { c, tr } = useUi();
   const paid = sale.receipt;
+  const [preview, setPreview] = useState<58 | 80>();
+  const [retry, setRetry] = useState(false);
+  const [printing, setPrinting] = useState(false);
   return (
     <View style={{ flex: 1, padding: 16, gap: 14, justifyContent: 'center', alignItems: 'center' }}>
       <View
@@ -247,13 +252,33 @@ export function PaidScreen({ reg, sale, onNew }: { reg: Register; sale: Sale; on
       <View style={{ flexDirection: 'row', gap: 8, alignSelf: 'stretch' }}>
         <View style={{ flex: 1 }}>
           <Button
-            label={tr('Cetak', 'Print')}
+            label={retry ? tr('Cetak ulang', 'Retry print') : tr('Cetak', 'Print')}
             icon={Printer}
             tone="secondary"
             height={52}
             size={14}
-            disabled
-            hint={tr('segera hadir', 'soon')}
+            disabled={!paid || printing}
+            onPress={() => {
+              if (!paid) return;
+              setPrinting(true);
+              void thermal(paid.printout)
+                .finally(() => {
+                  setPrinting(false);
+                })
+                .then(() => {
+                  setRetry(false);
+                  reg.setMessage(tr('Struk terkirim', 'Receipt sent'));
+                })
+                .catch(() => {
+                  setRetry(true);
+                  reg.setMessage(
+                    tr(
+                      'Periksa printer dan izin. Penjualan tersimpan. Coba cetak ulang.',
+                      'Check printer and permissions. Sale saved. Retry printing.',
+                    ),
+                  );
+                });
+            }}
           />
         </View>
         <View style={{ flex: 1 }}>
@@ -270,6 +295,50 @@ export function PaidScreen({ reg, sale, onNew }: { reg: Register; sale: Sale; on
           />
         </View>
       </View>
+      <Button
+        tone="secondary"
+        label={tr('Pratinjau struk', 'Receipt preview')}
+        disabled={!paid}
+        onPress={() => {
+          void paper()
+            .then((p) => {
+              setPreview(p.width);
+            })
+            .catch(reg.fail);
+        }}
+      />
+      <Sheet
+        open={!!preview}
+        onClose={() => {
+          setPreview(undefined);
+        }}
+        title={tr('Pratinjau struk', 'Receipt preview')}
+      >
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {([58, 80] as const).map((w) => (
+            <Choice
+              key={w}
+              label={String(w) + ' mm'}
+              selected={preview === w}
+              onPress={() => {
+                setPreview(w);
+              }}
+            />
+          ))}
+        </View>
+        <ScrollView horizontal>
+          <Text
+            style={{
+              fontFamily: 'monospace',
+              fontSize: 13,
+              color: c['text.primary'],
+              paddingVertical: 16,
+            }}
+          >
+            {preview && paid ? printLayout(paid.printout, preview) : ''}
+          </Text>
+        </ScrollView>
+      </Sheet>
       <Button label={tr('Transaksi baru', 'New sale')} icon={Plus} onPress={onNew} />
     </View>
   );

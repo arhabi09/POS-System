@@ -1,6 +1,11 @@
 import { AuthorizationError, DomainError } from '@pos/backend-shared-kernel';
 import { promotions } from './promotions.js';
-import { promotionalCart, type BuyGetPromotion } from '@pos/business-logic';
+import {
+  baseQuantity,
+  roundMoney,
+  promotionalCart,
+  type BuyGetPromotion,
+} from '@pos/business-logic';
 import { denominations, type Promotion, type SaleCompleted, type SyncEvent } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
@@ -230,14 +235,14 @@ export async function completeSale(
   const { totals, applied } = calculated;
   if (JSON.stringify(totals) !== JSON.stringify(p.totals))
     fail('SALES_TOTAL_MISMATCH', 'Total penjualan tidak sesuai perhitungan server.');
-  const cash = Number(p.payment.tendered) - Number(p.payment.change);
-  const unpaid = Number(totals.total) - cash;
+  const cash = BigInt(p.payment.tendered) - BigInt(p.payment.change);
+  const unpaid = BigInt(totals.total) - cash;
   if (
     cash < 0 ||
     (p.credit
       ? unpaid <= 0 ||
         (p.payment.change !== '0' && (p.credit.kind !== 'digital' || !p.credit.report || !cash))
-      : unpaid !== 0)
+      : unpaid !== 0n)
   )
     fail('SALES_PAYMENT_MISMATCH', 'Pembayaran tunai atau kembalian tidak sesuai.');
   const credit = p.credit;
@@ -252,13 +257,13 @@ export async function completeSale(
       if (max === undefined) return fail('CUSTOMER_UNKNOWN', 'Pelanggan tidak aktif.');
       if (
         credit.kind === 'kasbon' &&
-        BigInt(await debt(db, ctx.tid, credit.customer)) + BigInt(unpaid) > BigInt(max)
+        BigInt(await debt(db, ctx.tid, credit.customer)) + unpaid > BigInt(max)
       ) {
         if (credit.offline) flags.add('credit_limit');
         else {
           if (!credit.approval) return fail('CREDIT_LIMIT', 'Butuh persetujuan supervisor.');
           const approved = await useApproval(db, ctx, credit.approval, 'credit', p.id);
-          if (Number(approved.amount) !== unpaid)
+          if (approved.amount !== String(unpaid))
             fail('CREDIT_APPROVAL', 'Nominal persetujuan berbeda.');
         }
       }
@@ -312,16 +317,16 @@ export async function completeSale(
     const approved = l.override ? await approvedPrice(db, ctx, l.override.approval, l.id) : null;
     const priceOk =
       approved !== null
-        ? Number(approved) === Number(l.price)
-        : Number(official?.price) === Number(l.price);
-    if (!official || !priceOk || Number(official.factor) !== Number(l.factor))
+        ? roundMoney(approved) === roundMoney(l.price)
+        : official && roundMoney(official.price) === roundMoney(l.price);
+    if (!official || !priceOk || baseQuantity(official.factor, '1') !== baseQuantity(l.factor, '1'))
       flags.add('price_review');
     const factor = official?.factor ?? l.factor;
     factors.push(factor);
     stockLines.push({
       id: l.id,
       variant: l.variant,
-      quantity: String(Number(factor) * Number(l.quantity)),
+      quantity: baseQuantity(factor, l.quantity),
     });
   }
   // Persetujuan stok minus hanya dicatat bila sah untuk pesanan ini.
@@ -414,7 +419,7 @@ export async function completeSale(
     });
   }
   const debit = credit ? '1103' : '1101';
-  const revenue = String(Number(totals.total) - Number(totals.service) - Number(totals.tax));
+  const revenue = String(BigInt(totals.total) - BigInt(totals.service) - BigInt(totals.tax));
   const posted = await hooks.journal(p.id, date, 'sales.order', [
     { debit, credit: '4101', amount: revenue },
     { debit, credit: '4102', amount: totals.service },

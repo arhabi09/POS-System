@@ -1,3 +1,4 @@
+import { ActivityController } from './activity.js';
 import { BillingController } from './billing.js';
 import { ReportsController } from './reports.js';
 import { KitchenController } from './kitchen.js';
@@ -242,6 +243,7 @@ export class AccountsModule {
         CashController,
         PurchasingController,
         BooksController,
+        ActivityController,
         BillingController,
         ReportsController,
         KitchenController,

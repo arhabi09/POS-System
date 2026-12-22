@@ -1,3 +1,4 @@
+import { writeLocal } from '../sales/db';
 import { request, Unreachable } from '../terminal';
 import type { SalesDb } from './db';
 import { customerPhone, type Customer } from './credit';
@@ -36,7 +37,7 @@ export async function sendCustomers(db: SalesDb, token: string, did: string) {
 
 export async function refreshCustomers(db: SalesDb, token: string, did: string) {
   const rows = await request<Customer[]>(route, undefined, token, did);
-  await db.withExclusiveTransactionAsync(async (tx) => {
+  await writeLocal(db, async (tx) => {
     await tx.runAsync(
       'DELETE FROM customers WHERE pending=0 AND id NOT IN (SELECT value FROM json_each(?))',
       JSON.stringify(rows.map((c) => c.id)),

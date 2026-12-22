@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { submitStock } from './inventory.js';
 import { stockAmount, quantitySchema, placeSchema, type StockAction } from '@pos/contracts';
 import { quota } from '@pos/backend-subscription';
@@ -162,6 +162,18 @@ export class CatalogController {
       const { db, uid } = actor;
       const a = access(actor);
       await lockCatalog(db, a.id);
+      const agent = req.headers['user-agent'] ?? '';
+      const browser =
+        ['Edg', 'Firefox', 'Chrome', 'Safari'].find((name) => agent.includes(name + '/')) ??
+        'Browser';
+      await db.query("SELECT set_config('app.audit_device',$1,true)", [
+        'Web · ' +
+          browser +
+          ' · ' +
+          createHash('sha256').update(actor.sid).digest('hex').slice(0, 12),
+      ]);
+      if (/\b(pin|password|token|bearer|otp)\b/i.test(fields.reason))
+        throw new BadRequestException('Hapus informasi autentikasi dari alasan.');
       const master = await masters(db);
       const [count] = await db.query<{ n: number }[]>(
         'SELECT count(*)::int n FROM catalog.products',

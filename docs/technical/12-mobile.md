@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.7 · 18 Desember 2026
+Aktif v1.8 · 22 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -107,6 +107,14 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 - Hasil perhitungan keranjang di perangkat sama dengan server untuk fixture PRD.
 - Uji E2E alur kasir memakai Maestro sesuai [TDD 18](18-testing.md).
 
+## Perangkat pilot
+
+Aplikasi menolak koneksi tanpa SQLCipher. Koneksi baca dan penulis serial per usaha memakai kunci yang sama dari Keystore. Katalog lokal yang tersedia dipakai saat menambah dan menghitung ulang item. Grid memakai FlatList.
+
+Pengaturan menyediakan printer Bluetooth Classic SPP yang telah dipasangkan atau USB host dengan endpoint bulk OUT. Izinkan akses lalu ulangi jika Android meminta izin. Pilih 58 mm (32 kolom) atau 80 mm (48 kolom). Pratinjau dan cetak memakai tata letak teks ASCII yang sama. Karakter di luar set printer diganti tanda tanya. Tes laci mengirim pulsa ESC/POS melalui printer.
+
+Struk dan tiket disimpan dalam antrean terenkripsi per usaha sebelum dikirim. Cetak ulang memakai teks asli. Setelah kegagalan, cek kertas sebelum mengulang karena keberhasilan kirim tidak memastikan kertas keluar. USB yang berubah alamat perlu dipilih ulang. Tanpa printer terpilih, tiket dapur tetap bisa memakai dialog Android.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -120,3 +128,4 @@ Pengukuran dilakukan di perangkat Android 8 RAM 2 GB sebelum pilot.
 | 1.5 | 18 Desember 2026 | Catat persetujuan, refund, parkir, void, ubah harga, serah terima dan struk bagikan. |
 | 1.6 | 18 Desember 2026 | Catat jualan offline 24 jam dengan katalog dan stok lokal. |
 | 1.7 | 18 Desember 2026 | Catat kebijakan stok minus saat bayar dan laporan status. |
+| 1.8 | 22 Desember 2026 | Catat koneksi SQLCipher, katalog, printer dan antrean lokal. |
