@@ -33,7 +33,7 @@ import {
   type PushStatus,
   type SyncEvent,
 } from '@pos/contracts';
-import { applyStock, inventory, type ReturnAction, type SaleAction } from '@pos/backend-inventory';
+import { applyStock, inventory, type SaleAction } from '@pos/backend-inventory';
 import { markVariantUsed, masters, products } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
 import { periodOpen, postEventJournal, postStockJournal } from '@pos/backend-accounting';
@@ -72,7 +72,7 @@ import { Sessions } from './sessions.js';
 import { cashier, checkPin } from './terminals.js';
 import { selectTenant } from '@pos/backend-core';
 
-import { ordinarySale } from './kitchen-stock.js';
+import { ordinarySale, returnSale } from './kitchen-stock.js';
 export { scope } from './scope.js';
 import { scope } from './scope.js';
 export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
@@ -139,34 +139,7 @@ export function refundHooks(db: EntityManager, ctx: SalesContext): RefundHooks {
   return {
     journal: (source, date, kind, lines) => base.journal(source, date, kind, lines),
     drawer: (e) => base.drawer(e),
-    async saleCost(item) {
-      const [row] = await db.query<{ cost: string }[]>(
-        `SELECT trim_scale(round(CASE WHEN delta<>0 THEN abs(amount/delta) ELSE 0 END,6))::text cost
- FROM inventory.stock_movements WHERE id=$1 AND kind='sale'`,
-        [item],
-      );
-      return row?.cost ?? '0';
-    },
-    async returnStock(lines, reason, businessDate) {
-      const actions: ReturnAction[] = lines.map((l) => ({
-        kind: 'return',
-        requestId: randomUUID(),
-        variant: l.variant,
-        location: 'store',
-        quantity: l.quantity,
-        reason,
-        cost: l.cost,
-        damaged: l.damaged,
-      }));
-      await applyStock(
-        db,
-        { tid: ctx.tid, mid: ctx.mid, oid: ctx.oid, owner: false, permissions: ctx.permissions },
-        actions,
-        (id) => markVariantUsed(db, id),
-        (id) => postStockJournal(db, id),
-        { businessDate },
-      );
-    },
+    returnStock: (lines, reason, businessDate) => returnSale(db, ctx, lines, reason, businessDate),
   };
 }
 

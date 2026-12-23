@@ -4,15 +4,15 @@ export const facts = `WITH legs AS (
  FROM inventory.stock_movements m JOIN catalog.product_variants v ON v.id=m.variant_id JOIN catalog.units u ON u.id=v.base_unit_id LEFT JOIN fnb.consumption c ON c.movement=m.id
  JOIN core.warehouses w ON w.id=m.warehouse_id WHERE m.kind='sale' AND w.outlet_id=$1 AND m.business_date<=$3 GROUP BY 1
 ), events AS (
- SELECT i.id item,o.business_date AS day,i.id source,i.quantity*i.factor qty,i.price*i.quantity-(i.net-(i.total-i.service-i.tax)) gross,i.total-i.service-i.tax net,false refund
+ SELECT i.id item,o.business_date AS day,i.id source,i.quantity*i.factor qty,i.price*i.quantity-(i.net-(i.total-i.service-i.tax)) gross,i.total-i.service-i.tax net,NULL::numeric back,false refund
  FROM sales.orders o JOIN sales.order_items i ON i.order_id=o.id WHERE o.outlet_id=$1 AND o.business_date BETWEEN $2 AND $3 AND NOT EXISTS(SELECT FROM sales.prepaid WHERE order_id=o.id)
- UNION ALL SELECT i.id,s.business_date,d.id,d.quantity*i.factor,d.quantity*i.price,coalesce((SELECT sum(amount) FROM accounting.event_journals WHERE source=d.id AND credit='4101'),0),false
+ UNION ALL SELECT i.id,s.business_date,d.id,d.quantity*i.factor,d.quantity*i.price,coalesce((SELECT sum(amount) FROM accounting.event_journals WHERE source=d.id AND credit='4101'),0),NULL,false
  FROM sales.deliveries d JOIN sales.shifts s ON s.id=d.shift_id JOIN sales.order_items i ON i.id=d.item_id WHERE s.outlet_id=$1 AND s.business_date BETWEEN $2 AND $3
- UNION ALL SELECT i.id,r.business_date,i.id,-ri.quantity*i.factor,0,-(ri.amount-round(i.service*ri.quantity/i.quantity)-round(i.tax*ri.quantity/i.quantity)),true
+ UNION ALL SELECT i.id,r.business_date,i.id,-ri.quantity*i.factor,0,-(ri.amount-round(i.service*ri.quantity/i.quantity)-round(i.tax*ri.quantity/i.quantity)),-coalesce(ri.cost,(SELECT abs(sm.amount) FROM inventory.stock_movements sm WHERE sm.id=ri.item_id AND sm.kind='sale')*ri.quantity/i.quantity,0),true
  FROM sales.refunds r JOIN sales.refund_items ri ON ri.refund_id=r.id JOIN sales.order_items i ON i.id=ri.item_id WHERE r.business_date BETWEEN $2 AND $3
 )
  SELECT e.day::text AS day,to_char(o.occurred_at AT TIME ZONE t.timezone,'HH24:00') AS hour,o.id order_id,e.item,o.receipt,v.sku,p.name,m.display_name||' · '||right(m.id::text,6) cashier,e.qty::float8 qty,e.gross::float8 gross,e.net::float8 net,
- (coalesce(l.cost,0)*CASE WHEN e.refund THEN e.qty/(i.quantity*i.factor) ELSE 1 END)::float8 cost,coalesce(l.movements,'—') movements,e.refund
+ coalesce(e.back,l.cost,0)::float8 cost,coalesce(l.movements,'—') movements,e.refund
  FROM events e JOIN sales.order_items i ON i.id=e.item JOIN sales.orders o ON o.id=i.order_id JOIN core.tenants t ON t.id=o.tenant_id
  JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id JOIN core.tenant_memberships m ON m.id=o.cashier
  LEFT JOIN legs l ON l.item=e.source WHERE o.outlet_id=$1 AND ($4::uuid IS NULL OR o.cashier=$4) AND ($5::uuid IS NULL OR p.category_id=$5)

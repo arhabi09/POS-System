@@ -2,7 +2,12 @@ import type { Sale } from '../sales/sale';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
-import { receiptLookup, refundResult, type ReceiptLookup } from '@pos/contracts';
+import {
+  receiptLookup,
+  refundResult,
+  type ReceiptLookup,
+  type RefundCondition,
+} from '@pos/contracts';
 import {
   ArrowLeft,
   Check,
@@ -19,7 +24,16 @@ import { money } from '../ui/format';
 import { Denied, request } from '../terminal';
 import { addShiftEntries } from '../sales/db';
 import type { Register } from '../sales/register';
-import { qtyText, refundEstimate, refundable, refundLines, round6, type Picks } from './refund';
+import {
+  conditionOf,
+  conditionsOf,
+  qtyText,
+  refundEstimate,
+  refundable,
+  refundLines,
+  round6,
+  type Picks,
+} from './refund';
 
 /** Frame "Refund & tukar — Ponsel" dan "Refund — Offline — Ponsel". Refund wajib online. */
 export function RefundScreen({
@@ -178,9 +192,19 @@ export function RefundScreen({
   const set = (id: string, change: Partial<Picks[string]>) => {
     setPicks((p) => ({
       ...p,
-      [id]: { quantity: p[id]?.quantity ?? 0, damaged: p[id]?.damaged ?? false, ...change },
+      [id]: { ...p[id], quantity: p[id]?.quantity ?? 0, ...change },
     }));
   };
+  const conditionLabel = (value: RefundCondition, prepared: boolean) =>
+    value === 'damaged'
+      ? tr('Rusak', 'Damaged')
+      : value === 'consumed'
+        ? prepared
+          ? tr('Sudah dibuat', 'Already made')
+          : tr('Dikonsumsi', 'Consumed')
+        : prepared
+          ? tr('Belum dibuat', 'Not made yet')
+          : tr('Layak jual', 'Resellable');
   const difference = Number(sale.totals?.total ?? 0) - estimate;
   const choice = (label: string, value: boolean) => (
     <Pressable
@@ -296,29 +320,45 @@ export function RefundScreen({
                     </T>
                   </Pressable>
                   {on && (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <Pressable
-                        accessibilityRole="switch"
-                        accessibilityState={{ checked: !!pick?.damaged }}
-                        onPress={() => {
-                          set(i.id, { damaged: !pick?.damaged });
-                        }}
-                        style={{
-                          paddingVertical: 4,
-                          paddingHorizontal: 10,
-                          borderRadius: 999,
-                          backgroundColor:
-                            c[pick?.damaged ? 'status.danger.soft' : 'status.success.soft'],
-                        }}
-                      >
-                        <T
-                          size={12}
-                          weight={600}
-                          color={pick?.damaged ? 'status.danger' : 'status.success'}
-                        >
-                          {pick?.damaged ? tr('Rusak', 'Damaged') : tr('Layak jual', 'Resellable')}
-                        </T>
-                      </Pressable>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      {conditionsOf(i).map((value) => {
+                        const active = conditionOf(i, pick?.condition) === value;
+                        const tone = value === 'resellable' ? 'success' : 'danger';
+                        return (
+                          <Pressable
+                            key={value}
+                            accessibilityRole="radio"
+                            accessibilityState={{ checked: active }}
+                            onPress={() => {
+                              set(i.id, { condition: value });
+                            }}
+                            style={{
+                              minHeight: 44,
+                              justifyContent: 'center',
+                              paddingHorizontal: 12,
+                              borderRadius: 999,
+                              borderWidth: 1,
+                              borderColor: active ? c[`status.${tone}`] : c['border.strong'],
+                              backgroundColor: active ? c[`status.${tone}.soft`] : c['bg.surface'],
+                            }}
+                          >
+                            <T
+                              size={12}
+                              weight={600}
+                              color={active ? `status.${tone}` : 'text.secondary'}
+                            >
+                              {conditionLabel(value, i.prepared)}
+                            </T>
+                          </Pressable>
+                        );
+                      })}
                       <View style={{ flex: 1 }} />
                       <View
                         style={{

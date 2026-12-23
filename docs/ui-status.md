@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.22 · 23 Desember 2026
+Draft v0.23 · 23 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -79,7 +79,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Jual | Bayar — Berhasil (printer gagal) | 🟡 | ✅ ponsel | Bagikan, cetak dan ulangi pengiriman dari antrean |
 | Jual (Tablet) | Pratinjau struk 58 & 80 mm | 🟡 | ⚠️ | Ukuran dipilih bergantian dalam satu panel |
 | Lainnya | Riwayat transaksi shift | 🟡 | ✅ ponsel | `apps/mobile/src/more/History.tsx`; status kirim dari outbox lokal, bagikan ulang menggantikan cetak ulang |
-| Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Pengganti dari keranjang aktif, persetujuan supervisor dan selisih tunai online |
+| Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Pengganti dari keranjang aktif, persetujuan supervisor dan selisih tunai online; pilihan kondisi per baris (layak jual, rusak, dikonsumsi, belum dibuat) dan pengatur jumlah belum ada di frame |
 | Lainnya | Refund — Offline | ✅ | ✅ ponsel | Coba lagi mengarahkan kasir masuk ulang online |
 | Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ✅ ponsel | `apps/mobile/src/more/Stock.tsx`; daftar dari katalog lokal, detail Toko/Gudang, minta dan terima per barang di sheet |
 | Lainnya | Pusat sinkron | 🟡 | ✅ ponsel | `apps/mobile/src/more/SyncCenter.tsx`; cadangan terenkripsi dan pulihkan segera hadir |
@@ -131,3 +131,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.20 | 22 Desember 2026 | Perbarui status audit, privasi profil dan printer. |
 | 0.21 | 22 Desember 2026 | Catat persetujuan selisih kas, alasan penolakan event dan pemberitahuan shift yang ditutup dari dashboard. |
 | 0.22 | 23 Desember 2026 | Perbarui tutup shift dan serah terima: hitungan buta dan rekap per metode. |
+| 0.23 | 23 Desember 2026 | Catat pilihan kondisi retur di layar Refund & tukar. |

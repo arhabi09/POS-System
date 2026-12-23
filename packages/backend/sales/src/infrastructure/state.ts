@@ -64,8 +64,8 @@ export async function salesState(db: EntityManager, ctx: SalesContext): Promise<
 }
 
 /**
- * Ringkasan hari itu: pendapatan bersih tanpa layanan dan pajak, HPP dari mutasi stok jual (ID mutasi
- * sama dengan ID baris pesanan) dikurangi bagian yang direfund, dan lima produk terlaris menurut nilai
+ * Ringkasan hari itu: pendapatan bersih tanpa layanan dan pajak, HPP dari mutasi stok jual baris
+ * itu, termasuk bahan racikan, dikurangi HPP yang dibalik saat retur, dan lima produk terlaris menurut nilai
  * jual kotor (tanpa dikurangi refund). Penjualan stok minus bisa ber-HPP nol, sehingga laba bersifat sementara.
  */
 const recognizedItems = `WITH recognized AS (
@@ -81,15 +81,15 @@ const recognizedItems = `WITH recognized AS (
 async function summary(db: EntityManager, oid: string, date: string, withCost: boolean) {
   const [money] = await db.query<{ revenue: string; cost: string }[]>(
     `${recognizedItems}, sold AS (
-   SELECT i.net,abs(coalesce(m.amount,0)) cost FROM recognized i
-   LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'),
+   SELECT i.net,coalesce((SELECT sum(abs(m.amount)) FROM inventory.stock_movements m
+   WHERE m.kind='sale' AND (m.id=i.id OR m.id IN (SELECT movement FROM fnb.consumption WHERE item=i.id))),0) cost FROM recognized i),
  back AS (
-   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,abs(coalesce(m.amount,0)) cost FROM sales.refund_items ri
+   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,coalesce(ri.cost,(SELECT abs(sm.amount) FROM inventory.stock_movements sm WHERE sm.id=ri.item_id AND sm.kind='sale')*ri.quantity/i.quantity,0) cost FROM sales.refund_items ri
    JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
-   JOIN sales.order_items i ON i.id=ri.item_id LEFT JOIN inventory.stock_movements m ON m.id=i.id AND m.kind='sale'
+   JOIN sales.order_items i ON i.id=ri.item_id
    WHERE o.outlet_id=$1 AND f.business_date=$2)
  SELECT trim_scale(round(coalesce((SELECT sum(net) FROM sold),0)-coalesce((SELECT sum(share*net) FROM back),0),0))::text revenue,
- trim_scale(round(coalesce((SELECT sum(cost) FROM sold),0)-coalesce((SELECT sum(share*cost) FROM back),0),0))::text cost`,
+ trim_scale(round(coalesce((SELECT sum(cost) FROM sold),0)-coalesce((SELECT sum(cost) FROM back),0),0))::text cost`,
     [oid, date],
   );
   const products = await db.query<SalesDay['summary']['products']>(

@@ -1,18 +1,26 @@
 import { AuthorizationError, DomainError } from '@pos/backend-shared-kernel';
-import type { ReceiptLookup, RefundRequest, SyncEvent } from '@pos/contracts';
+import type { ReceiptLookup, RefundCondition, RefundRequest, SyncEvent } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
 
 import { useApproval } from './approvals.js';
 import type { SalesContext, SalesHooks } from './events.js';
 
 export type RefundHooks = Pick<SalesHooks, 'journal' | 'drawer'> & {
-  /** HPP asli per satuan dasar dari mutasi jual baris itu. */
-  saleCost(item: string): Promise<string>;
+  /** Kembalikan stok dengan HPP asli. Hasilnya HPP yang dibalik per ID baris. */
   returnStock(
-    lines: { variant: string; quantity: string; cost: string; damaged: boolean }[],
+    lines: ReturnLine[],
     reason: string,
     businessDate: string,
-  ): Promise<void>;
+  ): Promise<ReadonlyMap<string, string>>;
+};
+/** Jumlah dalam satuan dasar; `before` adalah bagian yang sudah diretur sebelumnya. */
+export type ReturnLine = {
+  item: string;
+  variant: string;
+  quantity: number;
+  before: number;
+  sold: number;
+  condition: RefundCondition;
 };
 const fail = (code: string, message: string): never => {
   throw new DomainError(code, message);
@@ -33,7 +41,8 @@ export async function receiptLookup(
   const items = await db.query<ReceiptLookup['items']>(
     `SELECT i.id,coalesce((SELECT l->>'incidental' FROM sales.orders o CROSS JOIN LATERAL jsonb_array_elements(o.payload->'lines') l WHERE o.id=i.order_id AND l->>'id'=i.id::text LIMIT 1),p.name||CASE WHEN v.name='Default' THEN '' ELSE ' · '||v.name END) name,u.code unit,
  trim_scale(i.quantity)::text quantity,trim_scale(coalesce((SELECT sum(quantity) FROM sales.refund_items r WHERE r.item_id=i.id),0))::text refunded,
- trim_scale(i.total)::text total
+ trim_scale(i.total)::text total,
+ EXISTS(SELECT 1 FROM fnb.consumption c JOIN fnb.actions a ON a.id=ANY(c.versions) WHERE c.item=i.id AND a.command->>'variant'=i.variant_id::text AND a.command->>'mode'='fresh') prepared
  FROM sales.order_items i JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id
  JOIN catalog.units u ON u.id=i.unit_id WHERE i.order_id=$1 ORDER BY i.id`,
     [order.id],
@@ -70,7 +79,7 @@ export async function refundSale(
     service = 0,
     tax = 0;
   const rows: { item: string; quantity: string; condition: string; amount: number }[] = [];
-  const stock: { variant: string; quantity: string; cost: string; damaged: boolean }[] = [];
+  const stock: ReturnLine[] = [];
   for (const l of input.lines) {
     const [i] = await db.query<
       {
@@ -104,10 +113,12 @@ export async function refundSale(
     rows.push({ item: l.item, quantity: l.quantity, condition: l.condition, amount: lineAmount });
     if (!i.incidental)
       stock.push({
+        item: l.item,
         variant: i.variant,
-        quantity: String(q * Number(i.factor)),
-        cost: await hooks.saleCost(l.item),
-        damaged: l.condition === 'damaged',
+        quantity: q * Number(i.factor),
+        before: Number(i.done) * Number(i.factor),
+        sold: Number(i.quantity) * Number(i.factor),
+        condition: l.condition,
       });
   }
   const approval = await useApproval(db, ctx, input.approval, 'refund', input.order);
@@ -128,12 +139,12 @@ export async function refundSale(
     ],
   );
   if (!refund) return fail('SALES_REFUND_INVALID', 'Refund gagal disimpan.');
+  const costs = await hooks.returnStock(stock, order.receipt, shift.business_date);
   for (const r of rows)
     await db.query(
-      'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount) VALUES($1,$2,$3,$4,$5,$6)',
-      [ctx.tid, refund.id, r.item, r.quantity, r.condition, r.amount],
+      'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount,cost) VALUES($1,$2,$3,$4,$5,$6,$7)',
+      [ctx.tid, refund.id, r.item, r.quantity, r.condition, r.amount, costs.get(r.item) ?? '0'],
     );
-  if (stock.length) await hooks.returnStock(stock, order.receipt, shift.business_date);
   await hooks.drawer({
     id: refund.id,
     shift: shift.id,

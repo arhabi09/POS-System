@@ -215,6 +215,12 @@ export const approveRequest = z.strictObject({
   reference: z.uuid(),
   amount: rupiahSchema,
 });
+/**
+ * `resellable` mengembalikan barang, atau bahan bila racikan belum dibuat. `damaged` masuk stok
+ * rusak. `consumed` tidak mengubah stok maupun HPP.
+ */
+export const refundConditions = ['resellable', 'damaged', 'consumed'] as const;
+export type RefundCondition = (typeof refundConditions)[number];
 export const refundRequest = z.strictObject({
   order: z.uuid(),
   lines: z
@@ -222,7 +228,7 @@ export const refundRequest = z.strictObject({
       z.strictObject({
         item: z.uuid(),
         quantity: quantitySchema,
-        condition: z.enum(['resellable', 'damaged']),
+        condition: z.enum(refundConditions),
       }),
     )
     .min(1)
@@ -243,6 +249,8 @@ export const receiptLookup = z.object({
       quantity: z.string(),
       refunded: z.string(),
       total: z.string(),
+      /** Racikan per pesanan: barangnya tidak pernah masuk stok. */
+      prepared: z.boolean().default(false),
     }),
   ),
 });

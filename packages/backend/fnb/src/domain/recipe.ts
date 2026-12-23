@@ -89,3 +89,15 @@ export function split(
   );
   return amounts.map((amount, i) => ({ amount, items: groups[i] ?? [], paid: false }));
 }
+/** Barang jadi di dalam paket, tanpa bahan yang dipakai membuat racikan. */
+export function finishedGoods(tree: ReadonlyMap<string, Recipe>, variant: string, qty: number) {
+  const goods = new Map<string, number>();
+  const add = (key: string, count: number) => {
+    const recipe = tree.get(key);
+    if (!recipe || recipe.mode === 'batch') goods.set(key, round((goods.get(key) ?? 0) + count));
+    else if (recipe.mode === 'bundle')
+      for (const x of recipe.materials) add(x.variant, round(count * x.qty));
+  };
+  add(variant, qty);
+  return goods;
+}

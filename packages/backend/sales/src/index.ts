@@ -16,3 +16,4 @@ export { SalesExtras1797836405000 } from './migrations/20261221070005-sales-extr
 export * from './migrations/20261221191500-promotions.js';
 export * from './infrastructure/promotions.js';
 export { Settlements1798010000000 } from './migrations/20261222230000-settlements.js';
+export * from './migrations/20261223090000-refund-cost.js';
