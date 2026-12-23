@@ -62,11 +62,23 @@ export function ShiftTitle({
 }
 
 /** Daftar pecahan dengan stepper − jumlah + dan subtotal pendek (frame Tutup shift). */
-export function Denoms({ count, onChange }: { count: Count; onChange: (next: Count) => void }) {
+export function Denoms({
+  count,
+  onChange,
+  saved,
+}: {
+  count: Count;
+  /** Hitungan sudah disimpan: tampilkan pecahan yang terisi saja. */
+  saved?: boolean;
+  /** Kosong bila hitungan tidak boleh diubah. */
+  onChange: ((next: Count) => void) | undefined;
+}) {
   const { c, tr } = useUi();
   const set = (d: Denomination, v: number) => {
-    onChange({ ...count, [d]: String(Math.max(0, Math.min(999999, v))) });
+    onChange?.({ ...count, [d]: String(Math.max(0, Math.min(999999, v))) });
   };
+  const rows = saved ? denominations.filter((d) => Number(count[d] ?? '0') > 0) : denominations;
+  if (!rows.length) return null;
   return (
     <View
       style={{
@@ -78,7 +90,7 @@ export function Denoms({ count, onChange }: { count: Count; onChange: (next: Cou
         overflow: 'hidden',
       }}
     >
-      {denominations.map((d, i) => {
+      {rows.map((d, i) => {
         const n = Number(count[d] ?? '0');
         return (
           <View
@@ -108,15 +120,23 @@ export function Denoms({ count, onChange }: { count: Count; onChange: (next: Cou
             >
               <Pressable
                 accessibilityRole="button"
+                disabled={!onChange}
                 accessibilityLabel={`${tr('Kurangi', 'Decrease')} ${money(d)}`}
                 onPress={() => {
                   set(d, n - 1);
                 }}
-                style={{ width: 48, height: 42, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  width: 48,
+                  height: 42,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: onChange ? 1 : 0.4,
+                }}
               >
                 <Icon as={Minus} color="action.primary" />
               </Pressable>
               <TextInput
+                editable={!!onChange}
                 accessibilityLabel={`${tr('Jumlah lembar', 'Count')} ${money(d)}`}
                 keyboardType="number-pad"
                 value={n ? String(n) : ''}
@@ -137,11 +157,18 @@ export function Denoms({ count, onChange }: { count: Count; onChange: (next: Cou
               />
               <Pressable
                 accessibilityRole="button"
+                disabled={!onChange}
                 accessibilityLabel={`${tr('Tambah', 'Increase')} ${money(d)}`}
                 onPress={() => {
                   set(d, n + 1);
                 }}
-                style={{ width: 48, height: 42, alignItems: 'center', justifyContent: 'center' }}
+                style={{
+                  width: 48,
+                  height: 42,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  opacity: onChange ? 1 : 0.4,
+                }}
               >
                 <Icon as={Plus} color="action.primary" />
               </Pressable>

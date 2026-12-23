@@ -75,6 +75,30 @@ export async function closingTests(call, session, header, owner, app, helpers) {
   const expected = Number(before.expected) + total;
   assert.equal(Number((await shiftOn(forced)).expected), expected);
 
+  // Rekap untuk kasir sama dengan laci server, dan shift lain tidak terbaca.
+  const recap = (id, status = 200) =>
+    call(`identity/cashier/shifts/${id}`, undefined, session, status, header);
+  const { entries } = (await recap(forced)).data;
+  const sign = { sale: 1, in: 1, out: -1, refund: -1 };
+  assert.equal(
+    entries.reduce((n, e) => n + (sign[e.kind] ?? 0) * Number(e.amount), 0) +
+      Number(before.openingCash),
+    expected,
+  );
+  const sum = (kind) =>
+    entries.filter((e) => e.kind === kind).reduce((n, e) => n + Number(e.amount), 0);
+  assert.equal(sum('returned'), Number(before.refunds));
+  assert.equal(entries.filter((e) => e.kind === 'void').length, before.voids);
+  const digital = await db((tx) =>
+    tx.query(
+      `SELECT coalesce(sum(r.amount),0)::int s FROM payment.reports r JOIN payment.operations o ON o.id=r.id
+ LEFT JOIN payment.decisions d ON d.report_id=r.id WHERE o.shift_id=$1 AND d.accepted IS DISTINCT FROM false`,
+      [forced],
+    ),
+  );
+  assert.equal(sum('qris') + sum('transfer') + sum('edc') + sum('wallet'), digital[0].s);
+  await recap(randomUUID(), 422);
+
   // Hitungan kas dari perangkat diterima sekali; penutupan kedua disimpan sebagai bukti.
   await settle(forced, { reason: 'Tanpa hitungan' }, 422);
   const counted = Math.floor(expected / 1000) * 1000 - 2000;

@@ -7,9 +7,10 @@ import { font, useUi } from '../ui/theme';
 import { money } from '../ui/format';
 import { record, shiftEvent } from '../sales/db';
 import type { Register } from '../sales/register';
-import { countedPayload, countedTotal, needsApproval, type Count } from './logic';
+import { countedPayload, needsApproval } from './logic';
 import { Denoms, ShiftBody, ShiftTitle } from './parts';
-import { useExpected, Variance } from './CloseShift';
+import { BlindTotal, OfflineNote, Recount, Variance } from './CloseShift';
+import { useCount } from './useCount';
 
 /** Frame "Serah terima shift — Ponsel": hitung laci, kasir pengganti, persetujuan bila selisih. */
 export function Handover({
@@ -24,11 +25,10 @@ export function Handover({
   onDone: () => void;
 }) {
   const { c, tr } = useUi();
-  const [count, setCount] = useState<Count>({});
   const [to, setTo] = useState('');
   const [reason, setReason] = useState('');
-  const { expected } = useExpected(reg);
-  const counted = countedTotal(count);
+  const { count, setCount, counted, recap, offline, submit, again, reasonFor } = useCount(reg);
+  const expected = recap?.expected;
   const shift = reg.shift;
   const tolerance = reg.settings?.tolerance ?? '0';
   const over = expected !== undefined && needsApproval(counted, expected, tolerance);
@@ -36,6 +36,7 @@ export function Handover({
   const send = (approval?: string) => {
     reg.run(async (d) => {
       if (!shift || expected === undefined) return;
+      const note = reasonFor(reason);
       const opened = await shiftEvent(d, shift.id);
       await record(
         d,
@@ -45,14 +46,15 @@ export function Handover({
           to: code,
           counted: countedPayload(count),
           countedTotal: String(counted),
-          expected: String(expected),
+          expected: String(Math.max(0, expected)),
           ...(approval ? { approval } : {}),
-          ...(reason.trim() ? { reason: reason.trim() } : {}),
+          ...(note ? { reason: note } : {}),
         },
         shift.businessDate,
         opened ? [opened] : [],
-        async () => {
-          await Promise.resolve();
+        async (tx) => {
+          // Kasir berikutnya memulai hitungannya sendiri.
+          await tx.runAsync('DELETE FROM meta WHERE k=?', 'count.' + shift.id);
         },
       );
       await reg.sync(d).catch(reg.fail);
@@ -60,12 +62,15 @@ export function Handover({
       onDone();
     });
   };
-  const submit = () => {
+  const handover = () => {
     if (!code) {
       reg.setMessage(tr('Isi kode kasir pengganti.', 'Enter the next cashier code.'));
       return;
     }
-    if (expected === undefined) return;
+    if (expected === undefined) {
+      submit(false);
+      return;
+    }
     if (over)
       reg.approve({
         action: 'handover',
@@ -122,12 +127,15 @@ export function Handover({
           <Message text={reg.message} danger />
           <Button
             label={
-              over ? tr('Minta persetujuan', 'Request approval') : tr('Serah terima', 'Hand over')
+              !recap
+                ? tr('Simpan hitungan', 'Save count')
+                : over
+                  ? tr('Minta persetujuan', 'Request approval')
+                  : tr('Serah terima', 'Hand over')
             }
-            icon={over ? ShieldCheck : Check}
+            icon={over ? ShieldCheck : recap ? Check : ArrowRight}
             busy={reg.busy}
-            disabled={expected === undefined}
-            onPress={submit}
+            onPress={handover}
           />
         </>
       }
@@ -138,8 +146,16 @@ export function Handover({
         <Icon as={ArrowRight} size={20} color="action.primary" />
         {person(tr('Masuk', 'In'), <Avatar name={code || '?'} />)}
       </View>
-      <Denoms count={count} onChange={setCount} />
-      <Variance expected={expected} counted={counted} big />
+      <Denoms count={count} saved={!!recap} onChange={recap || reg.busy ? undefined : setCount} />
+      {recap ? (
+        <>
+          <Recount onPress={again} busy={reg.busy} />
+          <Variance expected={recap.expected} counted={counted} big />
+          {offline && <OfflineNote />}
+        </>
+      ) : (
+        <BlindTotal counted={counted} />
+      )}
       {over && (
         <Note
           icon={ShieldCheck}
@@ -151,13 +167,15 @@ export function Handover({
           )}
         />
       )}
-      <Field
-        label={tr('Alasan selisih', 'Reason for difference')}
-        maxLength={250}
-        value={reason}
-        onChangeText={setReason}
-        placeholder={tr('Opsional, mis. uang receh kurang', 'Optional, e.g. short on coins')}
-      />
+      {recap && (
+        <Field
+          label={tr('Alasan selisih', 'Reason for difference')}
+          maxLength={180}
+          value={reason}
+          onChangeText={setReason}
+          placeholder={tr('Opsional, mis. uang receh kurang', 'Optional, e.g. short on coins')}
+        />
+      )}
     </ShiftBody>
   );
 }

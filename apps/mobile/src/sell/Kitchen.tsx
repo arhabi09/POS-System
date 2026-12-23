@@ -9,6 +9,7 @@ import { Sheet } from '../ui/overlays';
 import { money } from '../ui/format';
 import { request } from '../terminal';
 import { uuidv7 } from '../sales/uuid';
+import { addShiftEntries } from '../sales/db';
 import type { Register } from '../sales/register';
 const route = 'identity/cashier/fnb';
 type Row = { variant: string; qty: number; options: string[]; note: string };
@@ -199,6 +200,12 @@ export function Kitchen({ reg }: { reg: Register }) {
       reg.did,
     )
       .then(async (result) => {
+        // Bayar meja langsung ke server; catat di laci lokal agar kas seharusnya tetap benar saat offline.
+        const share = b?.parts[part];
+        if (body.type === 'pay' && b && share && reg.db)
+          await addShiftEntries(reg.db, b.shift, [
+            { id: result.id, kind: 'sale', amount: String(share.amount) },
+          ]);
         pending.current = null;
         const view = await fetchView();
         const next = view.bills.find((x) => x.id === id);

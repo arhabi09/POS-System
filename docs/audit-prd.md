@@ -1,6 +1,6 @@
 # Audit kesesuaian PRD
 
-Draft v0.2 · 22 Desember 2026
+Draft v0.3 · 23 Desember 2026
 
 Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18](prd.md). Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
 
@@ -27,7 +27,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 
 ## Perbaikan sebelum pilot
 
-Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1, 2, 3 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs). Sisanya masih terbuka.
+Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1, 2, 3, 4 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs). Sisanya masih terbuka.
 
 | Urutan | Masalah | Dampak | ID |
 |---|---|---|---|
@@ -64,7 +64,7 @@ Hasil berikut adalah keadaan sebelum perbaikan. C, E, F, G dan H sudah diperbaik
 | G | Tutup paksa shift lalu kirim penjualan dari shift itu | `rejected`, pesan "Shift sudah ditutup.". Tidak ada pesanan, bukti event atau entri antrean tinjau |
 | H | Kirim buka shift saat terminal masih punya shift terbuka, lalu penjualan shift itu dan satu event kas yang sah | Buka shift `rejected`. Penjualan dan event kas tetap `retry` pada tiga kali kirim |
 
-Kasus H dapat terjadi pada F&B. Server menolak tutup shift jika masih ada tagihan meja terbuka, sedangkan aplikasi kasir sudah menutup shift itu di perangkat. Aplikasi kini memeriksa tagihan meja sebelum menutup shift dan server menunda tutup shift itu. Rangkaian F&B ini belum dijalankan utuh di Android.
+Kasus H dapat terjadi pada F&B. Server menolak tutup shift jika masih ada tagihan meja terbuka, sedangkan aplikasi kasir sudah menutup shift itu di perangkat. Aplikasi kini memeriksa tagihan meja sebelum menutup shift dan server menunda tutup shift itu. Di emulator, penyimpanan hitungan ditahan selama tagihan meja terbuka dan shift dapat ditutup setelah tagihan dibayar.
 
 ## Keputusan terbuka
 
@@ -106,7 +106,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 
 | ID | Status | Temuan | Tindak lanjut | Rujukan |
 |---|---|---|---|---|
-| POS-01 | Belum lengkap | Kas seharusnya langsung terlihat saat menghitung. QRIS dan lainnya selalu kosong, tanpa rekap void/refund. Pembayaran meja masuk laci server, sedangkan perhitungan lokal hanya membaca sales dan cash_movements lokal. Jalur bayar meja tidak menulis keduanya. | Sembunyikan nilai sampai hitungan dikirim. Masukkan pembayaran meja ke laci lokal, lalu cocokkan laci lokal dan server. | [CloseShift.tsx:153](../apps/mobile/src/shift/CloseShift.tsx#L153), [db.ts:212](../apps/mobile/src/sales/db.ts#L212), [Kitchen.tsx:217](../apps/mobile/src/sell/Kitchen.tsx#L217), [kitchen.ts:48](../apps/api/src/accounts/kitchen.ts#L48) |
+| POS-01 | Sesuai | Kas seharusnya tampil setelah hitungan disimpan, dan hitung ulang tercatat di alasan. Rekap memuat tunai, QRIS, lainnya, kasbon, void dan refund. Pembayaran meja dan biaya dari dashboard ikut dihitung, termasuk saat offline setelah data server pernah diambil. | Uji di ponsel dan tablet asli. Biaya dari dashboard yang belum sempat diambil perangkat baru terhitung setelah online. | [recap.ts](../packages/backend/sales/src/infrastructure/recap.ts), [useCount.ts](../apps/mobile/src/shift/useCount.ts), [logic.test.ts](../apps/mobile/src/shift/logic.test.ts), [closing.mjs](../apps/api/test/closing.mjs), [kitchen.mjs](../apps/api/test/kitchen.mjs) |
 | POS-02 | Sesuai | Ada kode kamera, input scanner, konversi dus, kuantitas dan penghitungan kembali harga grosir. | Uji scanner fisik bersama NFR-06. | [catalog.mjs:64](../apps/api/test/catalog.mjs#L64), [sales.mjs:77](../apps/api/test/sales.mjs#L77), [sale.ts:99](../apps/mobile/src/sales/sale.ts#L99) |
 | POS-03 | Gagal | Reproduksi D menghasilkan baris negatif saat sisa diskon jatuh ke baris gratis. Total keranjang masih positif. | Batasi diskon per baris sebesar saldo yang dapat didiskon dan uji alokasi ulang sampai retur. | [cart.ts:52](../packages/business-logic/src/cart.ts#L52), [cart.ts:80](../packages/business-logic/src/cart.ts#L80) |
 | POS-04 | Belum lengkap | Kontrak mengenal EDC dan wallet. Kasir hanya menawarkan tunai, QRIS, transfer, tempo dan kasbon. Transfer menyaring channel transfer saja. Campuran QRIS dan tunai tersedia. | Sediakan konfigurasi serta pembayaran EDC dan dompet digital, termasuk kombinasi, verifikasi dan kembalian. | [PayScreen.tsx:32](../apps/mobile/src/sell/PayScreen.tsx#L32), [Transfer.tsx:35](../apps/mobile/src/sell/Transfer.tsx#L35), [commands.ts:26](../packages/backend/payment/src/domain/commands.ts#L26), [Qris.tsx:666](../apps/web/src/settings/Qris.tsx#L666) |
@@ -224,3 +224,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 |---|---|---|
 | 0.1 | 22 Desember 2026 | Catat hasil audit 88 kebutuhan PRD, reproduksi masalah dan urutan perbaikan. |
 | 0.2 | 22 Desember 2026 | Perbarui status ACC-07, NFR-02, NFR-10 dan REP-04 setelah perbaikan shift, sinkronisasi dan kunci bulan. |
+| 0.3 | 23 Desember 2026 | Perbarui status POS-01 setelah perbaikan kas seharusnya dan rekap tutup shift. |

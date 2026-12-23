@@ -1,6 +1,6 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { baseQuantity, canonicalJson } from '@pos/business-logic';
-import type { Snapshot, SyncEvent } from '@pos/contracts';
+import type { ShiftEntries, Snapshot, SyncEvent } from '@pos/contracts';
 import type { SnapshotItem } from '@pos/business-logic';
 import { vault } from '../terminal';
 import type { OutboxRow, OutboxStatus, OutboxStore } from './outbox';
@@ -21,6 +21,8 @@ const migrations = [
    ALTER TABLE sales ADD COLUMN printout TEXT;`,
   `CREATE TABLE snapshot(k TEXT PRIMARY KEY, v TEXT NOT NULL);`,
   `CREATE TABLE customers(id TEXT PRIMARY KEY,profile TEXT NOT NULL,pending INTEGER NOT NULL,recent TEXT); ALTER TABLE sales ADD COLUMN credit TEXT;`,
+  `CREATE TABLE shift_entries(shift TEXT NOT NULL, id TEXT NOT NULL, kind TEXT NOT NULL, amount TEXT NOT NULL,
+     PRIMARY KEY(shift,id,kind));`,
 ];
 
 export type SalesDb = SQLiteDatabase;
@@ -208,26 +210,40 @@ export async function shiftEvent(db: SalesDb, shift: string) {
   return row?.event_id;
 }
 
-/** Total penjualan tunai shift ini menurut catatan lokal. */
-export async function shiftSales(db: SalesDb, shift: string) {
-  const row = await db.getFirstAsync<{ s: number | null }>(
-    'SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=? AND credit IS NULL',
+type Entry = ShiftEntries['entries'][number];
+const insertEntry = 'INSERT OR REPLACE INTO shift_entries(shift,id,kind,amount) VALUES(?,?,?,?)';
+/** Transaksi online tanpa event outbox, misalnya bayar meja dan refund, dengan ID dari server. */
+export async function addShiftEntries(db: SalesDb, shift: string, entries: Entry[]) {
+  await writeLocal(db, async (tx) => {
+    for (const e of entries) await tx.runAsync(insertEntry, shift, e.id, e.kind, e.amount);
+  });
+}
+/** Ganti isi shift dengan catatan server terbaru. */
+export async function saveShiftEntries(db: SalesDb, shift: string, entries: Entry[]) {
+  await writeLocal(db, async (tx) => {
+    await tx.runAsync('DELETE FROM shift_entries WHERE shift=?', shift);
+    for (const e of entries) await tx.runAsync(insertEntry, shift, e.id, e.kind, e.amount);
+  });
+}
+/** Isi shift yang diketahui server (`server`) dan yang dicatat perangkat (`local`). */
+export async function loadShiftEntries(db: SalesDb, shift: string) {
+  const server = await db.getAllAsync<Entry>(
+    'SELECT id,kind,amount FROM shift_entries WHERE shift=?',
     shift,
   );
-  return row?.s ?? 0;
-}
-
-/** Kas seharusnya di laci menurut catatan lokal. */
-export async function localExpected(db: SalesDb, shift: LocalShift) {
-  const sales = await db.getFirstAsync<{ s: number | null }>(
-    "SELECT sum(CAST(total AS INTEGER)) s FROM sales WHERE shift=? AND (credit IS NULL OR credit='prabayar')",
-    shift.id,
+  const local = await db.getAllAsync<Entry>(
+    `SELECT s.id,CASE WHEN s.credit IS NULL OR s.credit='prabayar' THEN 'sale' WHEN s.credit<>'digital' THEN 'credit'
+ WHEN json_extract(o.body,'$.payload.credit.report') IS NOT NULL THEN 'qris' ELSE 'transfer' END kind,
+ CAST(CAST(s.total AS INTEGER)-CASE WHEN s.credit='digital' THEN coalesce(json_extract(o.body,'$.payload.payment.tendered')-json_extract(o.body,'$.payload.payment.change'),0) ELSE 0 END AS TEXT) amount
+ FROM sales s LEFT JOIN local_outbox o ON o.type='sales.order.completed' AND json_extract(o.body,'$.payload.id')=s.id WHERE s.shift=?
+ UNION ALL SELECT id,CASE reason WHEN 'Tunai campuran' THEN 'sale' ELSE direction END,amount FROM cash_movements WHERE shift=?
+ UNION ALL SELECT json_extract(body,'$.payload.id'),'void',json_extract(body,'$.payload.total') FROM local_outbox
+ WHERE type='sales.cart.voided' AND json_extract(body,'$.payload.shift')=?`,
+    shift,
+    shift,
+    shift,
   );
-  const cash = await db.getFirstAsync<{ s: number | null }>(
-    "SELECT sum(CASE direction WHEN 'in' THEN CAST(amount AS INTEGER) ELSE -CAST(amount AS INTEGER) END) s FROM cash_movements WHERE shift=?",
-    shift.id,
-  );
-  return Number(shift.openingCash) + (sales?.s ?? 0) + (cash?.s ?? 0);
+  return { server, local };
 }
 
 /** Buka shift lokal; pemanggil menyediakan id baru. */

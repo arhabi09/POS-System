@@ -194,7 +194,8 @@ export async function kitchenTests(call, owner, session, header, helpers) {
     amounts: [10000, merged.total - 10000],
   });
   await send({ type: 'split', method: 'equal', bill, version: 5, count: 2 });
-  await send({ type: 'pay', bill, version: 6, part: 0, tendered: 100000 });
+  const firstPay = { id: uid(), type: 'pay', bill, version: 6, part: 0, tendered: 100000 };
+  await send(firstPay);
   assert.equal((await current()).status, 'open');
   // Tutup shift menunggu tagihan meja, lalu diterima tanpa kehilangan antrean.
   const { data: desktop } = await call('identity/cashier/sales', undefined, session, 200, header);
@@ -210,6 +211,17 @@ export async function kitchenTests(call, owner, session, header, helpers) {
   await send(pay);
   await send(pay);
   const paid = await current();
+  // Kedua bagian tagihan meja masuk laci dengan ID perintah bayar, sekali walau dikirim ulang.
+  const { entries } = (
+    await call('identity/cashier/shifts/' + desktop.shift.id, undefined, session, 200, header)
+  ).data;
+  assert.equal(entries.filter((e) => e.id === pay.id && e.kind === 'sale').length, 1);
+  assert.equal(
+    entries
+      .filter((e) => e.id === pay.id || e.id === firstPay.id)
+      .reduce((n, e) => n + Number(e.amount), 0),
+    paid.total,
+  );
   assert.equal(paid.status, 'paid');
   assert.equal(paid.items[0].cost, 21000);
   assert.equal(paid.items[1].cost, 9241.9048);

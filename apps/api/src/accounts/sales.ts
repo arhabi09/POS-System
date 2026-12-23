@@ -58,6 +58,7 @@ import {
   salesDay,
   orderDetail,
   salesState,
+  shiftEntries,
   promotions,
   savePromotion,
   saveSettings,
@@ -251,6 +252,18 @@ export class SalesController {
   async state(@Req() req: FastifyRequest) {
     const v = await this.sessions.security.verifyCashier(req);
     return this.sessions.transaction(async (db) => salesState(db, await scope(db, v)));
+  }
+
+  /** Isi laci dan rekap shift terminal ini, diminta setelah kasir mengirim hitungan. */
+  @Get('identity/cashier/shifts/:shift')
+  async entries(@Req() req: FastifyRequest, @Param('shift') shift: string) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const id = parse(z.uuid(), shift);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      if (!ctx.permissions.includes('cash.record')) throw new ForbiddenException();
+      return shiftEntries(db, ctx, id);
+    });
   }
 
   @Post('identity/cashier/approve')
