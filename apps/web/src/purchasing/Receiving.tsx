@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { z } from 'zod';
 import { Button } from '../ui/kit';
 import { field, rp } from '../cash/model';
-import { previewSchema, name, number, str, type Props } from './model';
+import { previewSchema, today, name, number, str, type Props } from './model';
 import { Section, Table, Location, Methods, Upload, Vendor, grid, muted } from './Shared';
 
 function Discount({ suffix }: { suffix: string }) {
@@ -39,6 +39,7 @@ function build(f: FormData, supplier: string, ids: string[]) {
     delivery: str(f, 'delivery'),
     pay: str(f, 'method') || undefined,
     due: str(f, 'due') || undefined,
+    received: [today(), ''].includes(str(f, 'received')) ? undefined : str(f, 'received'),
     basis: str(f, 'basis'),
     freight: str(f, 'freight') || '0',
     handling: str(f, 'handling') || '0',
@@ -155,6 +156,7 @@ export function Receiving(p: Props) {
     [issue, fail] = useState(''),
     [checking, check] = useState(false);
   const [terms, tempo] = useState(true);
+  const [arrived, arrive] = useState(today);
   const warning = quote?.comparison.some((x) => x.warning);
   const permitted =
     (type === 'invoice' || p.can('purchasing.receive')) &&
@@ -222,9 +224,31 @@ export function Receiving(p: Props) {
                     <input name="delivery" className={field} />
                   </label>
                 )}
+                {type !== 'invoice' && (
+                  <label>
+                    Tanggal terima
+                    <input
+                      required
+                      type="date"
+                      name="received"
+                      className={field}
+                      max={today()}
+                      value={arrived}
+                      onChange={(e) => {
+                        arrive(e.target.value);
+                      }}
+                    />
+                  </label>
+                )}
                 {type !== 'receipt' && <Upload name="invoiceFile" title="Faktur" />}
                 {type !== 'invoice' && <Upload name="deliveryFile" title="Surat jalan" />}
               </div>
+              {type !== 'invoice' && arrived && arrived < today() && (
+                <p role="status" className="font-semibold text-amber-600">
+                  Stok dan jurnal dicatat pada tanggal terima. HPP penjualan, retur dan produksi
+                  sejak tanggal itu dihitung ulang lewat jurnal koreksi.
+                </p>
+              )}
             </Section>
             <Section title={type === 'invoice' ? 'Barang ditagih' : 'Barang diterima'}>
               <p className={muted}>

@@ -119,8 +119,8 @@ export async function stockCard(db: EntityManager, actor: Operator, variant: str
     `SELECT s.id,s.reference,s.created,s.kind,s.location,m.display_name actor,s.reason,
  trim_scale(s.before_qty)::text AS "before", trim_scale(s.delta)::text delta,trim_scale(s.before_qty+s.delta)::text AS "after",
  trim_scale(s.reserved)::text reserved,trim_scale(s.damaged)::text damaged,trim_scale(s.transit)::text transit
- ${actor.permissions.includes('products.view_cost') ? ',trim_scale(s.amount)::text AS value,coalesce(j.movement, (SELECT o.journal_id FROM purchasing.movement_links l JOIN purchasing.operations o ON o.tenant_id=l.tenant_id AND o.id=l.operation JOIN accounting.event_journals e ON e.tenant_id=o.tenant_id AND e.source=o.journal_id AND e.line=1 WHERE l.tenant_id=s.tenant_id AND l.movement=s.id)) AS journal' : ''}
- FROM inventory.stock_movements s JOIN core.warehouses w ON w.id=s.warehouse_id
+ ${actor.permissions.includes('products.view_cost') ? ',trim_scale(s.amount)::text AS value,trim_scale(s.correction)::text correction,coalesce(j.movement, (SELECT o.journal_id FROM purchasing.movement_links l JOIN purchasing.operations o ON o.tenant_id=l.tenant_id AND o.id=l.operation JOIN accounting.event_journals e ON e.tenant_id=o.tenant_id AND e.source=o.journal_id AND e.line=1 WHERE l.tenant_id=s.tenant_id AND l.movement=s.id)) AS journal' : ''}
+ FROM inventory.valued_movements s JOIN core.warehouses w ON w.id=s.warehouse_id
  JOIN core.tenant_memberships m ON m.id=s.actor LEFT JOIN accounting.stock_journals j ON s.id=j.movement
  WHERE w.outlet_id=$1 AND s.variant_id=$2 ORDER BY s.created DESC`,
     [actor.oid, variant],

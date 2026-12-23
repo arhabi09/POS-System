@@ -37,6 +37,8 @@ export const document = z.strictObject({
   invoiceFile: id.optional(),
   deliveryFile: id.optional(),
   due: z.iso.date().optional(),
+  /** Tanggal barang diterima bila berbeda dari hari ini. */
+  received: z.iso.date().optional(),
   pay: method.optional(),
   discount,
   freight: money.default('0'),

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/session';
 import { Button } from '../ui/kit';
 import { evidence, type Api } from '../cash/model';
-import { dataSchema, type Data, type Props } from './model';
+import { correctionNotice, dataSchema, type Data, type Props } from './model';
 import { Receiving } from './Receiving';
 import { Suppliers, Detail, Comparison, Restock } from './Suppliers';
 import { Debts, Returns } from './Settlement';
@@ -111,7 +111,7 @@ export function Purchases({
         for (const { k, f } of attachments) payload[k] = await evidence(api, f, 'purchasing');
         retry.current = { key, payload };
       }
-      await api(path, retry.current.payload);
+      const result = await api(path, retry.current.payload);
       retry.current = null;
       if (body.type === 'supplier') {
         choose(String(body.supplier));
@@ -120,7 +120,7 @@ export function Purchases({
       notify(
         body.type === 'draft'
           ? 'Draf tersimpan. Tidak ada pesanan yang dikirim.'
-          : 'Berhasil disimpan.',
+          : 'Berhasil disimpan.' + correctionNotice(result),
       );
       set(undefined);
       reload((n) => n + 1);

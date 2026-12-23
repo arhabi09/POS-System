@@ -47,7 +47,7 @@ async function call(url, body, session, status = body ? 201 : 200, headers = {})
     headers: { ...headers, ...(session ? { authorization: 'Bearer ' + session.accessToken } : {}) },
   });
   assert.equal(res.statusCode, status, url + ' status ' + String(res.statusCode));
-  return { data: res.json().data, cookies: res.cookies };
+  return { data: res.json().data, error: res.json(), cookies: res.cookies };
 }
 async function register() {
   const email = randomUUID() + '@example.com';
@@ -328,7 +328,7 @@ try {
   await closingTests(call, session, deviceHeader, active, app, salesHelpers);
   await offlineTests(call, session, deviceHeader, active, app, salesHelpers);
   await reviewTests(call, session, deviceHeader, active, app, approve, salesHelpers);
-  await kitchenTests(call, active, session, deviceHeader, approve, salesHelpers);
+  await kitchenTests(call, active, session, deviceHeader, approve, salesHelpers, app);
   const late = salesHelpers.saleOf('1', '20000');
   late.businessDate = '2022-01-01';
   assert.deepEqual(await salesHelpers.push([late]), ['conflict']);

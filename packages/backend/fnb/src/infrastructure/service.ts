@@ -21,6 +21,7 @@ export type Motion = Ingredient & {
   kind: 'kitchen_hold' | 'kitchen_release' | 'kitchen_waste' | 'produce' | 'material' | 'sale';
   location: 'store' | 'warehouse';
   value: number;
+  source?: string;
 };
 type Hooks = {
   stock: (actions: Motion[], date: string, reason: string) => Promise<number[]>;
@@ -86,6 +87,20 @@ export async function view(
     `SELECT body FROM fnb.bills WHERE outlet_id=$1 AND ($2 OR body->>'status'='open') ORDER BY body->>'opened' DESC`,
     [oid, manager && !openOnly],
   );
+  if (manager && !openOnly) {
+    // HPP mengikuti koreksi setelah pesanan dibayar.
+    const costs = await db.query<{ item: string; cost: number }[]>(
+      `SELECT c.item,sum(-m.amount)::float8 cost FROM fnb.consumption c JOIN inventory.valued_movements m ON m.id=c.movement
+ WHERE c.item=ANY($1::uuid[]) GROUP BY c.item`,
+      [bills.flatMap((b) => b.body.items.map((i) => i.id))],
+    );
+    const byItem = new Map(costs.map((x) => [x.item, round(x.cost)]));
+    for (const b of bills)
+      for (const i of b.body.items) {
+        const cost = byItem.get(i.id);
+        if (cost !== undefined) i.cost = cost;
+      }
+  }
   if (!manager)
     for (const b of bills)
       for (const i of b.body.items) {
@@ -99,6 +114,18 @@ export async function view(
           [oid],
         )
       : [];
+  const corrected = new Map(
+    (
+      await batchCosts(
+        db,
+        batches.map((b) => b.body.id),
+      )
+    ).map((b) => [b.id, b]),
+  );
+  for (const b of batches) {
+    const next = corrected.get(b.body.id);
+    if (next) Object.assign(b.body, { cost: next.cost, actual: next.actual, values: next.values });
+  }
   return {
     date,
     menu,
@@ -107,6 +134,52 @@ export async function view(
     bills: bills.map((x) => x.body),
     batches: batches.map((x) => x.body),
   };
+}
+type BatchMove = {
+  source: string;
+  id: string;
+  kind: 'material' | 'produce';
+  variant: string;
+  value: number;
+};
+/** Nilai batch menurut mutasi bahan dan hasil terkini. Batch tanpa hubungan mutasi dilewati. */
+async function batchCosts(db: EntityManager, ids: string[]) {
+  if (!ids.length) return [];
+  const moves = await db.query<BatchMove[]>(
+    `SELECT source,id,kind,variant_id variant,abs(amount)::float8 value FROM inventory.valued_movements
+ WHERE source=ANY($1::uuid[]) AND kind IN ('material','produce')`,
+    [ids],
+  );
+  const rows = await db.query<{ body: BatchResult }[]>(
+    'SELECT body FROM production.results WHERE id=ANY($1::uuid[])',
+    [[...new Set(moves.map((m) => m.source))]],
+  );
+  return rows.map(({ body }) => {
+    const own = moves.filter((m) => m.source === body.id);
+    const find = (kind: BatchMove['kind'], variant: string) =>
+      own.find((m) => m.kind === kind && m.variant === variant);
+    const actual = body.inputs.map((x) => find('material', x.variant)?.value ?? 0);
+    return {
+      id: body.id,
+      body,
+      actual,
+      cost: round(actual.reduce((n, x) => n + x, body.overhead)),
+      values: body.outputs.map((o) => find('produce', o.variant)?.value ?? 0),
+      movements: body.outputs.map((o) => find('produce', o.variant)?.id),
+    };
+  });
+}
+/** Alokasikan ulang biaya bahan terkoreksi ke hasil batch. Kerugian tidak melebihi biaya baru. */
+export async function batchOutputs(db: EntityManager, ids: string[]) {
+  return (await batchCosts(db, ids)).flatMap((b) => {
+    const values = allocate(b.cost, { ...b.body, loss: Math.min(b.body.loss, b.cost) });
+    return b.body.outputs.flatMap((o, i) => {
+      const movement = b.movements[i];
+      return movement
+        ? [{ movement, variant: o.variant, date: b.body.date, amount: (values[i] ?? 0).toFixed(4) }]
+        : [];
+    });
+  });
 }
 const discount = { kind: 'amount' as const, value: '0' };
 export function cart(b: Bill) {
@@ -252,14 +325,16 @@ export async function execute(
     );
     await save();
     const actual = await h.stock(
-      c.inputs.map((x) => motion(x, 'material', 0, c.location)),
+      c.inputs.map((x) => ({ ...motion(x, 'material', 0, c.location), source: c.id })),
       c.date,
       c.name,
     );
     const cost = round(actual.reduce((x, y) => x + y, c.overhead)),
       values = allocate(cost, c);
     await h.stock(
-      c.outputs.flatMap((o, i) => (o.qty ? [motion(o, 'produce', values[i])] : [])),
+      c.outputs.flatMap((o, i) =>
+        o.qty ? [{ ...motion(o, 'produce', values[i]), source: c.id }] : [],
+      ),
       c.date,
       c.name,
     );

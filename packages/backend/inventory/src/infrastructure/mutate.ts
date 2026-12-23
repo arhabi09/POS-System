@@ -78,6 +78,8 @@ export async function applyStock(
   options: { businessDate?: string } = {},
 ) {
   const short: string[] = [];
+  /** Mutasi masuk yang menutup stok minus, sehingga HPP penjualan sebelumnya perlu dikoreksi. */
+  const covered: { variant: string; incoming: string }[] = [];
   const wid = await warehouse(db, actor);
   const { tid, mid } = actor;
   for (const a of [...actions].sort((l, r) => l.variant.localeCompare(r.variant))) {
@@ -176,6 +178,8 @@ export async function applyStock(
       }
     }
     if (m.short) short.push(a.requestId);
+    if (total < 0n && m.delta + m.transit > 0n)
+      covered.push({ variant: a.variant, incoming: a.requestId });
     const loc = [...keys, a.location];
     const reason = 'reason' in a ? a.reason : (doc?.reason ?? 'Aturan stok');
     if (a.kind === 'rules') {
@@ -225,8 +229,8 @@ export async function applyStock(
       [...keys, decimal(m.transit), decimal(m.amount)],
     );
     await db.query(
-      `INSERT INTO inventory.stock_movements(tenant_id,warehouse_id,variant_id,location,id,fingerprint,kind,reference,actor,reason,business_date,before_qty,delta,reserved,damaged,transit,amount)
- SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($17::date,(clock_timestamp() AT TIME ZONE timezone)::date),$11,$12,$13,$14,$15,$16 FROM core.tenants WHERE id=$1`,
+      `INSERT INTO inventory.stock_movements(tenant_id,warehouse_id,variant_id,location,id,fingerprint,kind,reference,actor,reason,business_date,before_qty,delta,reserved,damaged,transit,amount,source)
+ SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,coalesce($17::date,(clock_timestamp() AT TIME ZONE timezone)::date),$11,$12,$13,$14,$15,$16,$18 FROM core.tenants WHERE id=$1`,
       [
         ...loc,
         a.requestId,
@@ -238,9 +242,10 @@ export async function applyStock(
         row.physical,
         ...[m.delta, m.reserved, m.damaged, m.transit, m.amount].map(decimal),
         options.businessDate ?? null,
+        'source' in a ? a.source : null,
       ],
     );
     if (m.amount !== 0n) required(await journal(a.requestId), 'Periode terkunci.');
   }
-  return { ids: actions.map((a) => a.requestId), short };
+  return { ids: actions.map((a) => a.requestId), short, covered };
 }

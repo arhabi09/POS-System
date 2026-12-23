@@ -228,6 +228,7 @@ export async function executePurchase(
         c.type !== 'invoice' || (!c.deliveryFile && !c.delivery),
         'Surat jalan hanya untuk penerimaan.',
       );
+      ensure(c.type !== 'invoice' || !c.received, 'Tanggal terima hanya untuk penerimaan.');
       if (c.pay) permit(a, 'suppliers.pay');
       const quote = await preview(db, a, c);
       if (quote.approval) permit(a, 'purchasing.approve');

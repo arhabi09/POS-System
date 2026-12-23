@@ -17,3 +17,4 @@ export * from './migrations/20261221191500-promotions.js';
 export * from './infrastructure/promotions.js';
 export { Settlements1798010000000 } from './migrations/20261222230000-settlements.js';
 export * from './migrations/20261223090000-refund-cost.js';
+export * from './migrations/20261223150001-refund-movements.js';

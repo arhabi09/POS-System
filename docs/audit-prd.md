@@ -1,6 +1,6 @@
 # Audit kesesuaian PRD
 
-Draft v0.4 · 23 Desember 2026
+Draft v0.5 · 23 Desember 2026
 
 Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18](prd.md). Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
 
@@ -12,13 +12,13 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 | Katalog | 4 | 0 | 0 | 1 | 3 |
 | Kasir | 15 | 1 | 4 | 1 | 9 |
 | F&B | 10 | 0 | 2 | 3 | 5 |
-| Inventori | 9 | 1 | 0 | 1 | 7 |
+| Inventori | 9 | 0 | 0 | 1 | 8 |
 | Pembelian | 5 | 0 | 0 | 1 | 4 |
 | Pembayaran dan kas | 8 | 0 | 1 | 2 | 5 |
 | Pembukuan | 13 | 0 | 1 | 2 | 10 |
 | Laporan | 5 | 0 | 0 | 2 | 3 |
 | Lintas modul | 11 | 0 | 4 | 3 | 4 |
-| **Total** | **88** | **2** | **13** | **20** | **53** |
+| **Total** | **88** | **1** | **13** | **20** | **54** |
 
 - **Gagal** — perilaku utama tidak memenuhi kriteria.
 - **Belum lengkap** — sebagian kriteria belum dibangun atau keliru.
@@ -27,7 +27,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 
 ## Perbaikan sebelum pilot
 
-Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1, 2, 3, 4, 5 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs) serta [kitchen.mjs](../apps/api/test/kitchen.mjs). Sisanya masih terbuka.
+Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1 sampai 6 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs), [kitchen.mjs](../apps/api/test/kitchen.mjs) serta [recost.mjs](../apps/api/test/recost.mjs). Sisanya masih terbuka.
 
 | Urutan | Masalah | Dampak | ID |
 |---|---|---|---|
@@ -145,7 +145,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | INV-02 | Sesuai | Rata-rata bergerak, bonus, alokasi nilai, kuantitas, berat dan manual tersedia. A menghasilkan Rp12.000 per unit. | Uji pembulatan biaya lintas banyak baris. | [purchase.ts:193](../packages/backend/purchasing/src/domain/purchase.ts#L193), [Receiving.tsx:285](../apps/web/src/purchasing/Receiving.tsx#L285), [purchasing.mjs:70](../apps/api/test/purchasing.mjs#L70) |
 | INV-03 | Sesuai | Kartu stok dan opname memakai dokumen, alasan dan persetujuan. Kasir tanpa izin ditolak. | Cocokkan ulang selisih dengan jurnal kehilangan saat pilot. | [inventory.mjs:69](../apps/api/test/inventory.mjs#L69), [mutate.ts:148](../packages/backend/inventory/src/infrastructure/mutate.ts#L148), [screen.tsx:555](../apps/web/src/inventory/screen.tsx#L555) |
 | INV-04 | Sesuai | Retur terhubung ke penerimaan dan faktur. Tersedia jalur klaim, kredit, penggantian dan koreksi nilai. | Pertahankan uji batas sisa penerimaan dan keterlacakan selisih. | [purchasing.mjs:119](../apps/api/test/purchasing.mjs#L119), [Settlement.tsx:170](../apps/web/src/purchasing/Settlement.tsx#L170), [execute.ts](../packages/backend/purchasing/src/infrastructure/execute.ts) |
-| INV-05 | Gagal | Penerimaan memakai tanggal server. Koreksi harga sementara memakai urutan pencatatan. Tinjauan order menulis catatan dan menghilangkan penanda penghambat. Tidak ditemukan perhitungan ulang HPP sejak tanggal penerimaan mundur. | Dukung tanggal efektif, hitung ulang mutasi dan jurnal untuk periode terbuka, tahan kunci sampai nilai cocok dan tolak perubahan periode terkunci. | [purchasing.ts:69](../apps/api/src/accounts/purchasing.ts#L69), [mutate.ts:160](../packages/backend/inventory/src/infrastructure/mutate.ts#L160), [review.ts:68](../packages/backend/sales/src/infrastructure/review.ts#L68), [reports.ts:106](../packages/backend/accounting/src/infrastructure/reports.ts#L106) |
+| INV-05 | Sesuai | Penerimaan memakai tanggal terima. HPP dihitung ulang sejak tanggal itu dan sejak stok minus tertutup, lalu diteruskan ke retur dan hasil produksi lewat jurnal koreksi. Tanggal masa depan dan tanggal di periode terkunci ditolak. Stok minus menahan kunci bulan walau pesanannya sudah ditinjau. | Batch dan retur yang tercatat sebelum migrasi tidak memiliki penghubung, sehingga koreksinya tidak diteruskan. Penerimaan barang pengganti selalu memakai tanggal hari ini. | [recost.ts](../packages/backend/inventory/src/domain/recost.ts), [stock.ts](../apps/api/src/accounts/stock.ts), [costs.ts](../packages/backend/accounting/src/infrastructure/costs.ts), [recost.mjs](../apps/api/test/recost.mjs) |
 | INV-06 | Sesuai | Toko dan Gudang, rak, bin dan permintaan kekurangan tersedia. Pengujian memakai 5 dan 48 unit. | Pertahankan pengujian data kasir tanpa modal. | [inventory.mjs:32](../apps/api/test/inventory.mjs#L32), [query.ts:80](../packages/backend/inventory/src/infrastructure/query.ts#L80), [sale.ts:147](../apps/mobile/src/sales/sale.ts#L147) |
 | INV-07 | Sesuai | Ada pengajuan, pengiriman, penerimaan parsial, sisa perjalanan dan idempotensi. | Ulangi transfer dua arah dengan petugas berbeda. | [inventory.mjs:42](../apps/api/test/inventory.mjs#L42), [stock.ts:102](../packages/backend/inventory/src/domain/stock.ts#L102) |
 | INV-08 | Sesuai | Reservasi, pembatalan, persaingan reservasi, minimum dan saran berbasis sumber tersedia. | Pertahankan contoh 100 fisik, 20 reservasi dan 5 rusak. | [inventory.mjs:81](../apps/api/test/inventory.mjs#L81), [query.ts:70](../packages/backend/inventory/src/infrastructure/query.ts#L70) |
@@ -226,3 +226,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | 0.2 | 22 Desember 2026 | Perbarui status ACC-07, NFR-02, NFR-10 dan REP-04 setelah perbaikan shift, sinkronisasi dan kunci bulan. |
 | 0.3 | 23 Desember 2026 | Perbarui status POS-01 setelah perbaikan kas seharusnya dan rekap tutup shift. |
 | 0.4 | 23 Desember 2026 | Perbarui status POS-06 dan temuan ACC-08 setelah perbaikan retur racikan dan paket. |
+| 0.5 | 23 Desember 2026 | Perbarui status INV-05 setelah perbaikan penerimaan mundur dan koreksi HPP. |

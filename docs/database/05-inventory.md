@@ -1,6 +1,6 @@
 # 05 — Inventori dan gudang
 
-Draft v0.5 · 18 Desember 2026
+Draft v0.6 · 23 Desember 2026
 
 Keputusan MVP berlaku untuk semua paket termasuk Starter. Satu outlet memiliki satu gudang untuk perhitungan nilai persediaan dengan dua lokasi fisik otomatis, **Toko** dan **Gudang**. Gudang fisik dapat berada di kios atau lantai berbeda. Karyawan melihat nama lokasi, alamat atau petunjuk akses dan, bila diisi, rak dan bin. Saldo kedua lokasi selalu terpisah.
 
@@ -16,7 +16,7 @@ Bagian ini mencatat cakupan yang sudah dibangun untuk INV-03 dan INV-06 sampai I
 - **Opname.** `count` menyimpan fisik dan saldo acuan saat dihitung dalam satu `batch`. Hanya satu observasi tertunda per varian dan lokasi. `approve` menerapkan selisih terhadap saldo terkini sehingga contoh 20 → 16 di atas terpenuhi. Penghitung tidak boleh menyetujui observasinya sendiri kecuali pemilik.
 - **Jurnal.** Setiap mutasi bernilai tidak nol langsung diposting lewat `postStockJournal`. Lihat [domain 10](10-accounting.md#implementasi-awal). Mutasi pada periode tertutup ditolak.
 - **Bacaan.** `GET /v1/inventory/:outlet` mengembalikan saldo kedua lokasi, total, transit dan dokumen aktif. `GET /v1/inventory/:outlet/:variant` mengembalikan kartu stok. Nilai, biaya rata-rata dan referensi jurnal hanya tampil dengan `products.view_cost`.
-- **Penjualan.** Modul penjualan memakai aksi internal `sale` yang tidak tersedia di API stok. Aksi ini memerlukan `sales.create`, melewati varian tanpa pelacakan stok, memakai tanggal bisnis shift dan boleh membuat stok Toko minus. Baris yang kurang ditandai `stock_short` pada pesanan. Nilai keluar dibatasi nilai persediaan tersisa sehingga kuantitas minus bernilai nol sampai ditinjau.
+- **Penjualan.** Modul penjualan memakai aksi internal `sale` yang tidak tersedia di API stok. Aksi ini memerlukan `sales.create`, melewati varian tanpa pelacakan stok, memakai tanggal bisnis shift dan boleh membuat stok Toko minus. Baris yang kurang ditandai `stock_short` pada pesanan. Nilai keluar dibatasi nilai persediaan tersisa sehingga kuantitas minus bernilai nol sampai barang berikutnya diterima dan [HPP dihitung ulang](#koreksi-hpp).
 - **Kebijakan stok minus (INV-05).** `sales.settings.stock_policy`: `block` (bawaan) menolak pembayaran saat stok Toko kurang, `allow` melanjutkan, `allow_with_approval` meminta persetujuan supervisor (aksi `stock`) yang dicatat di `sales.orders.stock_approval`. Perangkat menerapkan kebijakan terakhir yang tersimpan; server tetap memposting dan menandai `stock_short`. Persetujuan memerlukan koneksi, jadi outlet dengan sinyal buruk sebaiknya memakai `allow`.
 - **Retur penjualan.** Aksi internal `return` menambah stok Toko dengan HPP asli per unit dari mutasi jual. Barang rusak menambah fisik sekaligus jumlah rusak sehingga tidak tersedia untuk dijual.
 - **Kasir Android.** `POST /v1/identity/cashier/inventory` membaca stok satu varian di outlet perangkat dan hanya menerima `request`, `receive` dan `cancel`. Lihat [TDD 12](../technical/12-mobile.md#stok-di-kasir).
@@ -54,6 +54,16 @@ Ikuti [konvensi database](conventions.md) dan satuan dasar [varian](04-catalog.m
 Moving Average berlaku per varian per gudang valuasi sejak MVP. Sepuluh unit @Rp10.000 ditambah 20 unit @Rp13.000 menghasilkan Rp360.000 untuk 30 unit. Setelah menjual lima unit, HPP Rp60.000 dan nilai tersisa Rp300.000. Perubahan metode setelah transaksi memerlukan migrasi khusus dan rekonsiliasi dengan jurnal.
 
 Owner memilih `block` (default), `allow` atau `allow_with_approval` dengan persetujuan supervisor untuk stok minus. Jika dua perangkat offline menjual unit terakhir, simpan kedua struk, tandai konflik dan HPP sementara, lalu blokir tutup buku. Jangan menganggap modal nol jika harga terakhir belum tersedia. Setelah rekonsiliasi, hitung ulang otomatis sejak transaksi terdampak dalam periode terbuka. Catat selisih biaya dan jurnal koreksi tanpa mengubah mutasi lama. Tolak input mundur ke periode terkunci.
+
+### Koreksi HPP
+
+[Migrasi koreksi HPP](../../packages/backend/inventory/src/migrations/20261223150000-cost-adjustments.ts) memenuhi [INV-05](../prd.md#pembelian-gudang-dan-hpp) tanpa mengubah mutasi lama.
+
+- **Pemicu.** Penerimaan bertanggal mundur menghitung ulang sejak tanggal terima. Barang masuk yang menutup stok minus menghitung ulang sejak stok mulai minus. Penjualan terlambat tidak memicu hitung ulang sendiri.
+- **Penyimpanan.** `inventory.cost_adjustments` menyimpan selisih per mutasi pada tanggal bisnis mutasi asal dan hanya bisa ditambah. Tampilan `inventory.valued_movements` menjumlahkan nilai asli dan koreksinya. Laporan membaca nilai dari tampilan ini.
+- **Urutan.** Mutasi diurutkan menurut tanggal bisnis, lalu waktu catat. Penerimaan mundur berlaku sejak awal harinya. Barang keluar memakai rata-rata saat itu. Unit yang keluar saat stok habis menerima biaya penerimaan berikutnya, mulai dari yang terlama.
+- **Penerusan.** `stock_movements.source` menghubungkan retur ke mutasi jual, serta bahan dan hasil ke batch produksi. Koreksi bahan mengalokasikan ulang biaya batch, lalu mengoreksi penjualan dan retur hasilnya.
+- **Batas.** Perhitungan dimulai paling awal sehari setelah periode tertutup terakhir. Batch dan retur sebelum migrasi tidak memiliki `source`, sehingga nilainya tetap. Penambahan stok tanpa biaya mempertahankan nilai saat dicatat.
 
 ## Opname dan penyesuaian
 
@@ -97,3 +107,4 @@ FIFO menentukan urutan konsumsi lapisan biaya. FEFO memprioritaskan pengambilan 
 | 0.3 | 18 Desember 2026 | Catat aksi internal penjualan dan stok Toko minus yang ditandai. |
 | 0.4 | 18 Desember 2026 | Catat aksi internal retur penjualan. |
 | 0.5 | 18 Desember 2026 | Catat kebijakan stok minus per outlet. |
+| 0.6 | 23 Desember 2026 | Catat koreksi HPP untuk penerimaan mundur dan stok minus. |
