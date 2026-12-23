@@ -7,6 +7,7 @@ export {
   type CartLineTotals,
   type Discount,
 } from './cart';
+export { refundPart, type RefundLine, type Returned } from './refund';
 export { canonicalJson } from './canonical';
 export {
   quote,

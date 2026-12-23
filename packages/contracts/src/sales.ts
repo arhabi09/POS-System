@@ -24,15 +24,17 @@ export const discountSchema = z.strictObject({
   kind: z.enum(['amount', 'percent']),
   value: z.string().regex(/^(0|[1-9]\d{0,14})(\.\d{1,2})?$/),
 });
+/** Aplikasi lama dapat mengirim bagian baris minus. Server memakai pembagiannya sendiri. */
+const shareSchema = z.string().regex(/^-?(0|[1-9]\d{0,14})$/);
 const lineTotals = z.strictObject({
   id: z.uuid(),
   gross: rupiahSchema,
   lineDiscount: rupiahSchema,
-  orderDiscount: rupiahSchema,
-  net: rupiahSchema,
-  service: rupiahSchema,
-  tax: rupiahSchema,
-  total: rupiahSchema,
+  orderDiscount: shareSchema,
+  net: shareSchema,
+  service: shareSchema,
+  tax: shareSchema,
+  total: shareSchema,
 });
 export const cartTotalsSchema = z.strictObject({
   lines: z.array(lineTotals).min(1),
@@ -249,6 +251,8 @@ export const receiptLookup = z.object({
       quantity: z.string(),
       refunded: z.string(),
       total: z.string(),
+      /** Nominal yang sudah diretur untuk baris ini. */
+      returned: z.string().optional(),
       /** Racikan per pesanan: barangnya tidak pernah masuk stok. */
       prepared: z.boolean().default(false),
     }),

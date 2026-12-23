@@ -1,6 +1,6 @@
 # Audit kesesuaian PRD
 
-Draft v0.5 · 23 Desember 2026
+Draft v0.6 · 23 Desember 2026
 
 Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18](prd.md). Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
 
@@ -10,15 +10,15 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 |---|---|---|---|---|---|
 | Langganan dan aktivasi | 8 | 0 | 1 | 4 | 3 |
 | Katalog | 4 | 0 | 0 | 1 | 3 |
-| Kasir | 15 | 1 | 4 | 1 | 9 |
+| Kasir | 15 | 0 | 4 | 1 | 10 |
 | F&B | 10 | 0 | 2 | 3 | 5 |
 | Inventori | 9 | 0 | 0 | 1 | 8 |
 | Pembelian | 5 | 0 | 0 | 1 | 4 |
 | Pembayaran dan kas | 8 | 0 | 1 | 2 | 5 |
 | Pembukuan | 13 | 0 | 1 | 2 | 10 |
 | Laporan | 5 | 0 | 0 | 2 | 3 |
-| Lintas modul | 11 | 0 | 4 | 3 | 4 |
-| **Total** | **88** | **1** | **13** | **20** | **54** |
+| Lintas modul | 11 | 0 | 3 | 3 | 5 |
+| **Total** | **88** | **0** | **12** | **20** | **56** |
 
 - **Gagal** — perilaku utama tidak memenuhi kriteria.
 - **Belum lengkap** — sebagian kriteria belum dibangun atau keliru.
@@ -27,7 +27,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 
 ## Perbaikan sebelum pilot
 
-Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1 sampai 6 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs), [kitchen.mjs](../apps/api/test/kitchen.mjs) serta [recost.mjs](../apps/api/test/recost.mjs). Sisanya masih terbuka.
+Urutan berdasarkan risiko uang atau transaksi hilang. Hanya urutan 7 yang masih terbuka. Perbaikan lainnya dicakup [closing.mjs](../apps/api/test/closing.mjs), [kitchen.mjs](../apps/api/test/kitchen.mjs), [recost.mjs](../apps/api/test/recost.mjs) dan [rounding.mjs](../apps/api/test/rounding.mjs).
 
 | Urutan | Masalah | Dampak | ID |
 |---|---|---|---|
@@ -53,12 +53,12 @@ Setelah itu lengkapi kebutuhan yang belum memiliki layar atau alur: pembayaran E
 
 ## Reproduksi masalah
 
-Hasil berikut adalah keadaan sebelum perbaikan. C, E, F, G dan H sudah diperbaiki.
+Hasil berikut adalah keadaan sebelum perbaikan. Semuanya sudah diperbaiki.
 
 | Kode | Langkah | Hasil |
 |---|---|---|
 | C | Tutup shift dengan selisih Rp5.000 lalu kunci bulan | Penguncian diterima dan daftar penghambat kosong |
-| D | Beri diskon transaksi pada keranjang yang memuat baris gratis | Baris gratis bernilai minus Rp1 |
+| D | Beri diskon transaksi pada keranjang yang memuat baris gratis | Baris gratis bernilai minus Rp1. Kontrak API menolak nilai minus, sehingga seluruh kiriman antrean kasir ikut tertahan |
 | E | Kunci periode saat perangkat lama terakhir melaporkan nol transaksi tertunda | Penguncian diterima |
 | F | Selesaikan semua konflik di antrean tinjau lalu buka laporan | Dua konflik masih tampil |
 | G | Tutup paksa shift lalu kirim penjualan dari shift itu | `rejected`, pesan "Shift sudah ditutup.". Tidak ada pesanan, bukti event atau entri antrean tinjau |
@@ -108,7 +108,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 |---|---|---|---|---|
 | POS-01 | Sesuai | Kas seharusnya tampil setelah hitungan disimpan, dan hitung ulang tercatat di alasan. Rekap memuat tunai, QRIS, lainnya, kasbon, void dan refund. Pembayaran meja dan biaya dari dashboard ikut dihitung, termasuk saat offline setelah data server pernah diambil. | Uji di ponsel dan tablet asli. Biaya dari dashboard yang belum sempat diambil perangkat baru terhitung setelah online. | [recap.ts](../packages/backend/sales/src/infrastructure/recap.ts), [useCount.ts](../apps/mobile/src/shift/useCount.ts), [logic.test.ts](../apps/mobile/src/shift/logic.test.ts), [closing.mjs](../apps/api/test/closing.mjs), [kitchen.mjs](../apps/api/test/kitchen.mjs) |
 | POS-02 | Sesuai | Ada kode kamera, input scanner, konversi dus, kuantitas dan penghitungan kembali harga grosir. | Uji scanner fisik bersama NFR-06. | [catalog.mjs:64](../apps/api/test/catalog.mjs#L64), [sales.mjs:77](../apps/api/test/sales.mjs#L77), [sale.ts:99](../apps/mobile/src/sales/sale.ts#L99) |
-| POS-03 | Gagal | Reproduksi D menghasilkan baris negatif saat sisa diskon jatuh ke baris gratis. Total keranjang masih positif. | Batasi diskon per baris sebesar saldo yang dapat didiskon dan uji alokasi ulang sampai retur. | [cart.ts:52](../packages/business-logic/src/cart.ts#L52), [cart.ts:80](../packages/business-logic/src/cart.ts#L80) |
+| POS-03 | Sesuai | Diskon transaksi per baris dibatasi nilai barisnya. Sisa pembulatan jatuh ke baris terakhir yang masih bernilai, sehingga baris gratis tetap nol. | Pertahankan uji acak alokasi. | [cart.ts](../packages/business-logic/src/cart.ts), [cart.test.ts](../packages/business-logic/src/cart.test.ts), [rounding.mjs](../apps/api/test/rounding.mjs) |
 | POS-04 | Belum lengkap | Kontrak mengenal EDC dan wallet. Kasir hanya menawarkan tunai, QRIS, transfer, tempo dan kasbon. Transfer menyaring channel transfer saja. Campuran QRIS dan tunai tersedia. | Sediakan konfigurasi serta pembayaran EDC dan dompet digital, termasuk kombinasi, verifikasi dan kembalian. | [PayScreen.tsx:32](../apps/mobile/src/sell/PayScreen.tsx#L32), [Transfer.tsx:35](../apps/mobile/src/sell/Transfer.tsx#L35), [commands.ts:26](../packages/backend/payment/src/domain/commands.ts#L26), [Qris.tsx:666](../apps/web/src/settings/Qris.tsx#L666) |
 | POS-05 | Perlu bukti | Cetak, antrean, cetak ulang dan berbagi sistem tersedia. Simulasi belum membuktikan keluaran kertas dan WhatsApp. | Cabut dan sambung ulang kedua printer. Hitung nomor struk serta transaksi di server. | [thermal.test.ts:19](../apps/mobile/src/thermal.test.ts#L19), [PayScreen.tsx](../apps/mobile/src/sell/PayScreen.tsx), [History.tsx:144](../apps/mobile/src/more/History.tsx#L144) |
 | POS-06 | Sesuai | Kasir memilih kondisi tiap baris. Racikan yang belum dibuat mengembalikan bahan sesuai penjualan, makanan yang sudah dibuat tidak mengubah stok dan HPP, dan paket rusak hanya memasukkan barang jadinya ke stok rusak. | Satu paket hanya memiliki satu kondisi per retur. Pertimbangkan retur per komponen bila pilot membutuhkannya. | [refunds.ts](../packages/backend/sales/src/infrastructure/refunds.ts), [kitchen-stock.ts](../apps/api/src/accounts/kitchen-stock.ts), [RefundScreen.tsx](../apps/mobile/src/more/RefundScreen.tsx), [kitchen.mjs](../apps/api/test/kitchen.mjs) |
@@ -210,7 +210,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | NFR-02 | Sesuai | Kirim ulang tidak menggandakan data. Reproduksi G dan H diperbaiki di v0.2. Penjualan terlambat dibukukan dan ditandai, event tertolak menyimpan bukti, dan antrean tetap berjalan. | Ulangi dengan antrean besar di perangkat pilot. | [sales.ts](../apps/api/src/accounts/sales.ts), [events.ts](../packages/backend/sales/src/infrastructure/events.ts), [closing.mjs](../apps/api/test/closing.mjs) |
 | NFR-03 | Perlu bukti | Angka p95 berasal dari emulator Android 16 dan tidak mencakup render layar. | Ukur 100 transaksi pada Android 8 RAM 2 GB termasuk respons layar. | [benchmark.ts:7](../apps/mobile/src/sales/benchmark.ts#L7) |
 | NFR-04 | Perlu bukti | PIN, pencabutan akses, ekspor dan anonimisasi diuji. Latihan pemulihan database lokal tercatat di TDD 18. Jadwal cadangan, objek bukti dan enkripsi lingkungan tujuan belum terbukti. | Jalankan cadangan terjadwal dan pemulihan penuh di staging, termasuk berkas bukti. | [backup.sh](../infrastructure/scripts/backup.sh), [restore-drill.sh](../infrastructure/scripts/restore-drill.sh), [activity.ts:22](../apps/api/src/accounts/activity.ts#L22) |
-| NFR-05 | Belum lengkap | Penjualan memakai desimal. Retur memakai bilangan pecahan JavaScript dan sisa pembulatan layanan serta pajak tidak dialokasikan. Pajak Rp10 pada tiga unit yang diretur satu per satu hanya kembali Rp9 menurut rumus di kode. | Pakai desimal pada retur dan berikan sisa layanan serta pajak ke retur terakhir. | [refunds.ts:95](../packages/backend/sales/src/infrastructure/refunds.ts#L95) |
+| NFR-05 | Sesuai | Penjualan dan nominal retur memakai desimal. Retur bertahap dihitung kumulatif, sehingga nominal, layanan dan pajak kembali persis seperti struk asal. Laporan memakai pembagian yang sama dengan jurnal. | Retur sebelum migrasi memakai pembulatan lama. Biaya bahan F&B masih dihitung dengan bilangan pecahan JavaScript lalu dibulatkan ke enam desimal. | [refund.ts](../packages/business-logic/src/refund.ts), [refunds.ts](../packages/backend/sales/src/infrastructure/refunds.ts), [rounding.mjs](../apps/api/test/rounding.mjs) |
 | NFR-06 | Belum lengkap | Laci hanya terbuka lewat tombol tes, tidak saat pembayaran tunai. Layar meja di Android dan sejumlah layar web, seperti Pembukuan, Pembelian, Rekonsiliasi bank dan Langganan, hanya berbahasa Indonesia. Belum ada uji printer, laci atau scanner fisik. | Buka laci setelah tunai tersimpan, terjemahkan layar tersisa dan jalankan uji perangkat pilot. | [Printer.tsx:110](../apps/mobile/src/shell/Printer.tsx#L110), [thermal.ts:37](../apps/mobile/src/thermal.ts#L37), [Kitchen.tsx](../apps/mobile/src/sell/Kitchen.tsx), [Books.tsx](../apps/web/src/books/Books.tsx), [Purchases.tsx](../apps/web/src/purchasing/Purchases.tsx) |
 | NFR-07 | Sesuai | Pelaku, perangkat, alasan serta harga lama dan baru tercatat. Kegagalan audit membatalkan perubahan. Edit dan hapus ditolak. | Perluas log terpusat ke void, izin dan pengaturan sesuai domain 11. | [20261222163000-pilot.ts:18](../packages/backend/audit/src/migrations/20261222163000-pilot.ts#L18), [catalog.mjs:77](../apps/api/test/catalog.mjs#L77) |
 | NFR-08 | Sesuai | Refund keenam memicu satu peringatan. Filter, tinjauan ganda dan isolasi usaha diuji. | Pertahankan uji ambang. | [20261222163000-pilot.ts:28](../packages/backend/audit/src/migrations/20261222163000-pilot.ts#L28), [sales-b.mjs:191](../apps/api/test/sales-b.mjs#L191) |
@@ -227,3 +227,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | 0.3 | 23 Desember 2026 | Perbarui status POS-01 setelah perbaikan kas seharusnya dan rekap tutup shift. |
 | 0.4 | 23 Desember 2026 | Perbarui status POS-06 dan temuan ACC-08 setelah perbaikan retur racikan dan paket. |
 | 0.5 | 23 Desember 2026 | Perbarui status INV-05 setelah perbaikan penerimaan mundur dan koreksi HPP. |
+| 0.6 | 23 Desember 2026 | Perbarui status POS-03 dan NFR-05 setelah perbaikan pembulatan jual dan retur. |

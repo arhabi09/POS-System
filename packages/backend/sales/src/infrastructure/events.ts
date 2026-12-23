@@ -5,6 +5,7 @@ import {
   roundMoney,
   promotionalCart,
   type BuyGetPromotion,
+  type CartTotals,
 } from '@pos/business-logic';
 import {
   denominations,
@@ -190,6 +191,19 @@ async function approvedPrice(db: EntityManager, ctx: SalesContext, approval: str
   }
 }
 
+/**
+ * Uang yang dibayar harus sama. Pembagian pembulatan antarbaris dari aplikasi versi lain boleh
+ * berbeda karena server menyimpan dan menjurnal pembagiannya sendiri.
+ */
+function sameTotals(server: CartTotals, client: CartTotals) {
+  const money = (t: CartTotals) =>
+    JSON.stringify([
+      [t.subtotal, t.lineDiscount, t.orderDiscount, t.service, t.tax, t.total],
+      t.lines.map((l) => [l.id, l.gross, l.lineDiscount]),
+    ]);
+  return money(server) === money(client);
+}
+
 export async function completeSale(
   db: EntityManager,
   ctx: SalesContext,
@@ -258,7 +272,7 @@ export async function completeSale(
     return fail('PROMO_INVALID', 'Periksa promo dan diskon.');
   }
   const { totals, applied } = calculated;
-  if (JSON.stringify(totals) !== JSON.stringify(p.totals))
+  if (!sameTotals(totals, p.totals))
     fail('SALES_TOTAL_MISMATCH', 'Total penjualan tidak sesuai perhitungan server.');
   const cash = BigInt(p.payment.tendered) - BigInt(p.payment.change);
   const unpaid = BigInt(totals.total) - cash;

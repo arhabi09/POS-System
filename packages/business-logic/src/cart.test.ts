@@ -85,4 +85,66 @@ describe('calculateCart', () => {
       ),
     ).toThrow(InvalidAmountError);
   });
+
+  it('never gives a free line part of the discount, service or tax remainder', () => {
+    const free = line('free', '5000', '1', { kind: 'percent', value: '100' });
+    const r = calculateCart(
+      base([line('a', '3333', '1'), line('b', '3333', '1'), line('c', '1', '1'), free], {
+        discount: { kind: 'amount', value: '6666' },
+        serviceRate: '100',
+        taxRate: '100',
+      }),
+    );
+    expect(r.lines[3]).toMatchObject({ orderDiscount: '0', net: '0', total: '0' });
+    expect(r.lines.reduce((n, l) => n + Number(l.orderDiscount), 0)).toBe(6666);
+    expect(r.lines.every((l) => Number(l.net) >= 0)).toBe(true);
+    expect(r.lines.reduce((n, l) => n + Number(l.total), 0)).toBe(Number(r.total));
+  });
+
+  it('keeps each line total equal to the paid price when tax is included', () => {
+    const r = calculateCart(
+      base([line('a', '3333', '1'), line('b', '3333', '1'), line('c', '3333', '1')], {
+        taxRate: '11',
+        taxIncluded: true,
+      }),
+    );
+    expect(r.lines.map((l) => l.total)).toEqual(['3333', '3333', '3333']);
+    expect(r.lines.reduce((n, l) => n + Number(l.tax), 0)).toBe(Number(r.tax));
+  });
+
+  it('keeps every line non-negative and every column adding up', () => {
+    const wrong: unknown[] = [];
+    let seed = 7;
+    const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let n = 0; n < 500; n++) {
+      const lines = Array.from({ length: 1 + next(6) }, (_, i) =>
+        line(
+          String(i),
+          String(next(4) ? next(30) : next(90000)),
+          String(1 + next(3)),
+          next(4) ? none : { kind: 'percent', value: '100' },
+        ),
+      );
+      const input = base(lines, {
+        serviceRate: String(next(3) * 5),
+        taxRate: String(next(3) * 11),
+        taxIncluded: next(2) === 1,
+      });
+      const room = calculateCart(input);
+      const max = Number(room.subtotal) - Number(room.lineDiscount);
+      const r = calculateCart({
+        ...input,
+        discount: { kind: 'amount', value: String(next(max + 1)) },
+      });
+      const adds = (['orderDiscount', 'service', 'tax', 'total'] as const).every(
+        (key) =>
+          r.lines.every((l) => Number(l[key]) >= 0) &&
+          r.lines.reduce((s, l) => s + Number(l[key]), 0) === Number(r[key]),
+      );
+      const free = r.lines.every((l) => Number(l.net) >= 0 && (l.net !== '0' || l.total === '0'));
+      if (!adds || !free) wrong.push({ input, r });
+    }
+    expect(wrong).toEqual([]);
+    // CI menguji semua paket bersamaan dan jauh lebih lambat.
+  }, 20_000);
 });

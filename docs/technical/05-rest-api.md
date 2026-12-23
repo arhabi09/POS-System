@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.13 · 23 Desember 2026
+Aktif v1.14 · 23 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -150,7 +150,7 @@ Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uan
 | `GET/POST sales/:outlet/incentive-policy` | Owner membaca atau mengubah kebijakan insentif. |
 | `POST sales/shifts/:id/settle` | Pemilik atau pemegang `sales.void.approve` menyetujui selisih kas dengan `reason`. `counted` hanya untuk shift yang ditutup paksa tanpa hitungan. |
 | `GET identity/cashier/shifts/:id` | Isi laci dan rekap shift terminal sendiri per ID transaksi, untuk pemegang `cash.record`. Diminta setelah kasir menyimpan hitungan. |
-| `GET identity/cashier/receipts/:nomor` | Struk outlet beserta sisa yang bisa diretur. `prepared` menandai racikan per pesanan. |
+| `GET identity/cashier/receipts/:nomor` | Struk outlet beserta sisa yang bisa diretur. `prepared` menandai racikan per pesanan. `returned` berisi nominal baris yang sudah diretur. |
 | `POST identity/cashier/refund` | Refund tunai. `condition` tiap baris: `resellable`, `damaged` atau `consumed`. |
 | `GET identity/cashier/checkout` | Daftar jasa, sisa penyerahan dan aturan insentif. |
 | `POST identity/cashier/checkout` | [Prabayar, penyerahan, pertukaran dan insentif](../../apps/api/src/accounts/extras.ts). |
@@ -220,3 +220,4 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 | 1.11 | 23 Desember 2026 | Tambahkan rekap shift untuk kasir. |
 | 1.12 | 23 Desember 2026 | Tambahkan kondisi retur `consumed` dan penanda racikan. |
 | 1.13 | 23 Desember 2026 | Tambahkan tanggal terima dan ringkasan koreksi HPP pada pembelian. |
+| 1.14 | 23 Desember 2026 | Tambahkan nominal yang sudah diretur pada pencarian struk. |

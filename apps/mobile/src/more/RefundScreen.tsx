@@ -27,6 +27,7 @@ import type { Register } from '../sales/register';
 import {
   conditionOf,
   conditionsOf,
+  lineRefund,
   qtyText,
   refundEstimate,
   refundable,
@@ -316,7 +317,7 @@ export function RefundScreen({
                       </T>
                     </View>
                     <T size={14} weight={700}>
-                      {money((Number(i.total) * q) / Number(i.quantity))}
+                      {money(lineRefund(i, qtyText(q)))}
                     </T>
                   </Pressable>
                   {on && (

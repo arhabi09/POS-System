@@ -48,21 +48,23 @@ export function discountOf(base: Decimal, d: Discount): Decimal {
   return amount;
 }
 
-/** Bagi `total` sebanding `weights`, dibulatkan ke bawah per rupiah agar tidak ada bagian negatif; sisa ke elemen terakhir. */
-export function allocate(total: Decimal, weights: Decimal[]): Decimal[] {
+/**
+ * Bagi `total` sebanding `weights`, dibulatkan ke bawah per rupiah. Sisanya ke elemen terakhir yang
+ * berbobot. Dengan `capped`, bagian tidak melebihi bobotnya dan sisa berlanjut ke elemen sebelumnya.
+ */
+export function allocate(total: Decimal, weights: Decimal[], capped = false): Decimal[] {
   const sum = weights.reduce((a, w) => a.plus(w), new D(0));
-  const out: Decimal[] = [];
-  let used = new D(0);
-  weights.forEach((w, i) => {
-    const part =
-      i === weights.length - 1
-        ? total.minus(used)
-        : sum.isZero()
-          ? new D(0)
-          : total.times(w).div(sum).toDecimalPlaces(0, Decimal.ROUND_DOWN);
-    out.push(part);
-    used = used.plus(part);
-  });
+  const out = weights.map((w) =>
+    sum.isZero() ? new D(0) : total.times(w).div(sum).toDecimalPlaces(0, Decimal.ROUND_DOWN),
+  );
+  let rest = out.reduce((a, part) => a.minus(part), total);
+  for (let i = weights.length - 1; i >= 0 && rest.greaterThan(0); i--) {
+    const weight = weights[i] ?? new D(0);
+    const part = out[i] ?? new D(0);
+    const extra = capped ? Decimal.min(rest, weight.minus(part)) : weight.isZero() ? 0 : rest;
+    out[i] = part.plus(extra);
+    rest = rest.minus(extra);
+  }
   return out;
 }
 
@@ -77,19 +79,20 @@ export function calculateCart(input: CartInput): CartTotals {
   const lineDiscount = input.lines.map((l, i) => discountOf(gross[i] ?? new D(0), l.discount));
   const afterLine = gross.map((g, i) => g.minus(lineDiscount[i] ?? 0));
   const subtotalAfterLine = afterLine.reduce((a, b) => a.plus(b), new D(0));
-  const orderDiscount = allocate(discountOf(subtotalAfterLine, input.discount), afterLine);
+  const orderDiscount = allocate(discountOf(subtotalAfterLine, input.discount), afterLine, true);
   const net = afterLine.map((a, i) => a.minus(orderDiscount[i] ?? 0));
   const netTotal = net.reduce((a, b) => a.plus(b), new D(0));
   const base = input.taxIncluded ? rupiah(netTotal.times(100).div(taxRate.plus(100))) : netTotal;
   const service = rupiah(base.times(serviceRate).div(100));
-  const tax =
-    input.taxIncluded && serviceRate.isZero()
-      ? netTotal.minus(base)
-      : rupiah(base.plus(service).times(taxRate).div(100));
+  // Tanpa layanan, harga termasuk pajak tidak berubah, jadi total baris sama dengan harga bersihnya.
+  const priceIsTotal = input.taxIncluded && serviceRate.isZero();
+  const tax = priceIsTotal
+    ? netTotal.minus(base)
+    : rupiah(base.plus(service).times(taxRate).div(100));
   const total = base.plus(service).plus(tax);
-  const lineBase = allocate(base, net);
+  const lineBase = allocate(base, net, true);
   const lineService = allocate(service, net);
-  const lineTax = allocate(tax, net);
+  const lineTax = priceIsTotal ? net.map((n, i) => n.minus(lineBase[i] ?? 0)) : allocate(tax, net);
   const sum = (xs: Decimal[]) => text(xs.reduce((a, b) => a.plus(b), new D(0)));
   return {
     lines: input.lines.map((l, i) => ({
