@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { DATA_SOURCE } from '@pos/backend-shared-kernel/database';
 import { selectTenant } from '@pos/backend-core';
+import { roundingTests } from './rounding.mjs';
 
 // Persetujuan supervisor lewat PIN di perangkat kasir.
 export async function approvalTests(call, session, header, owner, app) {
@@ -254,6 +255,7 @@ export async function refundTests(call, session, header, owner, app, approve, he
   ]);
   assert.equal(await storeStock(pcs.variantId), stockBefore);
   process.stdout.write('Refund, HPP asli, laci, jurnal dan void lulus.\n');
+  await roundingTests({ call, session, header, owner, db, approve, helpers });
 }
 
 // Harga berizin, serah terima shift dan tutup paksa.

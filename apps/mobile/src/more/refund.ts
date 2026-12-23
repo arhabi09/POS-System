@@ -1,3 +1,4 @@
+import { refundPart } from '@pos/business-logic';
 import type { ReceiptLookup, RefundCondition } from '@pos/contracts';
 
 export type Picks = Record<string, { quantity: number; condition?: RefundCondition | undefined }>;
@@ -32,10 +33,17 @@ export function refundLines(found: ReceiptLookup, picks: Picks) {
     }));
 }
 
-/** Perkiraan nominal refund: total baris asal (termasuk alokasi diskon dan pajak) per unit. */
+/** Nominal refund satu baris dengan pembulatan yang sama seperti server. */
+export function lineRefund(i: Item, quantity: string) {
+  const line = { quantity: i.quantity, total: i.total, service: '0', tax: '0' };
+  const none = { quantity: '0', amount: '0', service: '0', tax: '0' };
+  const amount = i.returned ?? refundPart(line, none, i.refunded).amount;
+  return Number(refundPart(line, { ...none, quantity: i.refunded, amount }, quantity).amount);
+}
+/** Nominal refund seluruh baris, termasuk alokasi diskon dan pajak. */
 export function refundEstimate(found: ReceiptLookup, lines: ReturnType<typeof refundLines>) {
   return lines.reduce((n, l) => {
     const i = found.items.find((x) => x.id === l.item);
-    return n + (i ? (Number(i.total) * Number(l.quantity)) / Number(i.quantity) : 0);
+    return n + (i ? lineRefund(i, l.quantity) : 0);
   }, 0);
 }

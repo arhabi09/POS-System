@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { conditionsOf, refundEstimate, refundLines } from './refund';
+import { conditionsOf, lineRefund, refundEstimate, refundLines } from './refund';
 
 const found = {
   id: '0190f0a0-0000-7000-8000-000000000001',
@@ -60,4 +60,14 @@ it('racikan dianggap sudah dibuat kecuali kasir memilih sebaliknya', () => {
   expect(conditions()).toEqual(['consumed', 'resellable']);
   expect(conditions('resellable')).toEqual(['resellable', 'resellable']);
   expect(conditionsOf({ prepared: true })).not.toContain('damaged');
+});
+
+it('memakai pembulatan server, termasuk sisa pada retur terakhir', () => {
+  const [coffee] = found.items;
+  if (!coffee) throw Error();
+  const amount = (refunded: string, returned?: string) =>
+    lineRefund({ ...coffee, quantity: '3', total: '100', refunded, returned }, '1');
+  expect([amount('0', '0'), amount('1', '33'), amount('2', '67')]).toEqual([33, 34, 33]);
+  // Server lama belum mengirim nominal yang sudah diretur.
+  expect(amount('2')).toBe(33);
 });

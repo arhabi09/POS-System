@@ -1,3 +1,4 @@
+import { refundPart } from '@pos/business-logic';
 import { AuthorizationError, DomainError } from '@pos/backend-shared-kernel';
 import type { ReceiptLookup, RefundCondition, RefundRequest, SyncEvent } from '@pos/contracts';
 import type { EntityManager } from 'typeorm';
@@ -25,7 +26,6 @@ export type ReturnLine = {
 const fail = (code: string, message: string): never => {
   throw new DomainError(code, message);
 };
-const rupiah = (n: number) => Math.round(n);
 
 export async function receiptLookup(
   db: EntityManager,
@@ -41,7 +41,7 @@ export async function receiptLookup(
   const items = await db.query<ReceiptLookup['items']>(
     `SELECT i.id,coalesce((SELECT l->>'incidental' FROM sales.orders o CROSS JOIN LATERAL jsonb_array_elements(o.payload->'lines') l WHERE o.id=i.order_id AND l->>'id'=i.id::text LIMIT 1),p.name||CASE WHEN v.name='Default' THEN '' ELSE ' · '||v.name END) name,u.code unit,
  trim_scale(i.quantity)::text quantity,trim_scale(coalesce((SELECT sum(quantity) FROM sales.refund_items r WHERE r.item_id=i.id),0))::text refunded,
- trim_scale(i.total)::text total,
+ trim_scale(i.total)::text total,trim_scale(coalesce((SELECT sum(amount) FROM sales.refund_items r WHERE r.item_id=i.id),0))::text returned,
  EXISTS(SELECT 1 FROM fnb.consumption c JOIN fnb.actions a ON a.id=ANY(c.versions) WHERE c.item=i.id AND a.command->>'variant'=i.variant_id::text AND a.command->>'mode'='fresh') prepared
  FROM sales.order_items i JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id
  JOIN catalog.units u ON u.id=i.unit_id WHERE i.order_id=$1 ORDER BY i.id`,
@@ -51,8 +51,8 @@ export async function receiptLookup(
 }
 
 /**
- * Refund tunai online. Nominal per baris sebanding jumlah; refund terakhir sebuah baris
- * mengambil sisa agar kumulatif tidak melebihi total baris.
+ * Refund tunai online. Nominal, layanan dan pajak per baris sebanding jumlah; refund terakhir
+ * sebuah baris mengambil sisa agar kumulatifnya sama dengan struk asal.
  */
 export async function refundSale(
   db: EntityManager,
@@ -75,10 +75,15 @@ export async function refundSale(
     [input.order, ctx.oid],
   );
   if (!order) return fail('SALES_RECEIPT_NOT_FOUND', 'Struk tidak ditemukan.');
-  let amount = 0,
-    service = 0,
-    tax = 0;
-  const rows: { item: string; quantity: string; condition: string; amount: number }[] = [];
+  let amount = 0n,
+    service = 0n,
+    tax = 0n;
+  const rows: {
+    item: string;
+    quantity: string;
+    condition: string;
+    part: ReturnType<typeof refundPart>;
+  }[] = [];
   const stock: ReturnLine[] = [];
   for (const l of input.lines) {
     const [i] = await db.query<
@@ -92,11 +97,15 @@ export async function refundSale(
         tax: string;
         done: string;
         paid: string;
+        serviceDone: string;
+        taxDone: string;
       }[]
     >(
       `SELECT EXISTS(SELECT 1 FROM sales.orders o CROSS JOIN LATERAL jsonb_array_elements(o.payload->'lines') l WHERE o.id=i.order_id AND l->>'id'=i.id::text AND l ? 'incidental') incidental,variant_id variant,factor::text,quantity::text,total::text,service::text,tax::text,
  coalesce((SELECT sum(quantity) FROM sales.refund_items r WHERE r.item_id=i.id),0)::text done,
- coalesce((SELECT sum(amount) FROM sales.refund_items r WHERE r.item_id=i.id),0)::text paid
+ coalesce((SELECT sum(amount) FROM sales.refund_items r WHERE r.item_id=i.id),0)::text paid,
+ coalesce((SELECT sum(service) FROM sales.refund_lines r WHERE r.item_id=i.id),0)::text "serviceDone",
+ coalesce((SELECT sum(tax) FROM sales.refund_lines r WHERE r.item_id=i.id),0)::text "taxDone"
  FROM sales.order_items i WHERE i.id=$1 AND i.order_id=$2`,
       [l.item, input.order],
     );
@@ -104,13 +113,15 @@ export async function refundSale(
     const left = Number(i.quantity) - Number(i.done);
     const q = Number(l.quantity);
     if (q > left + 1e-9) fail('SALES_REFUND_EXCEEDS', 'Jumlah refund melebihi sisa yang terjual.');
-    const last = Math.abs(q - left) < 1e-9;
-    const ratio = q / Number(i.quantity);
-    const lineAmount = last ? Number(i.total) - Number(i.paid) : rupiah(Number(i.total) * ratio);
-    amount += lineAmount;
-    service += rupiah(Number(i.service) * ratio);
-    tax += rupiah(Number(i.tax) * ratio);
-    rows.push({ item: l.item, quantity: l.quantity, condition: l.condition, amount: lineAmount });
+    const part = refundPart(
+      i,
+      { quantity: i.done, amount: i.paid, service: i.serviceDone, tax: i.taxDone },
+      l.quantity,
+    );
+    amount += BigInt(part.amount);
+    service += BigInt(part.service);
+    tax += BigInt(part.tax);
+    rows.push({ item: l.item, quantity: l.quantity, condition: l.condition, part });
     if (!i.incidental)
       stock.push({
         item: l.item,
@@ -133,7 +144,7 @@ export async function refundSale(
       shift.id,
       ctx.mid,
       input.approval,
-      amount,
+      String(amount),
       input.reason,
       shift.business_date,
     ],
@@ -142,16 +153,18 @@ export async function refundSale(
   const costs = await hooks.returnStock(stock, order.receipt, shift.business_date);
   for (const r of rows)
     await db.query(
-      'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount,cost,movements) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount,cost,movements,service,tax) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
       [
         ctx.tid,
         refund.id,
         r.item,
         r.quantity,
         r.condition,
-        r.amount,
+        r.part.amount,
         costs.get(r.item)?.cost ?? '0',
         costs.get(r.item)?.movements ?? [],
+        r.part.service,
+        r.part.tax,
       ],
     );
   await hooks.drawer({

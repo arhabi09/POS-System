@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.11 · 23 Desember 2026
+Aktif v1.12 · 23 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -63,7 +63,7 @@ apps/mobile/src/
   shared/
 ```
 
-Perhitungan keranjang, diskon, pajak, pembulatan dan kembalian memakai `@pos/business-logic` agar hasilnya sama dengan server.
+Perhitungan keranjang, diskon, pajak, pembulatan dan kembalian memakai `@pos/business-logic` agar hasilnya sama dengan server. Nominal refund memakai `refundPart` dari paket yang sama.
 
 ## Data lokal
 
@@ -134,3 +134,4 @@ Struk dan tiket disimpan dalam antrean terenkripsi per usaha sebelum dikirim. Ce
 | 1.9 | 22 Desember 2026 | Catat deteksi shift yang ditutup dari dashboard dan pemeriksaan tagihan meja. |
 | 1.10 | 23 Desember 2026 | Catat hitungan buta dan penggabungan isi laci perangkat dengan server. |
 | 1.11 | 23 Desember 2026 | Catat pilihan kondisi retur. |
+| 1.12 | 23 Desember 2026 | Samakan nominal retur dengan server. |

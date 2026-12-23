@@ -84,11 +84,10 @@ async function summary(db: EntityManager, oid: string, date: string, withCost: b
    SELECT i.net,coalesce((SELECT sum(abs(m.amount)) FROM inventory.valued_movements m
    WHERE m.kind='sale' AND m.id=ANY(ARRAY(SELECT movement FROM fnb.consumption WHERE item=i.id)||i.id)),0) cost FROM recognized i),
  back AS (
-   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,(SELECT rc.cost FROM sales.refund_costs rc WHERE rc.refund_id=ri.refund_id AND rc.item_id=ri.item_id) cost FROM sales.refund_items ri
+   SELECT ri.net,(SELECT rc.cost FROM sales.refund_costs rc WHERE rc.refund_id=ri.refund_id AND rc.item_id=ri.item_id) cost FROM sales.refund_lines ri
    JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
-   JOIN sales.order_items i ON i.id=ri.item_id
    WHERE o.outlet_id=$1 AND f.business_date=$2)
- SELECT trim_scale(round(coalesce((SELECT sum(net) FROM sold),0)-coalesce((SELECT sum(share*net) FROM back),0),0))::text revenue,
+ SELECT trim_scale(round(coalesce((SELECT sum(net) FROM sold),0)-coalesce((SELECT sum(net) FROM back),0),0))::text revenue,
  trim_scale(round(coalesce((SELECT sum(cost) FROM sold),0)-coalesce((SELECT sum(cost) FROM back),0),0))::text cost`,
     [oid, date],
   );
