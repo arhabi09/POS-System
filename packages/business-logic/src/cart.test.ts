@@ -113,6 +113,7 @@ describe('calculateCart', () => {
   });
 
   it('keeps every line non-negative and every column adding up', () => {
+    const wrong: unknown[] = [];
     let seed = 7;
     const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
     for (let n = 0; n < 2000; n++) {
@@ -135,13 +136,14 @@ describe('calculateCart', () => {
         ...input,
         discount: { kind: 'amount', value: String(next(max + 1)) },
       });
-      for (const key of ['orderDiscount', 'service', 'tax', 'total'] as const) {
-        expect(r.lines.every((l) => Number(l[key]) >= 0)).toBe(true);
-        expect(r.lines.reduce((s, l) => s + Number(l[key]), 0)).toBe(Number(r[key]));
-      }
-      expect(r.lines.every((l) => Number(l.net) >= 0 && (l.net !== '0' || l.total === '0'))).toBe(
-        true,
+      const adds = (['orderDiscount', 'service', 'tax', 'total'] as const).every(
+        (key) =>
+          r.lines.every((l) => Number(l[key]) >= 0) &&
+          r.lines.reduce((s, l) => s + Number(l[key]), 0) === Number(r[key]),
       );
+      const free = r.lines.every((l) => Number(l.net) >= 0 && (l.net !== '0' || l.total === '0'));
+      if (!adds || !free) wrong.push({ input, r });
     }
+    expect(wrong).toEqual([]);
   });
 });

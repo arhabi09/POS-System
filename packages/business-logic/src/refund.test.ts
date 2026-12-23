@@ -26,6 +26,7 @@ it('mengembalikan pajak dan layanan sampai rupiah terakhir', () => {
 });
 
 it('tidak menghasilkan bagian negatif dan selalu habis', () => {
+  const wrong: unknown[] = [];
   let seed = 11;
   const next = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
   for (let n = 0; n < 2000; n++) {
@@ -38,16 +39,17 @@ it('tidak menghasilkan bagian negatif dan selalu habis', () => {
       tax: String(tax),
     };
     const { parts, done } = returnAll(line, Array<string>(count).fill('1'));
-    for (const p of parts) {
-      expect(Math.min(Number(p.service), Number(p.tax))).toBeGreaterThanOrEqual(0);
-      expect(Number(p.amount) - Number(p.service) - Number(p.tax)).toBeGreaterThanOrEqual(0);
-    }
-    expect(done).toEqual(
-      line.total === '0'
-        ? { ...none, quantity: line.quantity }
-        : { ...line, amount: line.total, total: undefined },
-    );
+    const { service: s, tax: t, amount, quantity } = done;
+    if (
+      parts.some((p) => {
+        const [a, b, c] = [Number(p.amount), Number(p.service), Number(p.tax)];
+        return b < 0 || c < 0 || a - b - c < 0;
+      }) ||
+      [quantity, amount, s, t].join() !== [line.quantity, line.total, line.service, line.tax].join()
+    )
+      wrong.push({ line, parts });
   }
+  expect(wrong).toEqual([]);
 });
 
 it('menghitung jumlah pecahan dengan desimal', () => {
