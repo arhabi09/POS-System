@@ -12,10 +12,9 @@ import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
 import { stockCommand, type StockAction } from '@pos/contracts';
-import { applyStock, inventory, stockCard, type Operator } from '@pos/backend-inventory';
-import { markVariantUsed } from '@pos/backend-catalog';
-import { postStockJournal } from '@pos/backend-accounting';
+import { inventory, stockCard, type Operator } from '@pos/backend-inventory';
 import { parse } from './security.js';
+import { moveStock } from './stock.js';
 import { Sessions, type Actor } from './sessions.js';
 
 function operator(actor: Actor, oid: string): Operator {
@@ -24,13 +23,7 @@ function operator(actor: Actor, oid: string): Operator {
   return { tid: a.id, mid: a.mid, owner: a.is_owner, permissions: a.permissions, oid };
 }
 export function submitStock(db: EntityManager, user: Operator, actions: StockAction[]) {
-  return applyStock(
-    db,
-    user,
-    actions,
-    (id) => markVariantUsed(db, id),
-    (id) => postStockJournal(db, id),
-  );
+  return moveStock(db, user, actions);
 }
 @Controller('inventory')
 export class InventoryController {

@@ -33,10 +33,10 @@ import {
   type PushStatus,
   type SyncEvent,
 } from '@pos/contracts';
-import { applyStock, inventory, type SaleAction } from '@pos/backend-inventory';
-import { markVariantUsed, masters, products } from '@pos/backend-catalog';
+import { inventory, type SaleAction } from '@pos/backend-inventory';
+import { masters, products } from '@pos/backend-catalog';
 import { quote } from '@pos/backend-pricing';
-import { periodOpen, postEventJournal, postStockJournal } from '@pos/backend-accounting';
+import { periodOpen, postEventJournal } from '@pos/backend-accounting';
 import { recordCashPayment } from '@pos/backend-payment';
 import { drawerExpected, recordDrawer } from '@pos/backend-cash-management';
 import {
@@ -68,6 +68,7 @@ import {
   type SalesHooks,
 } from '@pos/backend-sales';
 import { parse } from './security.js';
+import { moveStock } from './stock.js';
 import { Sessions } from './sessions.js';
 import { cashier, checkPin } from './terminals.js';
 import { selectTenant } from '@pos/backend-core';
@@ -109,12 +110,10 @@ export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
         quantity: l.quantity,
         reason: receipt,
       }));
-      const result = await applyStock(
+      const result = await moveStock(
         db,
         { tid: ctx.tid, mid: ctx.mid, oid: ctx.oid, owner: false, permissions: ctx.permissions },
         actions,
-        (id) => markVariantUsed(db, id),
-        (id) => postStockJournal(db, id),
         { businessDate },
       );
       return result.short;

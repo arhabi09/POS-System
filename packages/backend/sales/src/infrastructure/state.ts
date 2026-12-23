@@ -81,10 +81,10 @@ const recognizedItems = `WITH recognized AS (
 async function summary(db: EntityManager, oid: string, date: string, withCost: boolean) {
   const [money] = await db.query<{ revenue: string; cost: string }[]>(
     `${recognizedItems}, sold AS (
-   SELECT i.net,coalesce((SELECT sum(abs(m.amount)) FROM inventory.stock_movements m
-   WHERE m.kind='sale' AND (m.id=i.id OR m.id IN (SELECT movement FROM fnb.consumption WHERE item=i.id))),0) cost FROM recognized i),
+   SELECT i.net,coalesce((SELECT sum(abs(m.amount)) FROM inventory.valued_movements m
+   WHERE m.kind='sale' AND m.id=ANY(ARRAY(SELECT movement FROM fnb.consumption WHERE item=i.id)||i.id)),0) cost FROM recognized i),
  back AS (
-   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,coalesce(ri.cost,(SELECT abs(sm.amount) FROM inventory.stock_movements sm WHERE sm.id=ri.item_id AND sm.kind='sale')*ri.quantity/i.quantity,0) cost FROM sales.refund_items ri
+   SELECT ri.quantity/i.quantity share,i.total-i.service-i.tax net,(SELECT rc.cost FROM sales.refund_costs rc WHERE rc.refund_id=ri.refund_id AND rc.item_id=ri.item_id) cost FROM sales.refund_items ri
    JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
    JOIN sales.order_items i ON i.id=ri.item_id
    WHERE o.outlet_id=$1 AND f.business_date=$2)

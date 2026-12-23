@@ -680,7 +680,10 @@ export function InventoryScreen({ active, initial, tr, close, busy, error, api, 
                       {h.value !== undefined && (
                         <>
                           {' '}
-                          · Δ {tr('nilai', 'value')} {rupiah(h.value)}{' '}
+                          · Δ {tr('nilai', 'value')} {rupiah(h.value)}
+                          {Number(h.correction)
+                            ? ` (${tr('koreksi HPP', 'cost correction')} ${rupiah(h.correction ?? '0')})`
+                            : ''}{' '}
                           {h.journal
                             ? ' · ' + tr('Jurnal', 'Journal') + ' #' + h.journal.slice(-8)
                             : ''}

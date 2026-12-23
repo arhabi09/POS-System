@@ -1,6 +1,7 @@
 import { randomUUID as uid } from 'node:crypto';
 import assert from 'node:assert/strict';
-export async function kitchenTests(call, owner, session, header, approve, helpers) {
+import { recostTests } from './recost.mjs';
+export async function kitchenTests(call, owner, session, header, approve, helpers, app) {
   const outlet = owner.active.outlets[0],
     route = 'fnb/' + outlet,
     desk = 'identity/cashier/fnb';
@@ -267,6 +268,18 @@ export async function kitchenTests(call, owner, session, header, approve, helper
     date,
     bread,
     paid,
+  });
+  await recostTests({
+    call,
+    app,
+    owner,
+    session,
+    header,
+    approve,
+    helpers,
+    outlet,
+    date,
+    unit,
   });
   assert.deepEqual(await helpers.push([closing]), ['accepted']);
   process.stdout.write(

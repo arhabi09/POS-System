@@ -1,6 +1,6 @@
 import { DomainError } from '@pos/backend-shared-kernel';
 import type { Place, StockAction } from '@pos/contracts';
-const scale = 1000000n;
+export const scale = 1000000n;
 export const opposite = (p: Place): Place => (p === 'store' ? 'warehouse' : 'store');
 export function fixed(text: string) {
   const [a = '0', b = ''] = text.replace(/^-/, '').split('.');
@@ -33,6 +33,8 @@ export type ReturnAction = {
   reason: string;
   cost: string;
   damaged: boolean;
+  /** Mutasi jual asalnya. */
+  source?: string;
 };
 export type PurchaseAction = {
   kind: 'purchase' | 'purchase_return' | 'purchase_cost';
@@ -53,6 +55,8 @@ export type KitchenStock = {
   quantity: string;
   reason: string;
   value: string;
+  /** Batch produksi untuk bahan dan hasil. */
+  source?: string;
 };
 export type AnyAction = KitchenStock | PurchaseAction | StockAction | SaleAction | ReturnAction;
 export type Balance = { physical: bigint; reserved: bigint; damaged: bigint };

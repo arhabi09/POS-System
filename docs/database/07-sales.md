@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.13 · 23 Desember 2026
+Draft v0.14 · 23 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -24,7 +24,7 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - **Transaksi terlambat** (NFR-02): `sales.order.completed` dan `cash.moved` dari shift yang sudah ditutup tetap dibukukan pada tanggal shift. Penjualannya ditandai `shift_closed` untuk ditinjau dan `sales.shifts.expected` dihitung ulang. Shift yang ditutup paksa tanpa hitungan menerima satu `shift.closed` dari perangkat; alasan, pelaku dan waktu tutup paksa dipertahankan.
 - **Selisih kas** (ACC-07) disetujui lewat `POST /v1/sales/shifts/:id/settle` oleh pemilik atau pemegang `sales.void.approve` yang tidak bertugas di shift itu. Shift yang ditutup paksa tanpa hitungan wajib menyertakan kas fisik. Setiap persetujuan menambah satu baris `sales.shift_settlements` yang tidak dapat diubah, sebesar sisa selisih saat itu, dan satu [jurnal selisih kas](10-accounting.md#implementasi-awal). Transaksi terlambat dapat memunculkan sisa baru yang perlu disetujui lagi.
 - **Tinjau.** Penjualan bertanda dan bukti konflik yang belum ditinjau tampil di dashboard (`GET /v1/sales/:outlet/review`). Pemilik atau pemegang `sales.void.approve` menandai selesai dengan catatan di `sales.reviews`; tanda pesanan tidak diubah.
-- **Ringkasan dan detail dashboard.** `GET /v1/sales/:outlet?date=` menyertakan `summary`: pendapatan bersih tanpa layanan dan pajak serta HPP (dari `inventory.stock_movements` jual baris itu termasuk bahan racikan, dikurangi `sales.refund_items.cost`), hanya untuk pemilik atau pemegang `reports.profit`, dan lima produk terlaris. `GET /v1/sales/:outlet/orders/:id` mengembalikan baris, jumlah yang sudah direfund, pembayaran dan refund. Status perangkat menyertakan versi aplikasi terakhir.
+- **Ringkasan dan detail dashboard.** `GET /v1/sales/:outlet?date=` menyertakan `summary`: pendapatan bersih tanpa layanan dan pajak serta HPP (dari `inventory.valued_movements` jual baris itu termasuk bahan racikan dan [koreksi HPP](05-inventory.md#koreksi-hpp), dikurangi `sales.refund_costs`), hanya untuk pemilik atau pemegang `reports.profit`, dan lima produk terlaris. `GET /v1/sales/:outlet/orders/:id` mengembalikan baris, jumlah yang sudah direfund, pembayaran dan refund. Status perangkat menyertakan versi aplikasi terakhir.
 - **Struk** teks dibagikan lewat share sheet Android dan dapat dibagikan ulang dengan nomor sama.
 - Belum tercakup: cetak thermal Bluetooth/USB (menunggu printer uji), item insidental dan promo (modul 3), diskon transaksi di layar kasir, PIN untuk pemilik di perangkat.
 
@@ -117,3 +117,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.11 | 22 Desember 2026 | Catat transaksi yang tiba setelah shift ditutup dan persetujuan selisih kas. |
 | 0.12 | 23 Desember 2026 | Catat rekap shift untuk kasir dan jejak hitung ulang. |
 | 0.13 | 23 Desember 2026 | Catat kondisi retur, pengembalian bahan racikan dan HPP retur per baris. |
+| 0.14 | 23 Desember 2026 | Baca HPP penjualan dan retur termasuk koreksinya. |

@@ -4,5 +4,7 @@ export * from './infrastructure/setup.js';
 export { Stock1797562811000 } from './migrations/20261218100011-stock.js';
 export * from './infrastructure/mutate.js';
 export * from './infrastructure/query.js';
+export * from './infrastructure/recost.js';
+export { CostAdjustments1798030000000 } from './migrations/20261223150000-cost-adjustments.js';
 export { SaleStock1797562818000 } from './migrations/20261218100018-sale-stock.js';
 export type { KitchenStock, PurchaseAction, ReturnAction, SaleAction } from './domain/stock.js';

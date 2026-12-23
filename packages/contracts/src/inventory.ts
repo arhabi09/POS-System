@@ -99,7 +99,9 @@ export const stockCardSchema = z.array(
     reserved: z.string(),
     damaged: z.string(),
     transit: z.string(),
+    /** Nilai mutasi termasuk koreksi HPP. */
     value: z.string().optional(),
+    correction: z.string().optional(),
     journal: z.string().nullable().optional(),
   }),
 );

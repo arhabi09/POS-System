@@ -3,14 +3,12 @@ import type { EntityManager } from 'typeorm';
 import type { ReturnLine } from '@pos/backend-sales';
 import type { Recipe } from '@pos/contracts';
 import {
-  applyStock,
   type Operator,
   type KitchenStock,
   type ReturnAction,
   type SaleAction,
 } from '@pos/backend-inventory';
-import { markVariantUsed } from '@pos/backend-catalog';
-import { postStockJournal, periodOpen } from '@pos/backend-accounting';
+import { periodOpen } from '@pos/backend-accounting';
 import {
   check,
   type Motion,
@@ -22,6 +20,7 @@ import {
   finishedGoods,
   round,
 } from '@pos/backend-fnb';
+import { moveStock } from './stock.js';
 export function kitchenStock(db: EntityManager, a: Operator) {
   return async (moves: Motion[], businessDate: string, reason: string) => {
     if (!moves.length) return [];
@@ -30,16 +29,15 @@ export function kitchenStock(db: EntityManager, a: Operator) {
       const common = { requestId: x.id, variant: x.variant, quantity: x.qty.toFixed(6), reason };
       return x.kind === 'sale'
         ? { ...common, kind: 'sale', location: 'store' }
-        : { ...common, kind: x.kind, location: x.location, value: x.value.toFixed(4) };
+        : {
+            ...common,
+            kind: x.kind,
+            location: x.location,
+            value: x.value.toFixed(4),
+            ...(x.source ? { source: x.source } : {}),
+          };
     });
-    const result = await applyStock(
-      db,
-      a,
-      actions,
-      (id) => markVariantUsed(db, id),
-      (id) => postStockJournal(db, id),
-      { businessDate },
-    );
+    const result = await moveStock(db, a, actions, { businessDate });
     check(!result.short.length, 'Stok bahan tidak mencukupi.');
     const rows = await db.query<{ id: string; value: number }[]>(
       'SELECT id,abs(amount)::float8 value FROM inventory.stock_movements WHERE id=ANY($1::uuid[])',
@@ -81,7 +79,13 @@ export async function ordinarySale(
   return lines.filter((x) => !prepared.includes(x));
 }
 
-type Leg = { variant: string; quantity: number; amount: number; versions: string[] };
+type Leg = {
+  movement: string;
+  variant: string;
+  quantity: number;
+  amount: number;
+  versions: string[];
+};
 /**
  * Retur mengikuti mutasi jual aslinya. Racikan yang belum dibuat mengembalikan bahan. Retur rusak
  * hanya memuat barang jadi, karena bahan racikan sudah terpakai. Retur dikonsumsi tidak mengubah stok.
@@ -92,15 +96,15 @@ export async function returnSale(
   lines: ReturnLine[],
   reason: string,
   businessDate: string,
-): Promise<ReadonlyMap<string, string>> {
+): Promise<ReadonlyMap<string, { cost: string; movements: string[] }>> {
   const actions: ReturnAction[] = [];
   const owners = new Map<string, string>();
   for (const l of lines) {
     if (l.condition === 'consumed') continue;
     const legs = await db.query<Leg[]>(
-      `SELECT m.variant_id variant,sum(-m.delta)::float8 quantity,sum(-m.amount)::float8 amount,coalesce(c.versions,'{}') versions
- FROM inventory.stock_movements m LEFT JOIN fnb.consumption c ON c.movement=m.id
- WHERE m.kind='sale' AND coalesce(c.item,m.id)=$1 GROUP BY m.variant_id,c.versions`,
+      `SELECT m.id movement,m.variant_id variant,(-m.delta)::float8 quantity,(-m.amount)::float8 amount,coalesce(c.versions,'{}') versions
+ FROM inventory.valued_movements m LEFT JOIN fnb.consumption c ON c.movement=m.id
+ WHERE m.kind='sale' AND m.id=ANY(ARRAY(SELECT movement FROM fnb.consumption WHERE item=$1)||$1::uuid)`,
       [l.item],
     );
     const damaged = l.condition === 'damaged';
@@ -135,22 +139,16 @@ export async function returnSale(
         reason,
         cost: (leg.amount / leg.quantity).toFixed(6),
         damaged,
+        source: leg.movement,
       });
     }
   }
   if (!actions.length) return new Map();
-  await applyStock(
-    db,
-    { ...a, owner: false },
-    actions,
-    (id) => markVariantUsed(db, id),
-    (id) => postStockJournal(db, id),
-    { businessDate },
-  );
-  const costs = await db.query<{ item: string; cost: string }[]>(
-    `SELECT o.item,sum(m.amount)::text cost FROM unnest($1::uuid[],$2::uuid[]) o(movement,item)
- JOIN inventory.stock_movements m ON m.id=o.movement GROUP BY o.item`,
+  await moveStock(db, { ...a, owner: false }, actions, { businessDate });
+  const costs = await db.query<{ item: string; cost: string; movements: string[] }[]>(
+    `SELECT o.item,sum(m.amount)::text cost,array_agg(m.id) movements FROM unnest($1::uuid[],$2::uuid[]) o(movement,item)
+ JOIN inventory.valued_movements m ON m.id=o.movement GROUP BY o.item`,
     [[...owners.keys()], [...owners.values()]],
   );
-  return new Map(costs.map((c) => [c.item, c.cost]));
+  return new Map(costs.map((c) => [c.item, c]));
 }

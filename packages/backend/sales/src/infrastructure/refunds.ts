@@ -6,12 +6,12 @@ import { useApproval } from './approvals.js';
 import type { SalesContext, SalesHooks } from './events.js';
 
 export type RefundHooks = Pick<SalesHooks, 'journal' | 'drawer'> & {
-  /** Kembalikan stok dengan HPP asli. Hasilnya HPP yang dibalik per ID baris. */
+  /** Kembalikan stok dengan HPP asli. Hasilnya HPP yang dibalik dan mutasinya per ID baris. */
   returnStock(
     lines: ReturnLine[],
     reason: string,
     businessDate: string,
-  ): Promise<ReadonlyMap<string, string>>;
+  ): Promise<ReadonlyMap<string, { cost: string; movements: string[] }>>;
 };
 /** Jumlah dalam satuan dasar; `before` adalah bagian yang sudah diretur sebelumnya. */
 export type ReturnLine = {
@@ -142,8 +142,17 @@ export async function refundSale(
   const costs = await hooks.returnStock(stock, order.receipt, shift.business_date);
   for (const r of rows)
     await db.query(
-      'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount,cost) VALUES($1,$2,$3,$4,$5,$6,$7)',
-      [ctx.tid, refund.id, r.item, r.quantity, r.condition, r.amount, costs.get(r.item) ?? '0'],
+      'INSERT INTO sales.refund_items(tenant_id,refund_id,item_id,quantity,condition,amount,cost,movements) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+      [
+        ctx.tid,
+        refund.id,
+        r.item,
+        r.quantity,
+        r.condition,
+        r.amount,
+        costs.get(r.item)?.cost ?? '0',
+        costs.get(r.item)?.movements ?? [],
+      ],
     );
   await hooks.drawer({
     id: refund.id,

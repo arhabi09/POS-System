@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.23 · 23 Desember 2026
+Draft v0.24 · 23 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -35,7 +35,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Persediaan | Ringkasan stok, Kartu stok, Transfer internal, Penyesuaian stok | ✅ | ⚠️ | Di dalam shell dengan gaya desain; outlet mengikuti TopBar; tabel per frame belum dibangun ulang |
 | Persediaan | Opname 1–3 | 🟡 | ⚠️ | Hitung dan setujui ada; hitung buta belum menyembunyikan saldo |
 | Persediaan | Pusat konflik stok | 🟡 | ❌ | Antrean tinjau `stock_short` ada di layar Penjualan (PR #17) |
-| Pembelian | Penerimaan, Pemasok, Detail pemasok, Utang usaha, Retur, Bandingkan harga, Saran restock | 🟡 | ⚠️ | Tujuh tampilan di `/pembelian`. Form penerimaan bertahap, histori harga berupa tabel, retur per baris, target restock dari aturan stok outlet. Kartu stok menampilkan jenis mutasi dan ID jurnal. |
+| Pembelian | Penerimaan, Pemasok, Detail pemasok, Utang usaha, Retur, Bandingkan harga, Saran restock | 🟡 | ⚠️ | Tujuh tampilan di `/pembelian`. Form penerimaan bertahap, histori harga berupa tabel, retur per baris, target restock dari aturan stok outlet. Kartu stok menampilkan jenis mutasi, ID jurnal dan koreksi HPP. Kolom Tanggal terima beserta peringatannya belum ada di frame `Pembelian · Penerimaan barang — Desktop`. |
 | Kas & Bank | Akun keuangan, Kas masuk/keluar, Transfer & setoran, Rekonsiliasi bank, Tutup hari | 🟡 | ⚠️ | Desktop dengan data uji. Riwayat menampilkan pengajuan kas. Transfer terbatas ke brankas. Pencocokan manual, pencairan dan refund metode asal di Rekonsiliasi. Ekspor PDF dan Excel memakai rekap yang sama. |
 | Pembukuan | Semua 13 frame | ✅ | ⚠️ | Modul 5 memakai tab ringkas, tabel responsif dan pembanding otomatis. Jadwal dijalankan lewat Periode. |
 | Laporan | Katalog, Penampil, Laporan terjadwal | 🟡 | ⚠️ | Kartu responsif dan tabel bergulir horizontal di HP. Laporan terjadwal nonaktif sampai fase 2 |
@@ -132,3 +132,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.21 | 22 Desember 2026 | Catat persetujuan selisih kas, alasan penolakan event dan pemberitahuan shift yang ditutup dari dashboard. |
 | 0.22 | 23 Desember 2026 | Perbarui tutup shift dan serah terima: hitungan buta dan rekap per metode. |
 | 0.23 | 23 Desember 2026 | Catat pilihan kondisi retur di layar Refund & tukar. |
+| 0.24 | 23 Desember 2026 | Catat tanggal terima di form penerimaan dan koreksi HPP di kartu stok. |

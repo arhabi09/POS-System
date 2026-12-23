@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Api } from '../cash/model';
+import { rp, type Api } from '../cash/model';
 const s = z.string();
 const key = { id: s, supplier: s };
 const product = { variant: s, quantity: s, amount: s };
@@ -130,6 +130,20 @@ export type Props = {
   save: (body: Record<string, unknown>, files?: FormData) => void;
   busy: boolean;
 };
+export const today = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+/** Pemberitahuan bila penerimaan mengubah HPP transaksi yang sudah tercatat. */
+export function correctionNotice(result: unknown) {
+  const parsed = z
+    .object({ corrections: z.object({ count: z.number(), cogs: s }) })
+    .safeParse(result);
+  if (!parsed.success || !parsed.data.corrections.count) return '';
+  const { count, cogs } = parsed.data.corrections;
+  const effect = Number(cogs)
+    ? `HPP ${Number(cogs) > 0 ? 'naik' : 'turun'} ${rp(cogs.replace('-', ''))}.`
+    : 'Total HPP tetap.';
+  return ` ${String(count)} mutasi dikoreksi. ${effect}`;
+}
 export const str = (f: FormData, k: string) => {
   const value = f.get(k);
   return typeof value === 'string' ? value.trim() : '';

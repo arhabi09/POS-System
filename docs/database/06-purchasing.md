@@ -1,6 +1,6 @@
 # 06 — Pembelian dan supplier
 
-Draft v0.2 · 22 Desember 2026
+Draft v0.3 · 23 Desember 2026
 
 MVP mendukung pembelian langsung tanpa PO, penerimaan dan pembayaran bertahap, retur serta saran pemesanan. Purchase Order (PO) masuk fase 2. Acuan pengujian ada di [PRD](../prd.md#pembelian-gudang-dan-hpp).
 
@@ -49,6 +49,7 @@ Pada fase 2, draft PO diajukan untuk persetujuan, dapat ditolak dan direvisi ata
 - `suppliers` menyimpan profil pemasok per usaha. Kontak, alamat dan rekening disimpan sebagai teks multibaris. `operations` menyimpan perintah, petugas, outlet, waktu server dan ID jurnal. Pengiriman ulang ID yang sama harus identik. Konfirmasi dikunci per usaha dan dilakukan dalam satu transaksi.
 - `invoices` mencatat nilai penuh dan jatuh tempo. `items` memisahkan sisi faktur dan penerimaan. Jumlah pembelian memakai satuan beli, termasuk kolom bonus terpisah. Jumlah diterima sudah termasuk bonus dan rusak, tanpa jumlah ditolak. `matches` memakai satuan dasar dan pembulatan kumulatif. Biaya dibagikan sampai rupiah terakhir berdasarkan sisa pecahan terbesar.
 - Penerimaan mendebit 1104 dan mengkredit 2104. Faktur mendebit 1106 dan mengkredit 2101. Pencocokan menutup akun penampung, mengoreksi nilai stok yang masih tersisa menurut rata-rata bergerak dan membukukan sisa selisih ke 5101. `movement_links` menghubungkan mutasi dan jurnal dokumen. Periode tertutup menolak posting.
+- Penerimaan dapat memakai tanggal terima sebelum hari ini. Tanggal itu berlaku untuk mutasi, jurnal, tanggal dokumen dan dasar jatuh tempo. Tanggal masa depan atau di periode tertutup ditolak. HPP sejak tanggal itu [dihitung ulang](05-inventory.md#koreksi-hpp). Faktur saja dan barang pengganti memakai tanggal hari ini.
 - `funds` mencatat pembayaran, deposit dan nota kredit per pemasok dan outlet. Tunai memakai 1101. Transfer, giro dan dompet digital memakai 1102. Pengingat jatuh tempo ditampilkan di Utang usaha. Ambang nominal berlaku untuk pembelian dan pembayaran. Owner mengonfirmasi kenaikan harga dari pratinjau terbaru.
 - Retur di `returns` memakai satu baris penerimaan yang sudah dicocokkan penuh per pengiriman. Nilai asal mencakup alokasi biaya final. Stok keluar pada biaya rata-rata, selisih masuk 5102. Klaim ditutup saat potong utang, refund, penerbitan nota kredit atau penerimaan pengganti melalui `replacements`.
 - Draf pengadaan tidak menghasilkan posting. Target dan stok tersedia dihitung untuk seluruh gudang outlet termasuk transfer internal dalam perjalanan. Pasokan masuk menghitung sisa faktur dan barang pengganti terkonfirmasi.
@@ -77,3 +78,4 @@ Ikuti [konvensi database](conventions.md). Batasi relasi ke usaha yang sama dan 
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Catat pembelian langsung, alokasi, kontrol harga, pembayaran, retur dan rencana PO. |
 | 0.2 | 22 Desember 2026 | Dokumentasikan implementasi pembelian langsung, koreksi biaya dan retur. |
+| 0.3 | 23 Desember 2026 | Catat tanggal terima mundur. |

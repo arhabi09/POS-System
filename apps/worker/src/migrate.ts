@@ -1,4 +1,8 @@
-import { RefundCost1798020000000, Settlements1798010000000 } from '@pos/backend-sales';
+import {
+  RefundCost1798020000000,
+  RefundMovements1798030000001,
+  Settlements1798010000000,
+} from '@pos/backend-sales';
 import { SyncEvidence1798010000001 } from '@pos/backend-sync';
 import { Pilot1798000000000 } from '@pos/backend-audit';
 import { Reports1797984000000 } from '@pos/backend-reporting';
@@ -37,6 +41,7 @@ import {
 } from '@pos/backend-accounting';
 import { Billing1797987600000, Trials1797562805000 } from '@pos/backend-subscription';
 import {
+  CostAdjustments1798030000000,
   SaleStock1797562818000,
   Stock1797562811000,
   Locations1797562804000,
@@ -120,6 +125,8 @@ export async function migrate(
       Settlements1798010000000,
       SyncEvidence1798010000001,
       RefundCost1798020000000,
+      CostAdjustments1798030000000,
+      RefundMovements1798030000001,
     ],
   });
   await db.initialize();

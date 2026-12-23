@@ -19,11 +19,13 @@ import {
   permit,
   type Actor as Buyer,
 } from '@pos/backend-purchasing';
-import { applyStock } from '@pos/backend-inventory';
+import { applyStock, type Seed } from '@pos/backend-inventory';
 import { markVariantUsed } from '@pos/backend-catalog';
 import { postEventJournal } from '@pos/backend-accounting';
 import { assertEvidence, paymentEvidenceUrl } from '@pos/backend-file-storage';
+import { DomainError } from '@pos/backend-shared-kernel';
 import { parse } from './security.js';
+import { assertOpenSince, recostStock } from './stock.js';
 import { Sessions, type Actor } from './sessions.js';
 
 function buyer(actor: Actor, outlet: string): Buyer {
@@ -72,20 +74,28 @@ export class PurchasingController {
       );
       if (!row) throw new ForbiddenException();
       const c = parse(command, body);
-      return executePurchase(db, a, c, row.date, {
+      const received = 'received' in c ? c.received : undefined;
+      const date = received ?? row.date;
+      if (date > row.date)
+        throw new DomainError('PURCHASE_INVALID', 'Tanggal terima tidak boleh setelah hari ini.');
+      const past = date < row.date;
+      if (past) await assertOpenSince(db, a.tid, date);
+      const seeds: Seed[] = [];
+      const result = await executePurchase(db, a, c, date, {
         file: (id) => assertEvidence(db, a.tid, a.mid, id, 'purchasing'),
         journal: (source, kind, lines) =>
-          postEventJournal(db, a.tid, source, row.date, kind, lines, a.oid),
+          postEventJournal(db, a.tid, source, date, kind, lines, a.oid),
         stock: async (action) => {
           // The purchase journal clears the invoice/receipt accounts in this same transaction.
-          await applyStock(
+          const { covered } = await applyStock(
             db,
             a,
             [action],
             (id) => markVariantUsed(db, id),
             () => Promise.resolve(true),
-            { businessDate: row.date },
+            { businessDate: date },
           );
+          seeds.push(...(past ? [{ variant: action.variant, from: date }] : []), ...covered);
           const [movement] = await db.query<{ amount: string }[]>(
             'SELECT amount FROM inventory.stock_movements WHERE tenant_id=$1 AND id=$2',
             [a.tid, action.requestId],
@@ -99,6 +109,9 @@ export class PurchasingController {
           return movement.amount;
         },
       });
+      const reason = 'number' in c ? 'Penerimaan ' + c.number : 'Penerimaan barang';
+      const { count, cost } = await recostStock(db, a, seeds, reason);
+      return { ...result, corrections: { count, cogs: cost } };
     });
   }
 }

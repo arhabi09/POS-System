@@ -36,9 +36,11 @@ export function duePlans(db: EntityManager, a: User, end: string) {
   );
 }
 const ledger = `SELECT j.business_date::text date,j.source,j.kind,j.version,j.debit,j.credit,trim_scale(j.amount)::text amount,
- coalesce(s.receipt,ro.receipt,p.command->>'number',p.command->>'reference',po.command->>'reference',ac.command->>'reason',ac.command->>'name',plan.command->>'name',plan.command->>'reason',j.source::text) reference,coalesce(s.id,ro.id) order_id
+ coalesce(s.receipt,ro.receipt,'Koreksi HPP · '||coalesce(co.receipt,cm.reason),p.command->>'number',p.command->>'reference',po.command->>'reference',ac.command->>'reason',ac.command->>'name',plan.command->>'name',plan.command->>'reason',j.source::text) reference,coalesce(s.id,ro.id,co.id) order_id
  FROM accounting.event_journals j LEFT JOIN sales.orders s ON s.id=j.source
  LEFT JOIN sales.refunds r ON r.id=j.source LEFT JOIN sales.orders ro ON ro.id=r.order_id
+ LEFT JOIN inventory.cost_adjustments ca ON ca.id=j.source LEFT JOIN inventory.stock_movements cm ON cm.id=ca.movement LEFT JOIN fnb.consumption cc ON cc.movement=cm.id
+ LEFT JOIN sales.order_items ci ON ci.id=coalesce(cc.item,cm.id) LEFT JOIN sales.deliveries cd ON cd.id=cm.id LEFT JOIN sales.orders co ON co.id=coalesce(ci.order_id,cd.order_id)
  LEFT JOIN purchasing.operations p ON p.journal_id=j.source LEFT JOIN payment.operations po ON po.id=j.source
  LEFT JOIN accounting.actions ac ON ac.id=j.source LEFT JOIN accounting.occurrences oc ON oc.source=j.source LEFT JOIN accounting.actions plan ON plan.id=oc.plan
  WHERE j.tenant_id=$1 AND j.business_date<=$3 AND coalesce(j.outlet_id,s.outlet_id,ro.outlet_id,p.outlet_id,po.outlet_id,(SELECT id FROM core.outlets WHERE tenant_id=$1 ORDER BY id LIMIT 1))=$2
@@ -147,7 +149,7 @@ export async function report(db: EntityManager, a: User, from: string, to: strin
     to,
   );
   const stock = await q<{ sku: string; location: string; quantity: string; value: string }>(
-    `SELECT v.sku,m.location,trim_scale(sum(m.delta))::text quantity,trim_scale(sum(m.amount))::text value FROM inventory.stock_movements m JOIN core.warehouses w ON w.id=m.warehouse_id JOIN catalog.product_variants v ON v.id=m.variant_id WHERE m.tenant_id=$1 AND w.outlet_id=$2 AND m.business_date<=$3 GROUP BY v.sku,m.location ORDER BY v.sku`,
+    `SELECT v.sku,m.location,trim_scale(sum(m.delta))::text quantity,trim_scale(sum(m.amount))::text value FROM inventory.valued_movements m JOIN core.warehouses w ON w.id=m.warehouse_id JOIN catalog.product_variants v ON v.id=m.variant_id WHERE m.tenant_id=$1 AND w.outlet_id=$2 AND m.business_date<=$3 GROUP BY v.sku,m.location ORDER BY v.sku`,
     to,
   );
   const inventoryDelta =
@@ -163,8 +165,8 @@ export async function report(db: EntityManager, a: User, from: string, to: strin
     cost: string;
     source: string;
   }>(
-    `SELECT v.sku,o.receipt,trim_scale(i.quantity)::text quantity,trim_scale(i.net)::text net,trim_scale(coalesce(j.amount,0))::text cost,coalesce(j.movement,i.order_id) source FROM sales.order_items i JOIN sales.orders o ON o.id=i.order_id JOIN catalog.product_variants v ON v.id=i.variant_id LEFT JOIN LATERAL (SELECT sum(sj.amount) amount,(array_agg(sj.movement))[1] movement FROM accounting.stock_journals sj LEFT JOIN fnb.consumption fc ON fc.movement=sj.movement WHERE coalesce(fc.item,sj.movement)=i.id) j ON true WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND o.business_date BETWEEN $3 AND $4 AND NOT EXISTS(SELECT FROM sales.prepaid p WHERE p.order_id=o.id) UNION ALL SELECT v.sku,o.receipt,trim_scale(d.quantity)::text,trim_scale(coalesce((SELECT sum(amount) FROM accounting.event_journals e WHERE e.source=d.id AND e.credit LIKE '41%'),0))::text,trim_scale(coalesce(j.amount,0))::text,d.id FROM sales.deliveries d JOIN sales.orders o ON o.id=d.order_id JOIN sales.order_items i ON i.id=d.item_id JOIN catalog.product_variants v ON v.id=i.variant_id JOIN sales.shifts sh ON sh.id=d.shift_id LEFT JOIN accounting.stock_journals j ON j.movement=d.id WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND sh.business_date BETWEEN $3 AND $4
- UNION ALL SELECT v.sku,o.receipt,trim_scale(-ri.quantity)::text,trim_scale(-coalesce(round(ri.amount*i.net/nullif(i.total,0),4),0))::text,trim_scale(-round(coalesce(ri.cost,(SELECT abs(sm.amount) FROM inventory.stock_movements sm WHERE sm.id=ri.item_id AND sm.kind='sale')*ri.quantity/i.quantity,0),4))::text,r.id FROM sales.refund_items ri JOIN sales.refunds r ON r.id=ri.refund_id JOIN sales.order_items i ON i.id=ri.item_id JOIN sales.orders o ON o.id=r.order_id JOIN catalog.product_variants v ON v.id=i.variant_id WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND r.business_date BETWEEN $3 AND $4 ORDER BY 2`,
+    `SELECT v.sku,o.receipt,trim_scale(i.quantity)::text quantity,trim_scale(i.net)::text net,trim_scale(coalesce(j.amount,0))::text cost,coalesce(j.movement,i.order_id) source FROM sales.order_items i JOIN sales.orders o ON o.id=i.order_id JOIN catalog.product_variants v ON v.id=i.variant_id LEFT JOIN LATERAL (SELECT sum(-m.amount) amount,(array_agg(m.id) FILTER(WHERE m.amount<>0))[1] movement FROM inventory.valued_movements m WHERE m.kind='sale' AND m.id=ANY(ARRAY(SELECT movement FROM fnb.consumption WHERE item=i.id)||i.id)) j ON true WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND o.business_date BETWEEN $3 AND $4 AND NOT EXISTS(SELECT FROM sales.prepaid p WHERE p.order_id=o.id) UNION ALL SELECT v.sku,o.receipt,trim_scale(d.quantity)::text,trim_scale(coalesce((SELECT sum(amount) FROM accounting.event_journals e WHERE e.source=d.id AND e.credit LIKE '41%'),0))::text,trim_scale(coalesce(-j.amount,0))::text,d.id FROM sales.deliveries d JOIN sales.orders o ON o.id=d.order_id JOIN sales.order_items i ON i.id=d.item_id JOIN catalog.product_variants v ON v.id=i.variant_id JOIN sales.shifts sh ON sh.id=d.shift_id LEFT JOIN inventory.valued_movements j ON j.id=d.id WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND sh.business_date BETWEEN $3 AND $4
+ UNION ALL SELECT v.sku,o.receipt,trim_scale(-ri.quantity)::text,trim_scale(-coalesce(round(ri.amount*i.net/nullif(i.total,0),4),0))::text,trim_scale(-round((SELECT rc.cost FROM sales.refund_costs rc WHERE rc.refund_id=ri.refund_id AND rc.item_id=ri.item_id),4))::text,r.id FROM sales.refund_items ri JOIN sales.refunds r ON r.id=ri.refund_id JOIN sales.order_items i ON i.id=ri.item_id JOIN sales.orders o ON o.id=r.order_id JOIN catalog.product_variants v ON v.id=i.variant_id WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND r.business_date BETWEEN $3 AND $4 ORDER BY 2`,
     from,
     to,
   );
