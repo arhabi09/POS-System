@@ -1,6 +1,6 @@
 # Audit kesesuaian PRD
 
-Draft v0.3 · 23 Desember 2026
+Draft v0.4 · 23 Desember 2026
 
 Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18](prd.md). Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
 
@@ -10,7 +10,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 |---|---|---|---|---|---|
 | Langganan dan aktivasi | 8 | 0 | 1 | 4 | 3 |
 | Katalog | 4 | 0 | 0 | 1 | 3 |
-| Kasir | 15 | 1 | 6 | 1 | 7 |
+| Kasir | 15 | 1 | 4 | 1 | 9 |
 | F&B | 10 | 0 | 2 | 3 | 5 |
 | Inventori | 9 | 1 | 0 | 1 | 7 |
 | Pembelian | 5 | 0 | 0 | 1 | 4 |
@@ -18,7 +18,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 | Pembukuan | 13 | 0 | 1 | 2 | 10 |
 | Laporan | 5 | 0 | 0 | 2 | 3 |
 | Lintas modul | 11 | 0 | 4 | 3 | 4 |
-| **Total** | **88** | **2** | **15** | **20** | **51** |
+| **Total** | **88** | **2** | **13** | **20** | **53** |
 
 - **Gagal** — perilaku utama tidak memenuhi kriteria.
 - **Belum lengkap** — sebagian kriteria belum dibangun atau keliru.
@@ -27,7 +27,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18]
 
 ## Perbaikan sebelum pilot
 
-Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1, 2, 3, 4 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs). Sisanya masih terbuka.
+Urutan berdasarkan risiko uang atau transaksi hilang. Urutan 1, 2, 3, 4, 5 dan 9 sudah diperbaiki dan dicakup [closing.mjs](../apps/api/test/closing.mjs) serta [kitchen.mjs](../apps/api/test/kitchen.mjs). Sisanya masih terbuka.
 
 | Urutan | Masalah | Dampak | ID |
 |---|---|---|---|
@@ -100,7 +100,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | CAT-01 | Sesuai | Pembentuk kombinasi varian, pembatasan SKU dan kuota berbasis produk tersedia. | Pertahankan contoh dua warna kali tiga ukuran. | [editor.tsx:192](../apps/web/src/catalog/editor.tsx#L192), [catalog.ts:182](../apps/api/src/accounts/catalog.ts#L182), [catalog.mjs:60](../apps/api/test/catalog.mjs#L60) |
 | CAT-02 | Perlu bukti | Label dan pencarian dua sumber barcode ada. Cetak dan pemindaian hasil impor pada alat fisik belum terbukti. | Ekspor, impor, cetak dan pindai kode bernol awal dengan scanner pilot. | [catalog.tsx:184](../apps/web/src/catalog/catalog.tsx#L184), [sheet.ts:81](../apps/web/src/catalog/sheet.ts#L81), [catalog.mjs:64](../apps/api/test/catalog.mjs#L64) |
 | CAT-03 | Sesuai | Ada penguncian tipe dan satuan setelah varian dipakai, penonaktifan serta pencarian berdasarkan riwayat. | Pertahankan uji struk lama sesudah penggantian produk. | [catalog.mjs:76](../apps/api/test/catalog.mjs#L76), [catalog.ts](../packages/backend/catalog/src/catalog.ts) |
-| CAT-04 | Sesuai | Paket diekspansi menjadi bahan dan komponen. Uji mencakup pengiriman pembayaran berulang serta jejak biaya. | Tambahkan pengujian retur paket terpisah sesuai POS-06. | [kitchen-stock.ts:41](../apps/api/src/accounts/kitchen-stock.ts#L41), [kitchen.mjs:175](../apps/api/test/kitchen.mjs#L175) |
+| CAT-04 | Sesuai | Paket diekspansi menjadi bahan dan komponen. Uji mencakup pengiriman pembayaran berulang serta jejak biaya. | Retur paket diuji pada POS-06. | [kitchen-stock.ts:41](../apps/api/src/accounts/kitchen-stock.ts#L41), [kitchen.mjs:175](../apps/api/test/kitchen.mjs#L175) |
 
 ### Kasir
 
@@ -111,7 +111,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | POS-03 | Gagal | Reproduksi D menghasilkan baris negatif saat sisa diskon jatuh ke baris gratis. Total keranjang masih positif. | Batasi diskon per baris sebesar saldo yang dapat didiskon dan uji alokasi ulang sampai retur. | [cart.ts:52](../packages/business-logic/src/cart.ts#L52), [cart.ts:80](../packages/business-logic/src/cart.ts#L80) |
 | POS-04 | Belum lengkap | Kontrak mengenal EDC dan wallet. Kasir hanya menawarkan tunai, QRIS, transfer, tempo dan kasbon. Transfer menyaring channel transfer saja. Campuran QRIS dan tunai tersedia. | Sediakan konfigurasi serta pembayaran EDC dan dompet digital, termasuk kombinasi, verifikasi dan kembalian. | [PayScreen.tsx:32](../apps/mobile/src/sell/PayScreen.tsx#L32), [Transfer.tsx:35](../apps/mobile/src/sell/Transfer.tsx#L35), [commands.ts:26](../packages/backend/payment/src/domain/commands.ts#L26), [Qris.tsx:666](../apps/web/src/settings/Qris.tsx#L666) |
 | POS-05 | Perlu bukti | Cetak, antrean, cetak ulang dan berbagi sistem tersedia. Simulasi belum membuktikan keluaran kertas dan WhatsApp. | Cabut dan sambung ulang kedua printer. Hitung nomor struk serta transaksi di server. | [thermal.test.ts:19](../apps/mobile/src/thermal.test.ts#L19), [PayScreen.tsx](../apps/mobile/src/sell/PayScreen.tsx), [History.tsx:144](../apps/mobile/src/more/History.tsx#L144) |
-| POS-06 | Belum lengkap | Retur tunai memasukkan semua item noninsidental sebagai stok varian. Biaya dicari memakai ID item, sedangkan mutasi racikan mengikuti ID konsumsi. Tidak ada penanda makanan sudah dikonsumsi pada pilihan kondisi. | Uji retur racikan dan paket. Pisahkan retur resellable, rusak dan dikonsumsi. Pastikan tidak ada stok atau HPP fiktif. | [refunds.ts:87](../packages/backend/sales/src/infrastructure/refunds.ts#L87), [sales.ts:138](../apps/api/src/accounts/sales.ts#L138), [kitchen-stock.ts:41](../apps/api/src/accounts/kitchen-stock.ts#L41) |
+| POS-06 | Sesuai | Kasir memilih kondisi tiap baris. Racikan yang belum dibuat mengembalikan bahan sesuai penjualan, makanan yang sudah dibuat tidak mengubah stok dan HPP, dan paket rusak hanya memasukkan barang jadinya ke stok rusak. | Satu paket hanya memiliki satu kondisi per retur. Pertimbangkan retur per komponen bila pilot membutuhkannya. | [refunds.ts](../packages/backend/sales/src/infrastructure/refunds.ts), [kitchen-stock.ts](../apps/api/src/accounts/kitchen-stock.ts), [RefundScreen.tsx](../apps/mobile/src/more/RefundScreen.tsx), [kitchen.mjs](../apps/api/test/kitchen.mjs) |
 | POS-07 | Belum lengkap | API cicilan tersedia. Layar pelanggan menyediakan deposit, tetapi belum ditemukan pemanggil collections dari web atau Android untuk langsung menerima cicilan tunai. | Tambahkan penerimaan tunai dan telusuri umur piutang serta jurnal tanpa omzet ulang. | [payments.mjs:76](../apps/api/test/payments.mjs#L76), [Deposit.tsx:49](../apps/web/src/customers/Deposit.tsx#L49) |
 | POS-08 | Sesuai | Parkir eksplisit menyimpan nama, nomor dan keranjang di SQLite serta memuat kembali daftar. | Uji mati paksa saat pemulihan keranjang. Lihat NFR-01. | [sale.ts:445](../apps/mobile/src/sales/sale.ts#L445), [db.ts:271](../apps/mobile/src/sales/db.ts#L271) |
 | POS-09 | Sesuai | Ada uang muka dan penyerahan bertahap dengan sisa kuantitas. Uji penyerahan ada di suite penjualan. | Cocokkan uang muka dan mutasi setelah pengiriman ulang. | [sales.mjs:343](../apps/api/test/sales.mjs#L343), [extras.ts:360](../packages/backend/sales/src/infrastructure/extras.ts#L360) |
@@ -129,7 +129,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | FNB-01 | Sesuai | Dua kopi dengan extra shot memakai 54 g. Baris menyimpan komposisi dan versi. | Pertahankan histori saat resep berubah. | [kitchen.mjs:66](../apps/api/test/kitchen.mjs#L66), [kitchen.mjs:170](../apps/api/test/kitchen.mjs#L170), [service.ts:347](../packages/backend/fnb/src/infrastructure/service.ts#L347) |
 | FNB-02 | Belum lengkap | Semua tambahan mendapat tiket. Produk tanpa resep atau stasiun mendapat Dapur. Skenario B meminta hanya kopi masuk dapur. | Sediakan opsi tanpa tiket untuk barang kemasan dan uji tambahan item. | [service.ts:345](../packages/backend/fnb/src/infrastructure/service.ts#L345), [Kitchen.tsx:36](../apps/mobile/src/sell/Kitchen.tsx#L36) |
 | FNB-03 | Sesuai | Pecah tagihan, tolak bayar ulang dan finalisasi setelah semua bagian dibayar tersedia untuk tunai. | Tambahkan pengujian lintas metode pada skenario B. | [service.ts:457](../packages/backend/fnb/src/infrastructure/service.ts#L457), [kitchen.mjs:197](../apps/api/test/kitchen.mjs#L197) |
-| FNB-04 | Sesuai | Produksi, pemotongan bahan saat final, penjualan barang hasil dan limbah pesanan batal memiliki jalur terpisah. | Periksa juga retur makanan sesuai POS-06. | [kitchen-stock.ts:48](../apps/api/src/accounts/kitchen-stock.ts#L48), [kitchen.mjs:104](../apps/api/test/kitchen.mjs#L104), [kitchen.mjs:235](../apps/api/test/kitchen.mjs#L235) |
+| FNB-04 | Sesuai | Produksi, pemotongan bahan saat final, penjualan barang hasil dan limbah pesanan batal memiliki jalur terpisah. | Pertahankan uji retur racikan sesuai POS-06. | [kitchen-stock.ts:48](../apps/api/src/accounts/kitchen-stock.ts#L48), [kitchen.mjs:104](../apps/api/test/kitchen.mjs#L104), [kitchen.mjs:235](../apps/api/test/kitchen.mjs#L235) |
 | FNB-05 | Sesuai | Versi menurut tanggal, bahan setengah jadi dan penolakan siklus tercakup. | Uji pesanan terbuka lintas perubahan versi. | [recipe.test.ts:42](../packages/backend/fnb/src/domain/recipe.test.ts#L42), [kitchen.mjs:92](../apps/api/test/kitchen.mjs#L92) |
 | FNB-06 | Sesuai | Kapasitas, reservasi, substitusi dan pembatasan jumlah tersedia. | Uji ulang dua terminal memesan bahan terakhir. | [service.ts:68](../packages/backend/fnb/src/infrastructure/service.ts#L68), [recipe.test.ts:42](../packages/backend/fnb/src/domain/recipe.test.ts#L42), [Kitchen.tsx:467](../apps/mobile/src/sell/Kitchen.tsx#L467) |
 | FNB-07 | Perlu bukti | Ada rekonsiliasi produksi dan kasus target 100 hasil 95. Belum dibuktikan penuh perlakuan saat semua hasil gagal beserta jurnal kerugian. | Uji output nol, overhead dan pemisahan kerugian abnormal. | [service.ts:244](../packages/backend/fnb/src/infrastructure/service.ts#L244), [kitchen.mjs:110](../apps/api/test/kitchen.mjs#L110), [Kitchen.tsx:359](../apps/web/src/fnb/Kitchen.tsx#L359) |
@@ -185,7 +185,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | ACC-05 | Sesuai | Jurnal penyesuaian, pembalikan dan penyusutan bulanan diuji sampai nilai buku nol. | Pertahankan pengulangan jadwal satu periode. | [books.mjs:66](../apps/api/test/books.mjs#L66), [books.mjs:102](../apps/api/test/books.mjs#L102), [commands.ts:231](../packages/backend/accounting/src/infrastructure/commands.ts#L231) |
 | ACC-06 | Sesuai | Laporan utama, saldo, jurnal, aset, perubahan ekuitas dan catatan tersedia. Neraca dan kas diuji. | Validasi format dan angka dengan akuntan sebelum pilot. | [Books.tsx:296](../apps/web/src/books/Books.tsx#L296), [export.ts:46](../packages/backend/accounting/src/infrastructure/export.ts#L46), [books.mjs:103](../apps/api/test/books.mjs#L103) |
 | ACC-07 | Sesuai | Reproduksi C dan E diperbaiki di v0.2. Selisih kas wajib disetujui dan dijurnal ke 6230 sebelum bulan dikunci. Perangkat dengan sinkron terakhir sebelum akhir periode menahan kunci. | Ulangi skenario C dengan perangkat pilot. | [reports.ts](../packages/backend/accounting/src/infrastructure/reports.ts), [events.ts](../packages/backend/sales/src/infrastructure/events.ts), [closing.mjs](../apps/api/test/closing.mjs) |
-| ACC-08 | Belum lengkap | Perhitungan biaya retur berbeda. Pembukuan mencari mutasi langsung ID item, analitik membagi biaya komponen F&B proporsional. Hasil dapat berbeda untuk item resep. | Bandingkan margin sesudah retur racikan dengan posting aktual dan gunakan sumber HPP yang sama. | [reports.ts:105](../packages/backend/accounting/src/infrastructure/reports.ts#L105), [reports.ts:155](../packages/backend/accounting/src/infrastructure/reports.ts#L155), [read.ts:15](../packages/backend/reporting/src/infrastructure/read.ts#L15) |
+| ACC-08 | Belum lengkap | HPP penjualan dan retur di beranda, laporan dan pembukuan kini memakai mutasi serta nilai retur yang sama, termasuk racikan. Koreksi harga faktur atas barang yang sudah terjual masuk HPP buku besar, tetapi tidak masuk margin produk. | Tampilkan koreksi harga faktur sebagai baris tersendiri agar HPP laporan sama dengan buku besar. | [state.ts](../packages/backend/sales/src/infrastructure/state.ts), [reports.ts](../packages/backend/accounting/src/infrastructure/reports.ts), [read.ts](../packages/backend/reporting/src/infrastructure/read.ts), [kitchen.mjs](../apps/api/test/kitchen.mjs) |
 | ACC-09 | Sesuai | Kedua mode menggunakan hasil yang sama. Perubahan tampilan tidak mengubah peran pengguna. | Pertahankan tes peran dan kesamaan laba, kas serta piutang. | [Books.tsx:157](../apps/web/src/books/Books.tsx#L157), [Books.tsx:228](../apps/web/src/books/Books.tsx#L228) |
 | ACC-10 | Sesuai | Aturan berversi dan pemeriksaan akun detail aktif tersedia. Pengulangan mengecek jurnal asal. | Pertahankan replay setelah perubahan pemetaan. | [posting.ts:13](../packages/backend/accounting/src/infrastructure/posting.ts#L13), [events.ts:23](../packages/backend/accounting/src/infrastructure/events.ts#L23), [books.mjs:41](../apps/api/test/books.mjs#L41) |
 | ACC-11 | Sesuai | Draft, pengajuan, penolakan dan posting setelah keputusan serta pembalikan memiliki tes. | Uji ulang dua persetujuan bersamaan. | [commands.ts:161](../packages/backend/accounting/src/infrastructure/commands.ts#L161), [books.mjs:61](../apps/api/test/books.mjs#L61) |
@@ -225,3 +225,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | 0.1 | 22 Desember 2026 | Catat hasil audit 88 kebutuhan PRD, reproduksi masalah dan urutan perbaikan. |
 | 0.2 | 22 Desember 2026 | Perbarui status ACC-07, NFR-02, NFR-10 dan REP-04 setelah perbaikan shift, sinkronisasi dan kunci bulan. |
 | 0.3 | 23 Desember 2026 | Perbarui status POS-01 setelah perbaikan kas seharusnya dan rekap tutup shift. |
+| 0.4 | 23 Desember 2026 | Perbarui status POS-06 dan temuan ACC-08 setelah perbaikan retur racikan dan paket. |

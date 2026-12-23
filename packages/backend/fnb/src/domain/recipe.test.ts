@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest';
 import type { MenuItem, Recipe } from '@pos/contracts';
-import { active, expand, validate } from './recipe.js';
+import { active, expand, finishedGoods, validate } from './recipe.js';
 const milk = { variant: 'milk', qty: 150 };
 const coffee: Recipe = {
   type: 'recipe',
@@ -84,4 +84,23 @@ it('tidak mengurai bahan setengah jadi saat menjual paket', () => {
       materials: [{ variant: 'bundle', qty: 1 }],
     });
   }).toThrow('Siklus');
+});
+it('memisahkan barang jadi dari bahan racikan di dalam paket', () => {
+  const bundle: Recipe = {
+    ...coffee,
+    mode: 'bundle',
+    id: 'b1',
+    variant: 'bundle',
+    materials: [
+      { variant: 'coffee', qty: 1 },
+      { variant: 'bread', qty: 2 },
+      { variant: 'milk', qty: 1 },
+    ],
+  };
+  const tree = active([coffee, bundle], '2026-01-01');
+  expect([...finishedGoods(tree, 'bundle', 3)]).toEqual([
+    ['bread', 6],
+    ['milk', 3],
+  ]);
+  expect(finishedGoods(tree, 'coffee', 1).size).toBe(0);
 });

@@ -1,6 +1,6 @@
 # 08 — F&B, resep dan produksi
 
-Draft v0.2 · 22 Desember 2026
+Draft v0.3 · 23 Desember 2026
 
 Acuan pengujian ada di [PRD](../prd.md#fb). Domain ini mengatur komposisi, produksi, dapur dan meja. [Katalog](04-catalog.md) menyediakan varian dan satuan, [inventori](05-inventory.md) mencatat mutasi dan biaya, sedangkan [POS](07-sales.md) mengelola pesanan dan tagihan.
 
@@ -74,9 +74,22 @@ Konsumsi ayam utuh sekali. Tolak penyelesaian jika dasar pembagian nol atau juml
 
 Alur saat ini memakai konfirmasi produksi langsung. Penyimpanan draf, persetujuan produksi bertingkat dan pembalik batch masih berupa rancangan. Kasir memerlukan koneksi untuk meja dan tiket. Pembayaran bagian tagihan menggunakan tunai. Cetak memakai dialog cetak Android.
 
+## Retur racikan dan paket
+
+Retur memakai mutasi di `fnb.consumption`, sehingga jumlah, modifier dan HPP sama dengan saat penjualan meskipun resep sudah berganti. Aturannya memenuhi [POS-06](../prd.md#kasir-dan-retail).
+
+| Pilihan kasir | Racikan | Paket |
+|---|---|---|
+| Sudah dibuat atau dikonsumsi (`consumed`) | Stok dan HPP tetap | Stok dan HPP tetap |
+| Belum dibuat atau layak jual (`resellable`) | Semua bahan kembali ke Toko | Semua barang dan bahan kembali ke Toko |
+| Rusak (`damaged`) | Tidak ditawarkan; diperlakukan sebagai sudah dibuat | Barang jadi masuk stok rusak, bahan racikan tidak kembali |
+
+Aplikasi memilih "Sudah dibuat" sebagai nilai awal racikan. Satu paket hanya memiliki satu kondisi per retur.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Dokumentasikan resep berversi, produksi satu atau beberapa hasil, biaya, dapur, meja dan laporan. |
 | 0.2 | 22 Desember 2026 | Petakan alur F&B ke penyimpanan, stok dan pembukuan. |
+| 0.3 | 23 Desember 2026 | Catat retur racikan dan paket. |

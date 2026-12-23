@@ -328,7 +328,7 @@ try {
   await closingTests(call, session, deviceHeader, active, app, salesHelpers);
   await offlineTests(call, session, deviceHeader, active, app, salesHelpers);
   await reviewTests(call, session, deviceHeader, active, app, approve, salesHelpers);
-  await kitchenTests(call, active, session, deviceHeader, salesHelpers);
+  await kitchenTests(call, active, session, deviceHeader, approve, salesHelpers);
   const late = salesHelpers.saleOf('1', '20000');
   late.businessDate = '2022-01-01';
   assert.deepEqual(await salesHelpers.push([late]), ['conflict']);

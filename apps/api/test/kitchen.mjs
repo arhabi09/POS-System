@@ -1,6 +1,6 @@
 import { randomUUID as uid } from 'node:crypto';
 import assert from 'node:assert/strict';
-export async function kitchenTests(call, owner, session, header, helpers) {
+export async function kitchenTests(call, owner, session, header, approve, helpers) {
   const outlet = owner.active.outlets[0],
     route = 'fnb/' + outlet,
     desk = 'identity/cashier/fnb';
@@ -255,8 +255,112 @@ export async function kitchenTests(call, owner, session, header, helpers) {
   assert.notEqual(extended.items[1].ticket, item.ticket);
   await send({ type: 'cancel', bill: waste, version: 3, wasted: [item.id], reason: 'Terbuang' });
   assert.equal(get(await read(), 1).available, 1274);
+  await refundTests({
+    call,
+    owner,
+    session,
+    header,
+    approve,
+    read,
+    get,
+    outlet,
+    date,
+    bread,
+    paid,
+  });
   assert.deepEqual(await helpers.push([closing]), ['accepted']);
   process.stdout.write(
     'Resep, kapasitas, produksi, meja, tiket, pisah tagihan, HPP dan limbah lulus.\n',
   );
+}
+
+// Retur racikan dan paket: bahan kembali hanya bila makanan belum dibuat, HPP mengikuti mutasi retur.
+async function refundTests(t) {
+  const { call, owner, session, header, approve, read, get, outlet, date, bread, paid } = t;
+  const [coffee, bundle] = paid.items;
+  const lookup = async () =>
+    (await call('identity/cashier/receipts/' + paid.receipt, undefined, session, 200, header)).data;
+  const flags = Object.fromEntries((await lookup()).items.map((i) => [i.id, i.prepared]));
+  assert.deepEqual(flags, { [coffee.id]: true, [bundle.id]: false });
+  const refund = async (item, condition, quantity = '1') => {
+    const { data } = await approve({
+      code: 'K02',
+      pin: '582031',
+      action: 'refund',
+      reference: paid.id,
+      amount: String(paid.total),
+    });
+    const body = {
+      order: paid.id,
+      lines: [{ item, quantity, condition }],
+      reason: 'Uji retur F&B',
+      approval: data.approval,
+    };
+    return (await call('identity/cashier/refund', body, session, 201, header)).data.refund;
+  };
+  const state = async () => {
+    const menu = await read();
+    const books = (await call(`books/${outlet}?from=${date}&to=${date}`, undefined, owner)).data;
+    const day = (await call(`sales/${outlet}?date=${date}`, undefined, owner)).data;
+    const filter = { outlet, from: date, to: date, page: 'summary' };
+    const report = (await call('reports', { type: 'run', filter }, owner)).data;
+    const shelf = (
+      await call('identity/cashier/inventory', { variant: bread }, session, 201, header)
+    ).data.items[0].store;
+    return {
+      beans: get(menu, 1).available,
+      milk: get(menu, 2).available,
+      bread: Number(shelf.physical),
+      broken: Number(shelf.damaged),
+      books,
+      ledger: books.rows
+        // Koreksi harga faktur atas barang terjual tidak melekat pada satu produk.
+        .filter((r) => r.date === date && r.kind.startsWith('stock.'))
+        .reduce(
+          (n, r) => n + (r.debit === '5101' ? 1 : r.credit === '5101' ? -1 : 0) * Number(r.amount),
+          0,
+        ),
+      home: Number(day.summary.cost),
+      report,
+    };
+  };
+  const near = (a, b, text) => assert.ok(Math.abs(a - b) <= 1, `${text}: ${a} ≠ ${b}`);
+  const agree = (s) => {
+    const products = s.books.products.reduce((n, p) => n + Number(p.cost), 0);
+    near(products, s.ledger, 'HPP per produk');
+    near(s.home, s.ledger, 'HPP beranda');
+  };
+  const start = await state();
+  agree(start);
+  const cost = (s, id) => Number(s.books.products.find((p) => p.source === id).cost);
+
+  const eaten = await refund(coffee.id, 'consumed');
+  const one = await state();
+  assert.deepEqual([one.beans, one.milk], [start.beans, start.milk]);
+  assert.equal(cost(one, eaten), 0);
+  near(one.ledger, start.ledger, 'HPP makanan dikonsumsi tetap');
+
+  const unmade = await refund(coffee.id, 'resellable');
+  const two = await state();
+  assert.deepEqual([two.beans, two.milk], [one.beans + 27, one.milk + 150]);
+  assert.equal(cost(two, unmade), -10500);
+
+  const broken = await refund(bundle.id, 'damaged');
+  const three = await state();
+  assert.deepEqual([three.beans, three.milk], [two.beans, two.milk]);
+  assert.deepEqual([three.bread, three.broken], [two.bread + 1, two.broken + 1]);
+  const loaf = -cost(three, broken);
+  assert.ok(loaf > 0 && loaf < 1000);
+  near(three.ledger, start.ledger - 10500 - loaf, 'HPP buku besar');
+  agree(three);
+  // Laporan analitik memakai HPP retur yang sama.
+  const stat = (s, name) =>
+    Number(
+      s.report.stats
+        .find((x) => x[0] === name)[1]
+        .replace(/[^0-9,-]/g, '')
+        .replace(',', '.'),
+    );
+  const total = (s) => stat(s, 'Penjualan bersih') - stat(s, 'Laba kotor');
+  near(total(three), three.ledger, 'HPP laporan');
 }

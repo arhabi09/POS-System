@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { refundEstimate, refundLines } from './refund';
+import { conditionsOf, refundEstimate, refundLines } from './refund';
 
 const found = {
   id: '0190f0a0-0000-7000-8000-000000000001',
@@ -13,6 +13,7 @@ const found = {
       quantity: '3',
       refunded: '1',
       total: '6000',
+      prepared: false,
     },
     {
       id: '0190f0a0-0000-7000-8000-000000000003',
@@ -21,14 +22,15 @@ const found = {
       quantity: '1',
       refunded: '0',
       total: '7000',
+      prepared: false,
     },
   ],
 };
 
 it('menyusun baris refund dan perkiraan nominal proporsional', () => {
   const lines = refundLines(found, {
-    '0190f0a0-0000-7000-8000-000000000002': { quantity: 2, damaged: true },
-    '0190f0a0-0000-7000-8000-000000000003': { quantity: 0, damaged: false },
+    '0190f0a0-0000-7000-8000-000000000002': { quantity: 2, condition: 'damaged' },
+    '0190f0a0-0000-7000-8000-000000000003': { quantity: 0 },
   });
   expect(lines).toEqual([
     { item: '0190f0a0-0000-7000-8000-000000000002', quantity: '2', condition: 'damaged' },
@@ -44,4 +46,18 @@ it('menjaga jumlah pecahan tetap valid untuk API', async () => {
   expect(qtyText(2)).toBe('2');
   expect(qtyText(1e-7)).toBe('0');
   expect(refundable({ quantity: '1', refunded: '2' })).toBe(0);
+});
+
+it('racikan dianggap sudah dibuat kecuali kasir memilih sebaliknya', () => {
+  const [coffee, bread] = found.items;
+  if (!coffee || !bread) throw Error();
+  const receipt = { ...found, items: [{ ...coffee, prepared: true }, bread] };
+  const conditions = (condition?: 'resellable') =>
+    refundLines(receipt, {
+      [coffee.id]: { quantity: 1, condition },
+      [bread.id]: { quantity: 1 },
+    }).map((l) => l.condition);
+  expect(conditions()).toEqual(['consumed', 'resellable']);
+  expect(conditions('resellable')).toEqual(['resellable', 'resellable']);
+  expect(conditionsOf({ prepared: true })).not.toContain('damaged');
 });
