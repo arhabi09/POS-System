@@ -17,6 +17,7 @@ import { PageHead } from '../ui/bars';
 import { font, useUi } from '../ui/theme';
 import { money } from '../ui/format';
 import { Denied, request } from '../terminal';
+import { addShiftEntries } from '../sales/db';
 import type { Register } from '../sales/register';
 import { qtyText, refundEstimate, refundable, refundLines, round6, type Picks } from './refund';
 
@@ -133,25 +134,20 @@ export function RefundScreen({
                 reg.did,
               )
             : null;
-          const returned = result
-            ? Number(result.refund)
-            : Number(
-                refundResult.parse(
-                  await request('identity/cashier/refund', original, token, reg.did),
-                ).amount,
+          const plain = result
+            ? null
+            : refundResult.parse(
+                await request('identity/cashier/refund', original, token, reg.did),
               );
-          const delta = Number(result?.collect ?? 0) - returned;
+          const delta = Number(result?.collect ?? 0) - Number(plain?.amount ?? result?.refund ?? 0);
           if (replacement) sale.dispatch({ type: 'clear' });
-          if (delta !== 0)
-            await reg.db.runAsync(
-              'INSERT OR IGNORE INTO cash_movements(id,shift,direction,amount,reason,created) VALUES(?,?,?,?,?,?)',
-              approval,
-              reg.shift?.id ?? '',
-              delta > 0 ? 'in' : 'out',
-              String(Math.abs(delta)),
-              reason.trim(),
-              new Date().toISOString(),
-            );
+          const id = plain?.refund ?? replacement?.payload.id;
+          const amount = String(Math.abs(delta));
+          if (id && delta !== 0)
+            await addShiftEntries(reg.db, reg.shift?.id ?? '', [
+              { id, kind: delta > 0 ? 'sale' : 'refund', amount },
+              ...(plain ? [{ id, kind: 'returned' as const, amount }] : []),
+            ]);
           setDone(
             (replacement ? replacement.payload.receipt + ' · ' : '') +
               (delta > 0

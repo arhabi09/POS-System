@@ -1,28 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Share, View } from 'react-native';
 import { radius } from '@pos/design-tokens';
-import { Lock, Printer, TriangleAlert } from 'lucide-react-native';
+import { ArrowRight, Lock, Printer, RotateCcw, TriangleAlert, WifiOff } from 'lucide-react-native';
 import { Button, Card, Field, KV, Message, Note, T } from '../ui/kit';
 import { useUi } from '../ui/theme';
 import { money, short } from '../ui/format';
-import { localExpected, record, shiftEvent, shiftSales } from '../sales/db';
+import { record, shiftEvent } from '../sales/db';
 import type { Register } from '../sales/register';
-import type { KitchenView } from '@pos/contracts';
-import { request } from '../terminal';
-import { countedPayload, countedTotal, type Count } from './logic';
+import { countedPayload } from './logic';
 import { Denoms, ShiftBody, ShiftTitle } from './parts';
-
-export function useExpected(reg: Register) {
-  const [expected, setExpected] = useState<number>();
-  const [sales, setSales] = useState(0);
-  const { db, shift } = reg;
-  useEffect(() => {
-    if (!db || !shift) return;
-    void localExpected(db, shift).then(setExpected);
-    void shiftSales(db, shift.id).then(setSales);
-  }, [db, shift]);
-  return { expected, sales };
-}
+import { useCount } from './useCount';
 
 /** Kartu Seharusnya / Dihitung / Selisih. */
 export function Variance({
@@ -30,19 +17,19 @@ export function Variance({
   counted,
   big,
 }: {
-  expected: number | undefined;
+  expected: number;
   counted: number;
   big?: boolean;
 }) {
   const { tr } = useUi();
-  const diff = expected === undefined ? undefined : counted - expected;
+  const diff = counted - expected;
   return (
     <Card style={{ gap: big ? 10 : 8 }}>
-      <KV k={tr('Seharusnya', 'Expected')} v={expected === undefined ? '…' : money(expected)} />
+      <KV k={tr('Seharusnya', 'Expected')} v={money(expected)} />
       <KV k={tr('Dihitung', 'Counted')} v={money(counted)} />
       <KV
         k={tr('Selisih', 'Difference')}
-        v={diff === undefined ? '…' : (diff > 0 ? '+' : '') + money(diff)}
+        v={(diff > 0 ? '+' : '') + money(diff)}
         color={diff ? 'status.danger' : 'status.success'}
         strong={big}
         top
@@ -51,7 +38,57 @@ export function Variance({
   );
 }
 
-/** Frame "Tutup shift — Ponsel": hitung pecahan, selisih, ringkasan metode bayar. */
+/** Langkah hitung: hanya total yang dihitung, tanpa kas seharusnya. */
+export function BlindTotal({ counted }: { counted: number }) {
+  const { tr } = useUi();
+  return (
+    <Card>
+      <KV k={tr('Total dihitung', 'Total counted')} v={money(counted)} strong />
+      <T size={13} color="text.secondary">
+        {tr(
+          'Kas seharusnya tampil setelah hitungan disimpan.',
+          'Expected cash appears after you save the count.',
+        )}
+      </T>
+    </Card>
+  );
+}
+
+/** Rekap berasal dari perangkat ini saja karena server tidak terjangkau. */
+export function OfflineNote() {
+  const { tr } = useUi();
+  return (
+    <Note
+      icon={WifiOff}
+      tint="status.warning.soft"
+      color="status.warning"
+      text={tr(
+        'Offline: angka dari perangkat ini. Server memeriksa lagi saat terhubung.',
+        'Offline: figures from this device. The server checks again once connected.',
+      )}
+    />
+  );
+}
+
+export function Recount({ onPress, busy }: { onPress: () => void; busy: boolean }) {
+  const { tr } = useUi();
+  return (
+    <Button
+      label={tr('Hitung ulang', 'Count again')}
+      icon={RotateCcw}
+      tone="ghost"
+      size={15}
+      height={44}
+      disabled={busy}
+      onPress={onPress}
+    />
+  );
+}
+
+/**
+ * Frame "Tutup shift — Ponsel". Pecahan dihitung dulu tanpa kas seharusnya, lalu selisih dan
+ * ringkasan metode bayar tampil seperti di frame.
+ */
 export function CloseShift({
   reg,
   cashier,
@@ -64,36 +101,32 @@ export function CloseShift({
   onClosed: () => void;
 }) {
   const { c, tr } = useUi();
-  const [count, setCount] = useState<Count>({});
   const [reason, setReason] = useState('');
-  const { expected, sales } = useExpected(reg);
-  const counted = countedTotal(count);
+  const { count, setCount, counted, recap, offline, submit, again, reasonFor } = useCount(reg);
   const shift = reg.shift;
-  const report = () =>
-    [
+  const report = (r: NonNullable<typeof recap>) => {
+    const row = (label: string, n: { count: number; total: number }) =>
+      `${label}: ${money(n.total)} (${String(n.count)})`;
+    return [
       `${tr('Laporan shift', 'Shift report')} · ${cashier}`,
       `${tr('Modal awal', 'Opening cash')}: ${money(shift?.openingCash ?? 0)}`,
-      `${tr('Penjualan tunai', 'Cash sales')}: ${money(sales)}`,
-      `${tr('Seharusnya', 'Expected')}: ${money(expected ?? 0)}`,
+      row(tr('Tunai', 'Cash'), r.cash),
+      row('QRIS', r.qris),
+      row(tr('Lainnya', 'Other'), r.other),
+      row(tr('Kasbon & tempo', 'Credit sales'), r.credit),
+      `${tr('Kas masuk', 'Cash in')}: ${money(r.moved.in)}`,
+      `${tr('Kas keluar', 'Cash out')}: ${money(r.moved.out)}`,
+      row('Void', r.voids),
+      row('Refund', r.refunds),
+      `${tr('Seharusnya', 'Expected')}: ${money(r.expected)}`,
       `${tr('Dihitung', 'Counted')}: ${money(counted)}`,
-      `${tr('Selisih', 'Difference')}: ${money(counted - (expected ?? 0))}`,
+      `${tr('Selisih', 'Difference')}: ${money(counted - r.expected)}`,
     ].join('\n');
+  };
   const close = () => {
     reg.run(async (d) => {
-      if (!shift || expected === undefined) return;
-      // Server menahan tutup shift selama tagihan meja terbuka. Beri tahu sebelum shift lokal ditutup.
-      const kitchen = reg.token
-        ? await request<KitchenView>('identity/cashier/fnb', undefined, reg.token, reg.did).catch(
-            () => undefined,
-          )
-        : undefined;
-      if (kitchen?.bills.some((b) => b.shift === shift.id && b.status === 'open'))
-        throw new Error(
-          tr(
-            'Selesaikan tagihan meja sebelum menutup shift.',
-            'Settle open table bills before closing the shift.',
-          ),
-        );
+      if (!shift || !recap) return;
+      const note = reasonFor(reason);
       const opened = await shiftEvent(d, shift.id);
       await record(
         d,
@@ -102,8 +135,8 @@ export function CloseShift({
           shift: shift.id,
           counted: countedPayload(count),
           countedTotal: String(counted),
-          expected: String(expected),
-          ...(reason.trim() ? { reason: reason.trim() } : {}),
+          expected: String(Math.max(0, recap.expected)),
+          ...(note ? { reason: note } : {}),
         },
         shift.businessDate,
         opened ? [opened] : [],
@@ -117,50 +150,61 @@ export function CloseShift({
       onClosed();
     });
   };
-  const method = (label: string, value: string, soon?: boolean) => (
+  const cell = (label: string, value: number) => (
     <View
+      key={label}
       style={{
         flex: 1,
         padding: 8,
         borderRadius: radius.sm,
         backgroundColor: c['bg.subtle'],
-        opacity: soon ? 0.5 : 1,
       }}
     >
       <T size={11} weight={600} color="text.secondary">
         {label}
       </T>
       <T size={14} weight={700}>
-        {value}
+        {value ? short(value) : 'Rp0'}
       </T>
     </View>
   );
+  const times = (label: string, n: number) => (n ? `${label} · ${String(n)}×` : label);
   return (
     <ShiftBody
       footer={
         <>
           <Message text={reg.message} danger />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          {recap ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button
+                label={tr('Cetak', 'Print')}
+                icon={Printer}
+                tone="secondary"
+                size={15}
+                grow={false}
+                onPress={() => {
+                  Share.share({ message: report(recap) }).catch(reg.fail);
+                }}
+              />
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={tr('Tutup shift', 'Close shift')}
+                  icon={Lock}
+                  busy={reg.busy}
+                  onPress={close}
+                />
+              </View>
+            </View>
+          ) : (
             <Button
-              label={tr('Cetak', 'Print')}
-              icon={Printer}
-              tone="secondary"
-              size={15}
-              grow={false}
+              label={tr('Simpan hitungan', 'Save count')}
+              icon={ArrowRight}
+              busy={reg.busy}
               onPress={() => {
-                Share.share({ message: report() }).catch(reg.fail);
+                submit(true);
               }}
             />
-            <View style={{ flex: 1 }}>
-              <Button
-                label={tr('Tutup shift', 'Close shift')}
-                icon={Lock}
-                busy={reg.busy}
-                disabled={expected === undefined}
-                onPress={close}
-              />
-            </View>
-          </View>
+          )}
         </>
       }
     >
@@ -176,20 +220,34 @@ export function CloseShift({
           )}
         />
       )}
-      <Denoms count={count} onChange={setCount} />
-      <Variance expected={expected} counted={counted} />
-      <Field
-        label={tr('Alasan selisih', 'Reason for difference')}
-        maxLength={250}
-        value={reason}
-        onChangeText={setReason}
-        placeholder={tr('Opsional, mis. uang receh kurang', 'Optional, e.g. short on coins')}
-      />
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-        {method(tr('Tunai', 'Cash'), sales ? short(sales) : 'Rp0')}
-        {method('QRIS', '—', true)}
-        {method(tr('Lainnya', 'Other'), '—', true)}
-      </View>
+      <Denoms count={count} saved={!!recap} onChange={recap || reg.busy ? undefined : setCount} />
+      {recap ? (
+        <>
+          <Recount onPress={again} busy={reg.busy} />
+          <Variance expected={recap.expected} counted={counted} />
+          {offline && <OfflineNote />}
+          <Field
+            label={tr('Alasan selisih', 'Reason for difference')}
+            maxLength={180}
+            value={reason}
+            onChangeText={setReason}
+            placeholder={tr('Opsional, mis. uang receh kurang', 'Optional, e.g. short on coins')}
+          />
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {cell(tr('Tunai', 'Cash'), recap.cash.total)}
+            {cell('QRIS', recap.qris.total)}
+            {cell(tr('Lainnya', 'Other'), recap.other.total)}
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {cell(times('Void', recap.voids.count), recap.voids.total)}
+            {cell(times('Refund', recap.refunds.count), recap.refunds.total)}
+            {recap.credit.count > 0 &&
+              cell(times(tr('Kasbon', 'Credit'), recap.credit.count), recap.credit.total)}
+          </View>
+        </>
+      ) : (
+        <BlindTotal counted={counted} />
+      )}
     </ShiftBody>
   );
 }

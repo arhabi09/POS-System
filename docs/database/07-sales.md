@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.11 · 22 Desember 2026
+Draft v0.12 · 23 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -12,7 +12,7 @@ Cakupan PR A [penjualan inti](../superpowers/specs/2026-12-18-sales-core-design.
 - Penjualan diterima lewat event `sales.order.completed` di [sinkronisasi](../technical/10-offline-sync.md#implementasi-awal). Server menghitung ulang keranjang dengan `calculateCart` dari `@pos/business-logic`: harga × jumlah, diskon baris, diskon transaksi proporsional dengan sisa di baris terakhir, biaya layanan dari dasar tanpa pajak, lalu pajak. Bila harga termasuk pajak, dasar = net × 100 / (100 + tarif). Total berbeda ditolak.
 - Penjualan tetap diposting dengan tanda `price_review` bila harga atau faktor satuan berbeda dari harga server pada tanggal bisnis, diskon melebihi batas outlet untuk kasir tanpa `products.update`, atau tarif pajak dan layanan dari perangkat berbeda dari pengaturan outlet. Tanda `stock_short` dipakai bila stok Toko kurang saat event tiba (stok boleh minus). Perangkat memblokir pembayaran saat stok kurang selama server dapat dihubungi.
 - Nomor struk `<kode outlet>-<kode terminal>-<YYMMDD>-<urutan>` unik per tenant. Urutan disimpan di perangkat dan tidak pernah lebih kecil dari urutan terakhir server. Kode bawaan memakai huruf O atau K dan enam karakter terakhir ID.
-- Tutup shift menyimpan hitungan per pecahan, total fisik dan kas seharusnya dari [laci](09-payments.md#implementasi-awal). Kasir melihat kas seharusnya setelah mengisi hitungan.
+- Tutup shift menyimpan hitungan per pecahan, total fisik dan kas seharusnya dari [laci](09-payments.md#implementasi-awal). Kasir melihat kas seharusnya setelah menyimpan hitungan. Bila kasir menghitung ulang dengan hasil berbeda, hitungan pertama ditulis di awal `close_reason`. `GET /v1/identity/cashier/shifts/:id` memberi mutasi laci, pembayaran nontunai, piutang, void dan refund per ID transaksi untuk shift terminal itu.
 - Dashboard **Penjualan** menampilkan shift dan transaksi per outlet dan tanggal serta mengubah pengaturan kasir. Akses: pemilik atau `products.update`.
 - **PR B** ([rancangan](../superpowers/specs/2026-12-18-sales-core-pr-b-design.md)). Persetujuan sekali pakai lewat kode dan PIN supervisor di perangkat kasir (`POST /v1/identity/cashier/approve`), berlaku 10 menit, penyetuju bukan pengaju kecuali pemilik. Izin: `sales.void.approve`, `sales.refund.approve`, `sales.price.approve` untuk ubah harga dan selisih serah terima. Tabel `sales.approvals`.
 - **Void** keranjang belum dibayar lewat event `sales.cart.voided` dengan alasan dan persetujuan, disimpan di `sales.voids` tanpa stok atau jurnal.
@@ -115,3 +115,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.9 | 19 Desember 2026 | Selaraskan kasbon offline dengan POS-11 di PRD v0.18. |
 | 0.10 | 21 Desember 2026 | Selaraskan pembayaran campuran dan offline dengan PAY-08. |
 | 0.11 | 22 Desember 2026 | Catat transaksi yang tiba setelah shift ditutup dan persetujuan selisih kas. |
+| 0.12 | 23 Desember 2026 | Catat rekap shift untuk kasir dan jejak hitung ulang. |

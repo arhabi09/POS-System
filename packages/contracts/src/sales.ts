@@ -265,6 +265,27 @@ export const salesState = z.object({
   lastReceipt: z.number().int().nonnegative(),
   settings: salesSettingsSchema,
 });
+/**
+ * Isi satu shift per ID transaksi. `sale`, `in`, `out` dan `refund` menggerakkan laci. `qris`,
+ * `transfer`, `edc`, `wallet` dan `credit` tidak. `returned` adalah nilai barang yang diretur.
+ */
+export const shiftEntryKinds = [
+  'sale',
+  'in',
+  'out',
+  'refund',
+  'qris',
+  'transfer',
+  'edc',
+  'wallet',
+  'credit',
+  'void',
+  'returned',
+] as const;
+export const shiftEntriesSchema = z.object({
+  entries: z.array(z.object({ id: z.uuid(), kind: z.enum(shiftEntryKinds), amount: z.string() })),
+});
+export type ShiftEntries = z.infer<typeof shiftEntriesSchema>;
 export const salesSettingsInput = z.strictObject({
   outlet: z.uuid(),
   serviceRate: rate,

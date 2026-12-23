@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.21 · 22 Desember 2026
+Draft v0.22 · 23 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -62,7 +62,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ✅ ponsel | `apps/mobile/src/device/Register.tsx`; Masuk dengan Google "segera hadir", kode T-xx diturunkan dari urutan terminal |
 | POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ✅ ponsel | `apps/mobile/src/device/PinLogin.tsx`; "Minta Owner membuka kunci" segera hadir |
 | POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
-| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; pemberitahuan shift yang ditutup dari dashboard belum ada di frame; alasan selisih tersimpan di server, foto nota segera hadir, QRIS dan metode lain di ringkasan tutup shift menunggu modul 3 |
+| POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; pemberitahuan shift yang ditutup dari dashboard belum ada di frame; alasan selisih tersimpan di server, foto nota segera hadir, kas seharusnya tampil setelah hitungan disimpan, sedangkan frame hanya menggambarkan langkah hasil; Hitung ulang, Void, Refund dan Kasbon ditambahkan sesuai POS-01 |
 | Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ✅ ponsel | `apps/mobile/src/sell/SellScreen.tsx`; grid dari katalog lokal, ikon produk generik karena katalog belum menyimpan gambar |
 | Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
@@ -130,3 +130,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.19 | 22 Desember 2026 | Catat halaman Langganan dan pratinjau stok awal Excel. |
 | 0.20 | 22 Desember 2026 | Perbarui status audit, privasi profil dan printer. |
 | 0.21 | 22 Desember 2026 | Catat persetujuan selisih kas, alasan penolakan event dan pemberitahuan shift yang ditutup dari dashboard. |
+| 0.22 | 23 Desember 2026 | Perbarui tutup shift dan serah terima: hitungan buta dan rekap per metode. |
