@@ -83,15 +83,15 @@ const recognizedItems = `WITH recognized AS (
 
 async function summary(db: EntityManager, oid: string, date: string, withCost: boolean) {
   const [money] = await db.query<{ revenue: string; cost: string }[]>(
-    `${recognizedItems}, sold AS (
-   SELECT i.net,coalesce((SELECT sum(abs(m.amount)) FROM inventory.valued_movements m
-   WHERE m.kind='sale' AND m.id=ANY(ARRAY(SELECT movement FROM fnb.consumption WHERE item=i.id)||i.id)),0) cost FROM recognized i),
+    `${recognizedItems}, legs AS MATERIALIZED (
+   SELECT id movement FROM recognized
+   UNION SELECT c.movement FROM fnb.consumption c JOIN recognized i ON i.id=c.item),
  back AS (
    SELECT ri.net,(SELECT rc.cost FROM sales.refund_costs rc WHERE rc.refund_id=ri.refund_id AND rc.item_id=ri.item_id) cost FROM sales.refund_lines ri
    JOIN sales.refunds f ON f.id=ri.refund_id JOIN sales.orders o ON o.id=f.order_id
    WHERE o.outlet_id=$1 AND f.business_date=$2)
- SELECT trim_scale(round(coalesce((SELECT sum(net) FROM sold),0)-coalesce((SELECT sum(net) FROM back),0),0))::text revenue,
- trim_scale(round(coalesce((SELECT sum(cost) FROM sold),0)-coalesce((SELECT sum(cost) FROM back),0),0))::text cost`,
+ SELECT trim_scale(round(coalesce((SELECT sum(net) FROM recognized),0)-coalesce((SELECT sum(net) FROM back),0),0))::text revenue,
+ trim_scale(round(coalesce((SELECT sum(abs(m.amount)) FROM legs l JOIN inventory.valued_movements m ON m.id=l.movement WHERE m.kind='sale'),0)-coalesce((SELECT sum(cost) FROM back),0),0))::text cost`,
     [oid, date],
   );
   const products = await db.query<SalesDay['summary']['products']>(
