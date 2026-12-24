@@ -2,6 +2,7 @@ import { ForbiddenException, ConflictException } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 import { createWorkspace, addOutlet, addMember, selectTenant } from '@pos/backend-core';
+import { hashPassword } from '@pos/backend-identity';
 import { grantRoles, assignableCodes, staffRoles } from '@pos/backend-authorization';
 import { initializeLocations } from '@pos/backend-inventory';
 import { initializeAccounts } from '@pos/backend-accounting';
@@ -14,7 +15,7 @@ import {
   workspaceSchema,
 } from '@pos/contracts';
 import { z } from 'zod';
-import { hash, parse } from './security.js';
+import { hash, parse, strongPin } from './security.js';
 import { audit, type Actor } from './sessions.js';
 
 export async function onboard({ db, uid, context }: Actor, input: unknown) {
@@ -125,6 +126,7 @@ export async function team(actor: Actor) {
   const members = await actor.db.query<
     unknown[]
   >(`SELECT m.id,m.display_name,(SELECT email FROM identity.profile(m.user_id)) email,m.user_id IS NULL local,m.status,m.is_owner,g.roles,g.allowed,g.denied,
+ (SELECT json_build_object('code',p.code,'changed',p.changed_at,'failures',p.attempts,'locked',coalesce(p.locked_until>now(),false)) FROM identity.employee_pins p WHERE p.membership_id=m.id) pin,
  ARRAY(SELECT outlet_id FROM core.member_outlet_access a WHERE a.membership_id=m.id) outlets
  FROM core.tenant_memberships m JOIN "authorization".grants g ON m.id=g.membership_id ORDER BY m.joined_at`);
   return { members: teamSchema.parse(members), permissionCodes: assignableCodes };
@@ -137,6 +139,10 @@ export async function invite(actor: Actor, input: unknown) {
   );
   if (!active.outlets.includes(outlet) || email === actor.context.profile.email)
     throw new ForbiddenException();
+  const { security } = actor;
+  await security.limit('invite', actor.uid, 10, 600);
+  await security.limit('invite-day', actor.uid, 50, 86400);
+  await security.limit('invite-to', email, 5, 86400);
   const code = active.id + '.' + randomBytes(24).toString('hex');
   await actor.db.query(
     'UPDATE core.tenant_invitations SET expires_at=now() WHERE email=$1 AND accepted_at IS NULL',
@@ -181,6 +187,28 @@ export async function accept({ db, uid, context }: Actor, input: unknown) {
   ]);
   await audit(db, 'staff.joined', uid, tid, mid);
   return tid;
+}
+/** Ganti PIN kasir (SaaS-03). Sesi kasir berakhir agar PIN lama tidak dipakai di sesi yang terbuka. */
+export async function resetPin(actor: Actor, input: unknown) {
+  const active = staff(actor);
+  const { db, uid } = actor;
+  const { id, pin } = parse(
+    z.strictObject({ id: z.uuid(), pin: z.string().regex(/^\d{6}$/) }),
+    input,
+  );
+  strongPin(pin);
+  const [changed] = await db.query<{ id: string }[]>(
+    `WITH changed AS (UPDATE identity.employee_pins SET pin_hash=$1,attempts=0,locked_until=NULL,changed_at=now()
+ WHERE membership_id=$2 RETURNING membership_id) SELECT membership_id id FROM changed`,
+    [await hashPassword(pin), id],
+  );
+  if (!changed) throw new ConflictException('Anggota ini belum memiliki PIN kasir.');
+  await db.query(
+    'UPDATE identity.device_sessions SET ended_at=now() WHERE membership_id=$1 AND ended_at IS NULL',
+    [id],
+  );
+  await audit(db, 'cashier.pin_reset', uid, active.id, id);
+  return team(actor);
 }
 export async function changeAccess(actor: Actor, input: unknown) {
   const active = staff(actor);

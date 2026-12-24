@@ -8,6 +8,7 @@ import {
   EyeOff,
   LogOut,
   Plus,
+  ShieldCheck,
   Smartphone,
   Store,
   UserPlus,
@@ -137,6 +138,84 @@ export function SignIn({
           onPress={onBack}
         />
       )}
+    </Body>
+  );
+}
+
+/** Langkah kedua masuk Owner. Teks mengikuti frame "Auth — MFA TOTP" dan "Auth — Kode Pemulihan". */
+export function SecondStep({
+  busy,
+  error,
+  onSubmit,
+  onBack,
+}: {
+  busy: boolean;
+  error: string;
+  onSubmit: (value: string) => void;
+  onBack: () => void;
+}) {
+  const { tr } = useUi();
+  const [value, setValue] = useState('');
+  const [backup, setBackup] = useState(false);
+  return (
+    <Body>
+      <Thumb icon={ShieldCheck} size={48} tint="action.secondary" color="action.primary" />
+      <Titles
+        title={
+          backup
+            ? tr('Masukkan kode pemulihan', 'Enter a recovery code')
+            : tr('Verifikasi dua langkah', 'Two-step verification')
+        }
+        sub={
+          backup
+            ? tr(
+                'Gunakan salah satu dari 10 kode yang Anda simpan. Tiap kode hanya bisa dipakai sekali.',
+                'Use one of the 10 codes you saved. Each code works once.',
+              )
+            : tr(
+                'Buka aplikasi autentikator (Google Authenticator, Authy) dan masukkan 6 digit kode untuk POS UMKM.',
+                'Open your authenticator app (Google Authenticator, Authy) and enter the 6-digit code for POS UMKM.',
+              )
+        }
+      />
+      <Field
+        key={backup ? 'recovery' : 'code'}
+        label={
+          backup
+            ? tr('Kode pemulihan', 'Recovery code')
+            : tr('Kode autentikator', 'Authenticator code')
+        }
+        placeholder={backup ? 'XXXX-XXXX-XXXX' : '000000'}
+        keyboardType={backup ? 'default' : 'number-pad'}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={backup ? 20 : 6}
+        value={value}
+        onChangeText={setValue}
+      />
+      <Message text={error} danger />
+      <Button
+        label={backup ? tr('Lanjutkan', 'Continue') : tr('Verifikasi', 'Verify')}
+        busy={busy}
+        disabled={backup ? !value.trim() : !/^\d{6}$/.test(value)}
+        onPress={() => {
+          onSubmit(value);
+          setValue('');
+        }}
+      />
+      <Button
+        label={
+          backup
+            ? tr('Kembali ke kode autentikator', 'Back to authenticator code')
+            : tr('Pakai kode pemulihan', 'Use a recovery code')
+        }
+        tone="ghost"
+        onPress={() => {
+          setBackup(!backup);
+          setValue('');
+        }}
+      />
+      <Button label={tr('Batal', 'Cancel')} tone="ghost" onPress={onBack} />
     </Body>
   );
 }

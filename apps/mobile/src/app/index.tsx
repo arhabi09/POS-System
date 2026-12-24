@@ -13,6 +13,9 @@ import {
   unlock,
   Denied,
   Unreachable,
+  factor,
+  retryable,
+  type Challenge,
   type Owner,
   type Device,
   type Binding,
@@ -20,7 +23,7 @@ import {
 } from '../terminal';
 import { UiProvider } from '../ui/theme';
 import { PhoneStatus } from '../ui/bars';
-import { SignIn, Setup, Registered } from '../device/Register';
+import { SignIn, SecondStep, Setup, Registered } from '../device/Register';
 import { PinLogin } from '../device/PinLogin';
 import { CashierApp } from '../shell/CashierApp';
 import { openSalesDb, outboxCounts } from '../sales/db';
@@ -37,6 +40,7 @@ export default function Screen() {
   const [bound, setBound] = useState<Binding>();
   const [admin, setAdmin] = useState(false);
   const [account, setAccount] = useState<Owner>();
+  const [ticket, setTicket] = useState('');
   const [cashier, setCashier] = useState<Cashier>();
   const [devices, setDevices] = useState<Device[]>([]);
   const [error, setError] = useState('');
@@ -71,11 +75,14 @@ export default function Screen() {
       );
     clear();
     setAccount(undefined);
+    setTicket('');
     setCashier(undefined);
     setAdmin(false);
     setDevices([]);
   }
   const onLock = useEffectEvent((ended: boolean) => {
+    // Pengguna harus membuka aplikasi autentikator. Tiket bukan sesi dan hangus dalam lima menit.
+    if (ticket && !ended) return;
     lock();
     if (ended) setNote(tr('Silakan masuk kembali.', 'Sign in again.'));
   });
@@ -222,7 +229,31 @@ export default function Screen() {
     content = (
       <>
         {status}
-        {!account ? (
+        {!account && ticket ? (
+          <SecondStep
+            busy={busy}
+            error={error}
+            onBack={() => {
+              clear();
+              setTicket('');
+            }}
+            onSubmit={(value) => {
+              run(async (current) => {
+                try {
+                  const next = await request<Owner>('identity/mfa/verify', {
+                    ticket,
+                    ...factor(value),
+                  });
+                  await owner(next, current);
+                  setTicket('');
+                } catch (err) {
+                  if (!retryable(err)) setTicket('');
+                  throw err;
+                }
+              });
+            }}
+          />
+        ) : !account ? (
           <SignIn
             busy={busy}
             error={error}
@@ -230,7 +261,12 @@ export default function Screen() {
             onBack={binding ? lock : undefined}
             onSubmit={(email, password) => {
               run(async (current) => {
-                await owner(await request<Owner>('identity/login', { email, password }), current);
+                const next = await request<Owner | Challenge>('identity/login', {
+                  email,
+                  password,
+                });
+                if (!('mfa' in next)) await owner(next, current);
+                else if (current()) setTicket(next.ticket);
               });
             }}
           />

@@ -12,6 +12,10 @@ const SENSITIVE_FIELDS = [
   'token',
   'otp',
   'mfaCode',
+  'recovery',
+  'ticket',
+  'secret',
+  'current',
   'privateKey',
   'accountNumber',
 ] as const;

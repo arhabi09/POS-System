@@ -1,6 +1,6 @@
 # 02 — Autentikasi dan otorisasi
 
-Draft v0.8 · 17 Desember 2026
+Draft v0.9 · 24 Desember 2026
 
 Dokumen ini melanjutkan [identitas dan membership](01-core.md). Desain mendukung peran kustom. Jadwal peluncurannya tetap mengikuti [fase produk](../konsep-produk.md#11-usulan-pembagian-fase).
 
@@ -71,11 +71,13 @@ Gunakan [konvensi database](conventions.md). Rincian kolom dan mekanisme proteks
 | `user_credentials` | Akun global, hash kata sandi dan waktu perubahan |
 | `user_identities` | Akun global dan pasangan unik provider serta subject dari penyedia identitas |
 | `user_sessions` | Akun, perangkat, hash refresh token, keluarga rotasi, kedaluwarsa dan pencabutan |
-| `user_mfa_methods` | Akun, metode, referensi rahasia terlindungi dan status verifikasi |
+| `user_mfa` | Akun, rahasia TOTP terenkripsi, waktu konfirmasi dan langkah waktu terakhir yang dipakai |
+| `recovery_codes` | Akun, digest kode pemulihan dan waktu pemakaian |
+| `trusted_devices` | Akun, hash token peramban tepercaya dan kedaluwarsa |
 | `verification_tokens` | Tujuan verifikasi atau pemulihan, hash token, batas waktu dan waktu pemakaian |
 | `devices` | Tenant, outlet, terminal, pendaftar dan status pencabutan |
 | `device_sessions` | Perangkat, membership kasir, validasi online terakhir dan akhir sesi |
-| `employee_pins` | Membership, hash PIN, jumlah kegagalan dan batas waktu pemblokiran |
+| `employee_pins` | Membership, hash PIN, waktu perubahan, jumlah kegagalan dan batas waktu pemblokiran |
 | `roles` | Peran bawaan atau kustom dalam tenant |
 | `permissions` | Katalog kode tindakan unik, misalnya `products.view_cost` |
 | `role_permissions` | Pasangan peran dan izin yang unik |
@@ -107,3 +109,4 @@ Referensi untuk peninjauan keamanan meliputi [autentikasi OWASP](https://cheatsh
 | 0.6 | 17 Desember 2026 | Perjelas izin posting dan penguncian periode. |
 | 0.7 | 17 Desember 2026 | Tautkan keputusan autentikasi superadmin dan PIN offline di TDD 06. |
 | 0.8 | 17 Desember 2026 | Izinkan hanya Owner menyetujui aksinya sendiri dan tautkan TDD 07. |
+| 0.9 | 24 Desember 2026 | Samakan tabel verifikasi dua langkah, kode pemulihan dan perangkat tepercaya dengan implementasi. |

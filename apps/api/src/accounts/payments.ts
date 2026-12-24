@@ -48,8 +48,8 @@ import { rupiahSchema } from '@pos/contracts';
 import { scope } from './scope.js';
 import { hashPassword } from '@pos/backend-identity';
 import { qrStorage, previewMerchant, paymentPin } from './merchant.js';
-import { parse } from './security.js';
-import { Sessions, type Actor } from './sessions.js';
+import { parse, strongPin } from './security.js';
+import { Sessions, audit, type Actor } from './sessions.js';
 
 const id = z.uuid().toLowerCase();
 const profile = z.strictObject({
@@ -253,16 +253,21 @@ export class PaymentsController {
   @Post('payments/:outlet/pin')
   enroll(@Req() req: FastifyRequest, @Param('outlet') outlet: string, @Body() body: unknown) {
     const digits = z.string().regex(/^\d{6}$/);
-    const input = parse(z.strictObject({ pin: digits, otp: digits }), body);
+    const input = parse(
+      z.strictObject({ pin: digits, otp: digits, replace: z.boolean().default(false) }),
+      body,
+    );
     return this.sessions.authenticated(req, async (actor) => {
       const a = active(actor, parse(id, outlet));
       if (!a.is_owner) throw new ForbiddenException();
+      strongPin(input.pin);
       await this.sessions.security.consume(actor.context.profile.email, input.otp);
       const rows = await actor.db.query<unknown[]>(
-        'INSERT INTO payment.owner_pins(tenant_id,actor,pin_hash) VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING actor',
-        [a.id, a.mid, await hashPassword(input.pin)],
+        'INSERT INTO payment.owner_pins(tenant_id,actor,pin_hash) VALUES($1,$2,$3) ON CONFLICT(tenant_id,actor) DO UPDATE SET pin_hash=excluded.pin_hash,attempts=0,locked_until=NULL WHERE $4 RETURNING actor',
+        [a.id, a.mid, await hashPassword(input.pin), input.replace],
       );
       if (!rows.length) throw new ConflictException('PIN sudah diatur.');
+      if (input.replace) await audit(actor.db, 'payment.pin_reset', actor.uid, a.id, a.mid);
       return { ok: true };
     });
   }

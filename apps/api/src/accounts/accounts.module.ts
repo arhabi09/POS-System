@@ -1,3 +1,4 @@
+import { APP_GUARD } from '@nestjs/core';
 import { ActivityController } from './activity.js';
 import { BillingController } from './billing.js';
 import { ReportsController } from './reports.js';
@@ -39,6 +40,8 @@ import { loginSchema, registerSchema, emailSchema } from '@pos/contracts';
 import { REDIS } from '../infrastructure/redis.module.js';
 import type { ApiEnv } from '../config/env.js';
 import { Security, parse } from './security.js';
+import { CredentialsController, MAIL, needsSecondFactor, type SendMail } from './credentials.js';
+import { RateLimit } from './limits.js';
 import { Sessions, audit } from './sessions.js';
 import {
   expand,
@@ -47,12 +50,12 @@ import {
   accept,
   team,
   changeAccess,
+  resetPin,
   updateWorkspace,
   renameOutlet,
 } from './workspaces.js';
 
-export type SendMail = (email: string, subject: string, text: string) => Promise<void>;
-const MAIL = Symbol('mailer');
+export type { SendMail };
 
 @Controller()
 class AccountsController {
@@ -111,10 +114,10 @@ class AccountsController {
       throw new UnauthorizedException('Email atau kata sandi salah.');
     }
     await this.sessions.security.loginResult(email, true);
-    return this.sessions.start(
-      user.id,
-      req.headers['x-client-platform'] === 'android' ? undefined : reply,
-    );
+    const web = req.headers['x-client-platform'] !== 'android';
+    if (await needsSecondFactor(this.sessions, user.id, web ? req : undefined))
+      return { mfa: true, ticket: await this.sessions.security.ticket(user.id) };
+    return this.sessions.start(user.id, web ? reply : undefined);
   }
   @Post('identity/refresh')
   refresh(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
@@ -218,6 +221,10 @@ class AccountsController {
       this.sessions.issue(actor.db, actor.uid, actor.sid, await accept(actor, body)),
     );
   }
+  @Post('team/pin')
+  pin(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.sessions.authenticated(req, (actor) => resetPin(actor, body));
+  }
   @Post('team/access')
   access(@Req() req: FastifyRequest, @Body() body: unknown) {
     return this.sessions.authenticated(req, (actor) => changeAccess(actor, body));
@@ -226,7 +233,11 @@ class AccountsController {
 @Module({})
 export class AccountsModule {
   static register(env: ApiEnv, send?: SendMail): DynamicModule {
-    const transport = createTransport(env.SMTP_URL ?? 'smtp://127.0.0.1:1025');
+    const transport = createTransport({
+      url: env.SMTP_URL ?? 'smtp://127.0.0.1:1025',
+      // Kode OTP dan pemulihan tidak boleh lewat koneksi terbuka.
+      requireTLS: env.NODE_ENV === 'production',
+    });
     const deliver: SendMail = async (to, subject, text) => {
       await transport.sendMail({ from: env.SMTP_FROM ?? 'pos@localhost.test', to, subject, text });
     };
@@ -235,6 +246,7 @@ export class AccountsModule {
       controllers: [
         InventoryController,
         AccountsController,
+        CredentialsController,
         Terminals,
         CatalogController,
         ExtrasController,
@@ -250,6 +262,12 @@ export class AccountsModule {
         EvidenceController,
       ],
       providers: [
+        {
+          provide: APP_GUARD,
+          inject: [REDIS],
+          useFactory: (redis: Redis) =>
+            new RateLimit(redis, env.RATE_LIMIT_PER_IP, env.RATE_LIMIT_PER_SESSION),
+        },
         { provide: MAIL, useValue: send ?? deliver },
         {
           provide: Sessions,

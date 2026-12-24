@@ -24,7 +24,7 @@ import { grantRoles, effectivePermissions, type Grants } from '@pos/backend-auth
 import { hashPassword, checkPassword } from '@pos/backend-identity';
 import { subscription, quota, restrictedSince } from '@pos/backend-subscription';
 import { Sessions, audit, type Actor } from './sessions.js';
-import { parse } from './security.js';
+import { parse, strongPin } from './security.js';
 
 const code = z
   .string()
@@ -159,6 +159,7 @@ export class Terminals {
     const fields = parse(z.strictObject({ oid: z.uuid(), code, name, pin }), body);
     return this.sessions.authenticated(req, async (actor) => {
       const a = manager(actor, fields.oid);
+      strongPin(fields.pin);
       if (!a.permissions.includes('staff.manage')) throw new ForbiddenException();
       const db = actor.db;
       await db.query('SELECT id FROM core.tenants FOR UPDATE');

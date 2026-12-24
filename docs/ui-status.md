@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.26 · 24 Desember 2026
+Draft v0.27 · 24 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -13,8 +13,8 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
 |---|---|---|---|---|
 | Web Dashboard | Shell: Sidebar, Sidebar Collapsed, TopBar, Mobile TopBar, Bottom Nav | — | ✅ | `apps/web/src/app/Shell.tsx`, rute per menu di `main.tsx`; pemilih tanggal statis "Hari ini", lonceng membuka pusat notifikasi |
-| Web Dashboard | Auth — Masuk, Verifikasi OTP, Pilih Usaha, Undangan Staf | ✅ | ✅ | `apps/web/src/auth/pages.tsx`; OTP lewat email (bukan WhatsApp), Google dan lupa kata sandi segera hadir, undangan memakai kode dari email |
-| Web Dashboard | Auth — MFA TOTP, Kode Pemulihan | ❌ | ❌ | |
+| Web Dashboard | Auth — Masuk, Verifikasi OTP, Pilih Usaha, Undangan Staf | ✅ | ✅ | `apps/web/src/auth/pages.tsx`; OTP lewat email (bukan WhatsApp), Google segera hadir, `/lupa-sandi` memakai tata letak yang sama karena belum punya frame, undangan memakai kode dari email |
+| Web Dashboard | Auth — MFA TOTP, Kode Pemulihan | ✅ | ✅ | `apps/web/src/auth/recovery.tsx`; tautan Bantuan menunggu halaman dukungan |
 | Web Dashboard | Onboarding 1 Profil usaha, 2 Outlet & zona waktu | 🟡 | ✅ | `apps/web/src/onboarding/Wizard.tsx`; nomor HP dan email usaha segera hadir, zona waktu tetap WIB |
 | Web Dashboard | Onboarding 3 Pajak | 🟡 | ✅ | Menyimpan tarif pajak dan layanan outlet; NPWP segera hadir |
 | Web Dashboard | Onboarding 4 Bagan akun, 5 Saldo awal | 🟡 | ⚠️ | Langkah tampil sebagai segera hadir dan bisa dilewati; modul 5 |
@@ -43,13 +43,14 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Perangkat | Daftar perangkat | ✅ | ✅ | `apps/web/src/devices/Devices.tsx`; versi aplikasi dari status perangkat; cabut perangkat dengan dialog konfirmasi |
 | Perangkat | Detail perangkat | 🟡 | ❌ | |
 | Perangkat | Selesaikan konflik | 🟡 | ✅ | Antrean tinjau di halaman Perangkat dengan alasan penolakan, nomor struk dan nominal; catatan lewat dialog |
-| Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email atau label kasir lokal di bawah nama; login terakhir dan daftar undangan menunggu data API |
+| Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email atau label kasir lokal di bawah nama; pemilik mengisi sendiri PIN baru kasir karena PIN sementara lewat WhatsApp belum ada; login terakhir dan daftar undangan menunggu data API |
 | Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
 | Staf & Akses | Editor peran kustom | ❌ | ❌ | |
 | Pengaturan | Profil usaha & outlet | 🟡 | ✅ | `apps/web/src/app/pages.tsx`; owner mengubah nama usaha, jenis usaha dan nama outlet, tambah outlet; keterangan di bawah jenis usaha belum ada di frame; logo, NPWP, No. HP, alamat dan navigasi samping Pengaturan segera hadir |
 | Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Dipindah ke Pengaturan (`apps/web/src/settings/Checkout.tsx`); dirombak penuh di tahap Pengaturan |
 | Pengaturan | Tampilan | ✅ | ✅ | Kartu Tampilan dengan pengalih bahasa dan tema; `/preferences` dialihkan ke Pengaturan |
-| Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
+| Pengaturan | Profil & keamanan | ✅ | ✅ | `apps/web/src/settings/Security.tsx`; satu bagian di halaman Pengaturan karena navigasi samping belum ada. Verifikasi dua langkah disarankan, bukan wajib. Kata sandi minimal 12 karakter. Pengaktifan meminta kata sandi dulu. Kartu PIN pemilik belum ada di frame |
+| Pengaturan | Template struk, Ambang notifikasi | ❌ | ❌ | |
 | Langganan | Langganan | ✅ | ⚠️ | Layout Langganan desktop dengan paket PRD, siklus, voucher, add-on dan PDF. Kartu bertumpuk di HP. Konfirmasi platform terpisah, pembayaran online belum tersedia. |
 | Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ✅ | Cabut perangkat dan tutup paksa memakai dialog `Confirm`; keluar dari semua perangkat memakai konfirmasi peramban |
 
@@ -59,7 +60,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 
 | Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
 |---|---|---|---|---|
-| POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ✅ ponsel | `apps/mobile/src/device/Register.tsx`; Masuk dengan Google "segera hadir", kode T-xx diturunkan dari urutan terminal |
+| POS Kasir · Ponsel/Tablet | Daftar perangkat 1 Masuk, 2 Outlet & terminal, 3 Berhasil | ✅ | ✅ ponsel | `apps/mobile/src/device/Register.tsx`; Masuk dengan Google "segera hadir", kode T-xx diturunkan dari urutan terminal; langkah kedua mengikuti teks frame Auth web karena belum punya frame kasir |
 | POS Kasir · Ponsel/Tablet | Login kasir, Terkunci, EN | ✅ | ✅ ponsel | `apps/mobile/src/device/PinLogin.tsx`; "Minta Owner membuka kunci" segera hadir |
 | POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
 | POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; pemberitahuan shift yang ditutup dari dashboard belum ada di frame; alasan selisih tersimpan di server, foto nota segera hadir, kas seharusnya tampil setelah hitungan disimpan, sedangkan frame hanya menggambarkan langkah hasil; Hitung ulang, Void, Refund dan Kasbon ditambahkan sesuai POS-01 |
@@ -135,3 +136,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.24 | 23 Desember 2026 | Catat tanggal terima di form penerimaan dan koreksi HPP di kartu stok. |
 | 0.25 | 24 Desember 2026 | Catat isian jumlah pecahan di kasir dan centang satuan di Katalog. |
 | 0.26 | 24 Desember 2026 | Catat pilihan jenis usaha di Pengaturan dan F&B yang disembunyikan untuk retail. |
+| 0.27 | 24 Desember 2026 | Catat layar verifikasi dua langkah, lupa kata sandi, Profil & keamanan dan reset PIN. |

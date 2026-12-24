@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
-import { useId, useState } from 'react';
-import { Eye, EyeOff, LoaderCircle, type LucideIcon } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { CircleAlert, Eye, EyeOff, Info, LoaderCircle, type LucideIcon } from 'lucide-react';
 
 /** Gabungkan kelas yang ada. */
 export const cx = (...parts: (string | false | null | undefined)[]) =>
@@ -170,6 +170,97 @@ export function Alert({
     >
       {text}
     </p>
+  );
+}
+
+/** Komponen Banner desain: garis kiri 3 px, ikon 18, judul 14/600 dan isi 13. */
+export function Banner({
+  title,
+  body,
+  tone = 'info',
+}: {
+  title: string;
+  body: string;
+  tone?: 'info' | 'danger';
+}) {
+  const Glyph = tone === 'danger' ? CircleAlert : Info;
+  return (
+    <div
+      role={tone === 'danger' ? 'alert' : undefined}
+      style={{
+        background: `var(--pos-status-${tone}-soft)`,
+        borderColor: `var(--pos-status-${tone})`,
+      }}
+      className="flex gap-3 rounded-[var(--pos-radius-md)] border-l-3 px-3.5 py-3"
+    >
+      <Glyph size={18} className="shrink-0" style={{ color: `var(--pos-status-${tone})` }} />
+      <div className="grid gap-0.5">
+        <p className="text-sm font-semibold text-[var(--pos-text-primary)]">{title}</p>
+        <p className="text-[13px] text-[var(--pos-text-secondary)]">{body}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Enam kotak digit; tempel kode utuh mengisi semua kotak. */
+export function CodeBoxes({
+  value,
+  onChange,
+  label = 'Kode OTP',
+  invalid,
+  compact,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  label?: string;
+  invalid?: boolean;
+  /** Kotak 44 × 52 di dalam kartu, bukan selebar formulir. */
+  compact?: boolean;
+}) {
+  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const set = (i: number, digit: string) => {
+    const chars = value.padEnd(6, ' ').split('');
+    chars[i] = digit || ' ';
+    onChange(chars.join('').trimEnd());
+  };
+  return (
+    <div className="grid grid-cols-6 gap-2" role="group" aria-label={label}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <input
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          inputMode="numeric"
+          autoComplete={i === 0 ? 'one-time-code' : 'off'}
+          aria-label={`Digit ${String(i + 1)}`}
+          maxLength={1}
+          value={value[i]?.trim() ?? ''}
+          onPaste={(e) => {
+            const code = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+            if (code.length > 1) {
+              e.preventDefault();
+              onChange(code);
+              refs.current[Math.min(code.length, 5)]?.focus();
+            }
+          }}
+          onChange={(e) => {
+            const digit = e.target.value.replace(/\D/g, '').slice(-1);
+            set(i, digit);
+            if (digit) refs.current[i + 1]?.focus();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Backspace' && !value[i]?.trim()) refs.current[i - 1]?.focus();
+          }}
+          aria-invalid={invalid || undefined}
+          className={cx(
+            compact ? 'h-[52px] w-full max-w-11 text-[22px]' : 'h-14 text-2xl',
+            invalid ? 'border-[var(--pos-status-danger)]' : 'border-[var(--pos-border-strong)]',
+            'min-w-0 rounded-[var(--pos-radius-md)] border bg-[var(--pos-bg-surface)] text-center font-bold text-[var(--pos-text-primary)] outline-none focus:border-[var(--pos-focus-ring)] focus:ring-2 focus:ring-[var(--pos-focus-ring)]/30',
+          )}
+        />
+      ))}
+    </div>
   );
 }
 

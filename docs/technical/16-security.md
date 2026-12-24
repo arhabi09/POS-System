@@ -1,6 +1,6 @@
 # TDD 16 — Keamanan dan perlindungan data
 
-Aktif v1.1 · 22 Desember 2026
+Aktif v1.2 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Autentikasi mengacu ke [TDD 06](06-authentication.md), otorisasi ke [TDD 07](07-authorization.md) dan isolasi tenant ke [TDD 04](04-multi-tenancy.md). Persyaratan enkripsi, cadangan dan penghapusan data mengacu ke NFR-04 di [PRD](../prd.md).
 
@@ -14,7 +14,7 @@ Target verifikasi adalah OWASP ASVS level 2 untuk API dan web, serta OWASP MASVS
 |---|---|
 | Transport | TLS 1.2 atau lebih baru dan HSTS. Tidak ada endpoint HTTP tanpa TLS. |
 | Database dan storage | Enkripsi at-rest dari layanan terkelola |
-| Field sangat sensitif | Envelope encryption dengan kunci dari KMS untuk rahasia TOTP, token penyedia pembayaran dan nomor rekening |
+| Field sangat sensitif | Envelope encryption dengan kunci dari KMS untuk rahasia TOTP, token penyedia pembayaran dan nomor rekening. Tahap awal memakai kunci dari environment, dirinci di [TDD 06](06-authentication.md#kata-sandi-dan-verifikasi-dua-langkah). |
 | Perangkat kasir | SQLCipher dengan kunci di Keystore sesuai [TDD 12](12-mobile.md#data-lokal) |
 | Cadangan | Terenkripsi dan disimpan terpisah dari lingkungan utama |
 
@@ -29,10 +29,11 @@ Target verifikasi adalah OWASP ASVS level 2 untuk API dan web, serta OWASP MASVS
 
 - Validasi input dengan skema Zod di semua endpoint.
 - Query melalui ORM atau parameter. SQL dinamis dari input pengguna dilarang.
-- Header keamanan web: CSP, `X-Content-Type-Options`, `Referrer-Policy` dan `frame-ancestors 'none'`.
+- Header keamanan web: CSP, `X-Content-Type-Options`, `Referrer-Policy` dan `frame-ancestors 'none'`. API memasangnya pada setiap respons bersama `Cache-Control: no-store`. HSTS dikirim di production. Build dashboard menyisipkan CSP sebagai meta. Karena `frame-ancestors` tidak berlaku di meta, server dashboard wajib mengirim header tersebut saat deploy.
 - CORS hanya untuk domain dashboard yang terdaftar.
 - Rate limit sesuai [TDD 05](05-rest-api.md#batas-request).
 - Impor CSV dan XLSX menetralkan formula untuk mencegah formula injection.
+- API membuka berkas XLSX dengan batas 10 MB setelah diekstrak dan 200 isi. Ukuran dihitung dari data yang benar-benar terbuka, bukan dari angka di berkas.
 
 ## Rantai pasok
 
@@ -92,3 +93,4 @@ Di produksi API dan worker memerlukan `DATABASE_URL` dengan `sslmode=verify-full
 | 0.1 | 17 Desember 2026 | Usulkan standar keamanan, enkripsi, pengelolaan rahasia, keamanan aplikasi, rantai pasok, perlindungan data pribadi, retensi dan cadangan. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 22 Desember 2026 | Tetapkan pemeriksaan koneksi dan prosedur cadangan pilot. |
+| 1.2 | 24 Desember 2026 | Catat header API dan web, batas berkas XLSX dan penyimpanan kunci autentikator. |

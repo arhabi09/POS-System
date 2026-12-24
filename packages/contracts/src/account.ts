@@ -8,6 +8,44 @@ export const registerSchema = loginSchema.extend({
   name: z.string().trim().min(1).max(150),
   otp: z.string().regex(/^\d{6}$/),
 });
+/** Pola yang paling cepat ditebak: angka berulang atau berurutan, misalnya 111111 dan 123456. */
+export function weakPin(pin: string) {
+  const steps = new Set(
+    Array.from(pin.slice(1), (digit, i) => (Number(digit) - Number(pin[i]) + 10) % 10),
+  );
+  return /^(\d{1,3})\1+$/.test(pin) || (steps.size === 1 && (steps.has(1) || steps.has(9)));
+}
+const newPassword = loginSchema.shape.password;
+const digits = z.string().regex(/^\d{6}$/);
+export const forgotPasswordSchema = z.strictObject({ email: emailSchema });
+export const resetPasswordSchema = z.strictObject({
+  email: emailSchema,
+  otp: digits,
+  password: newPassword,
+});
+export const changePasswordSchema = z.strictObject({
+  current: z.string().min(1).max(128),
+  password: newPassword,
+});
+/** Bukti langkah kedua: kode autentikator atau satu kode pemulihan. */
+const secondFactor = { code: digits.optional(), recovery: z.string().trim().max(20).optional() };
+const oneFactor = (v: { code?: string | undefined; recovery?: string | undefined }) =>
+  Boolean(v.code) !== Boolean(v.recovery);
+export const mfaVerifySchema = z
+  .strictObject({
+    ticket: z.string().length(43),
+    trust: z.boolean().default(false),
+    ...secondFactor,
+  })
+  .refine(oneFactor);
+export const mfaDisableSchema = z
+  .strictObject({ password: z.string().min(1).max(128), ...secondFactor })
+  .refine(oneFactor);
+/** Jawaban login saat verifikasi dua langkah aktif: belum ada sesi, hanya tiket lima menit. */
+export const mfaChallengeSchema = z.object({ mfa: z.literal(true), ticket: z.string() });
+export const accountSecuritySchema = z.object({ mfa: z.boolean(), recovery: z.number() });
+export const mfaSetupSchema = z.object({ secret: z.string(), uri: z.string() });
+export const recoveryCodesSchema = z.object({ codes: z.array(z.string()) });
 export const businessTypes = ['retail', 'fnb', 'hybrid'] as const;
 export type BusinessType = (typeof businessTypes)[number];
 /** Menu, meja dan dapur hanya untuk usaha F&B atau campuran (SaaS-01). */
@@ -59,6 +97,15 @@ export const teamSchema = z.array(
     allowed: z.array(z.string()),
     denied: z.array(z.string()),
     outlets: z.array(z.string()),
+    /** Null bila anggota tidak punya PIN kasir. */
+    pin: z
+      .object({
+        code: z.string(),
+        changed: z.string().nullable(),
+        failures: z.number(),
+        locked: z.boolean(),
+      })
+      .nullable(),
   }),
 );
 export type AccountContext = z.infer<typeof contextSchema>;

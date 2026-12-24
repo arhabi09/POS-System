@@ -3,6 +3,7 @@ import { parse as csv } from 'csv-parse/sync';
 import { readSheet } from 'read-excel-file/node';
 import { z } from 'zod';
 import { paymentCommandSchema } from '@pos/backend-payment';
+import { safeWorkbook } from './workbook.js';
 export const statementFile = z.strictObject({
   version: z.literal(1),
   id: z.uuid(),
@@ -16,7 +17,7 @@ export async function importCommand(file: z.infer<typeof statementFile>) {
     const table: unknown[][] =
       file.format === 'csv'
         ? csv(bytes, { bom: true, skip_empty_lines: true, max_record_size: 2048 })
-        : await readSheet(bytes);
+        : await readSheet(safeWorkbook(bytes));
     const [head, ...lines] = table;
     if (
       !head ||

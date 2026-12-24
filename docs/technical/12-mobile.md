@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.14 · 24 Desember 2026
+Aktif v1.15 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -9,6 +9,8 @@ Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native d
 Modul Expo lokal `Terminal` menyimpan kunci privat Ed25519, identitas terminal dan paket verifikasi di SQLite terpisah. Nilai tiap rekaman dienkripsi dengan AES-GCM dan kunci dari Android Keystore. Nama rekaman, termasuk kode karyawan, masih terlihat di metadata SQLite. Kunci privat hanya digunakan dalam modul native. Penyimpanan transaksi dengan SQLCipher di bawah tetap merupakan target terpisah.
 
 Pemeriksaan PIN offline memakai Argon2id serta tanda tangan server. Penghitung percobaan disimpan sebelum menghitung hash. Batas waktu memakai waktu server, jam perangkat, waktu monoton dan nomor boot. Validasi offline tidak memperbarui batas 24 jam. Lihat [TDD 06](06-authentication.md#implementasi-kasir-android) untuk protokol dan batas sesi.
+
+Saat akun pengelola memakai [verifikasi dua langkah](06-authentication.md#kata-sandi-dan-verifikasi-dua-langkah), layar masuk meminta kode autentikator atau kode pemulihan. Layar ini tidak ditutup ketika aplikasi masuk latar belakang karena pengguna perlu membuka autentikator. Tiketnya hanya ada di memori dan bukan sesi.
 
 ## Pencarian harga
 
@@ -139,3 +141,4 @@ Struk dan tiket disimpan dalam antrean terenkripsi per usaha sebelum dikirim. Ce
 | 1.12 | 23 Desember 2026 | Samakan nominal retur dengan server. |
 | 1.13 | 24 Desember 2026 | Catat isian jumlah pecahan dan nominal, serta sheet yang naik di atas keyboard. |
 | 1.14 | 24 Desember 2026 | Catat tombol F&B yang mengikuti jenis usaha. |
+| 1.15 | 24 Desember 2026 | Catat langkah kedua saat pengelola masuk. |

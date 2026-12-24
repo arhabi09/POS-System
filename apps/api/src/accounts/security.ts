@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import {
   sign,
+  createCipheriv,
+  createDecipheriv,
   createHash,
   createHmac,
   createPrivateKey,
@@ -21,12 +23,20 @@ import { parseCookie, stringifySetCookie } from 'cookie';
 import type { Redis } from 'ioredis';
 import type { ApiEnv } from '../config/env.js';
 import { z } from 'zod';
+import { weakPin } from '@pos/contracts';
+import { clientKey, count, hash } from './limits.js';
 
-export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+export { hash };
 export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) throw new BadRequestException('Periksa kembali isian.');
   return result.data;
+}
+export function strongPin(pin: string) {
+  if (weakPin(pin))
+    throw new BadRequestException(
+      'PIN terlalu mudah ditebak. Hindari angka berulang atau berurutan.',
+    );
 }
 const claims = z.object({
   sid: z.uuid(),
@@ -37,10 +47,13 @@ const claims = z.object({
 });
 const refreshName = '__Host-pos-refresh';
 const csrfName = '__Host-pos-csrf';
+const trustName = '__Host-pos-trust';
+const DAY = 86400;
 export class Security {
   private readonly privateKey;
   private readonly publicKey;
   private readonly secret;
+  private readonly mfaKey: Buffer;
   readonly billingToken: string | undefined;
   constructor(
     env: ApiEnv,
@@ -63,6 +76,10 @@ export class Security {
       throw new Error('Kunci Ed25519 wajib digunakan.');
     this.publicKey = createPublicKey(this.privateKey);
     this.secret = env.AUTH_SECRET ?? randomBytes(32);
+    // Kunci tetap hanya untuk development; production menolak mulai tanpa MFA_ENCRYPTION_KEY.
+    this.mfaKey = env.MFA_ENCRYPTION_KEY
+      ? Buffer.from(env.MFA_ENCRYPTION_KEY, 'hex')
+      : createHash('sha256').update('pos-development-mfa').digest();
   }
   terminalKey() {
     return this.publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
@@ -75,12 +92,8 @@ export class Security {
     };
   }
   async challenge(tid: string, did: string, ip: string) {
-    const n = await this.redis.eval(
-      "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
-      1,
-      'challenge:' + hash(ip),
-    );
-    if (Number(n) > 120) throw new HttpException('Tunggu sebelum mencoba kembali.', 429);
+    if ((await count(this.redis, 'challenge:' + hash(clientKey(ip)), 60)) > 120)
+      throw new HttpException('Tunggu sebelum mencoba kembali.', 429);
     const challenge = randomBytes(32).toString('base64url');
     await this.redis.set('device:' + challenge, tid + ':' + did, 'EX', 60);
     return { challenge };
@@ -212,7 +225,7 @@ export class Security {
   async loginResult(email: string, success: boolean) {
     const key = 'auth:failed:' + hash(email);
     if (success) {
-      await this.redis.del(key);
+      await this.redis.del(key, 'auth:wait:' + hash(email));
       return;
     }
     const attempts = await this.redis.incr(key);
@@ -225,33 +238,33 @@ export class Security {
         Math.min(300, 2 ** (attempts - 5)),
       );
   }
+  /** Tolak setelah `limit` pemakaian `kind` untuk satu nilai dalam `seconds`. */
+  async limit(kind: string, value: string, limit: number, seconds: number) {
+    if ((await count(this.redis, `limit:${kind}:${hash(value)}`, seconds)) > limit)
+      throw new HttpException('Terlalu banyak percobaan. Coba lagi nanti.', 429);
+  }
+  async clearLimit(kind: string, value: string) {
+    await this.redis.del(`limit:${kind}:${hash(value)}`);
+  }
   async throttle(ip: string, email: string, kind: 'login' | 'otp') {
     if (kind === 'login' && (await this.redis.exists('auth:wait:' + hash(email))))
       throw new HttpException('Tunggu sebelum mencoba kembali.', 429);
-    for (const [value, limit] of [
-      [ip, 60],
-      [email, kind === 'otp' ? 5 : 12],
-    ] as const) {
-      const count = await this.redis.eval(
-        "local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],600) end; return n",
-        1,
-        'auth:' + kind + ':' + hash(value),
-      );
-      if (Number(count) > limit)
-        throw new HttpException('Terlalu banyak percobaan. Coba lagi nanti.', 429);
-    }
+    await this.limit('auth-' + kind + '-ip', clientKey(ip), 60, 600);
+    await this.limit('auth-' + kind, email, kind === 'otp' ? 5 : 12, 600);
+    if (kind === 'otp') await this.limit('auth-otp-day', email, 20, DAY);
   }
-  async code(email: string) {
+  /** Kode pemulihan kata sandi terpisah dari kode verifikasi agar tidak dapat saling dipakai. */
+  async code(email: string, purpose: 'verify' | 'reset' = 'verify') {
     const otp = String(randomInt(100000, 1000000));
-    const key = 'otp:' + hash(email);
+    const key = 'otp:' + purpose + ':' + hash(email);
     await this.redis
       .multi()
-      .hset(key, { digest: this.mac(email + ':' + otp), tries: 0 })
+      .hset(key, { digest: this.mac(purpose + ':' + email + ':' + otp), tries: 0 })
       .expire(key, 600)
       .exec();
     return otp;
   }
-  async consume(email: string, otp: string) {
+  async consume(email: string, otp: string, purpose: 'verify' | 'reset' = 'verify') {
     const result = await this.redis.eval(
       `
  if redis.call('EXISTS',KEYS[1])==0 then return 0 end
@@ -259,9 +272,66 @@ export class Security {
  if redis.call('HINCRBY',KEYS[1],'tries',1)>=5 or ok then redis.call('DEL',KEYS[1]) end
  if ok then return 1 else return 0 end`,
       1,
-      'otp:' + hash(email),
-      this.mac(email + ':' + otp),
+      'otp:' + purpose + ':' + hash(email),
+      this.mac(purpose + ':' + email + ':' + otp),
     );
     if (result !== 1) throw new UnauthorizedException('Kode salah atau kedaluwarsa.');
+  }
+  /** Tiket login lima menit setelah kata sandi benar, dipakai untuk langkah kedua. */
+  async ticket(uid: string) {
+    const ticket = randomBytes(32).toString('base64url');
+    await this.redis.set('mfa:ticket:' + hash(ticket), uid, 'EX', 300);
+    return ticket;
+  }
+  /** Catat satu percobaan pada tiket. Setelah lima percobaan tiket hangus. */
+  async attempt(ticket: string) {
+    const key = 'mfa:ticket:' + hash(ticket);
+    const uid = await this.redis.get(key);
+    const tries = uid ? await count(this.redis, 'mfa:tries:' + hash(ticket), 300) : 6;
+    if (!uid || tries > 5) {
+      await this.redis.del(key);
+      throw new UnauthorizedException('Waktu verifikasi habis. Masuk ulang.');
+    }
+    // Batas per akun menahan penebak yang sudah tahu kata sandi dan terus meminta tiket baru.
+    await this.limit('mfa', uid, 10, 3600);
+    return { uid, left: 5 - tries };
+  }
+  async redeem(ticket: string, uid: string) {
+    if ((await this.redis.getdel('mfa:ticket:' + hash(ticket))) !== uid)
+      throw new UnauthorizedException('Waktu verifikasi habis. Masuk ulang.');
+    await this.clearLimit('mfa', uid);
+  }
+  sealSecret(uid: string, secret: Buffer) {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv('aes-256-gcm', this.mfaKey, iv);
+    cipher.setAAD(Buffer.from(uid));
+    const body = Buffer.concat([cipher.update(secret), cipher.final()]);
+    return Buffer.concat([iv, cipher.getAuthTag(), body]);
+  }
+  openSecret(uid: string, data: Buffer) {
+    const cipher = createDecipheriv('aes-256-gcm', this.mfaKey, data.subarray(0, 12));
+    cipher.setAAD(Buffer.from(uid));
+    cipher.setAuthTag(data.subarray(12, 28));
+    return Buffer.concat([cipher.update(data.subarray(28)), cipher.final()]);
+  }
+  recoveryDigest(uid: string, code: string) {
+    return createHmac('sha256', this.mfaKey).update(`${uid}:${code}`).digest('base64url');
+  }
+  trustedToken(req: FastifyRequest) {
+    return parseCookie(req.headers.cookie ?? '')[trustName];
+  }
+  trustCookie(reply: FastifyReply, token: string) {
+    reply.header(
+      'Set-Cookie',
+      stringifySetCookie({
+        name: trustName,
+        value: token,
+        path: '/',
+        sameSite: 'strict',
+        secure: true,
+        httpOnly: true,
+        maxAge: 30 * DAY,
+      }),
+    );
   }
 }
