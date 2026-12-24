@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { current, visible } from './nav';
 
-const active = (over: Partial<{ is_owner: boolean; permissions: string[] }>) =>
+const active = (
+  over: Partial<{ is_owner: boolean; permissions: string[]; business_type: string }>,
+) =>
   ({
     id: 'w',
     name: 'Toko',
@@ -22,6 +24,13 @@ describe('navigasi dashboard', () => {
     expect(current('/penjualan')).toBe('penjualan');
     expect(current('/katalog/produk/1')).toBe('katalog');
     expect(current('/tidak-ada')).toBe('beranda');
+  });
+
+  it('menampilkan F&B hanya untuk usaha F&B dan campuran', () => {
+    const shown = (business_type: string) =>
+      visible(active({ business_type, is_owner: true })).some((n) => n.key === 'fnb');
+    expect(['retail', 'fnb', 'hybrid'].map(shown)).toEqual([false, true, true]);
+    expect(visible(active({ business_type: 'fnb' })).some((n) => n.key === 'fnb')).toBe(false);
   });
 
   it('menyembunyikan menu tanpa izin, menampilkan modul segera hadir', () => {

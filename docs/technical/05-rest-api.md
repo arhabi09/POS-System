@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.15 · 24 Desember 2026
+Aktif v1.16 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -195,6 +195,12 @@ Gunakan awalan `/v1/purchasing/:outlet`. Akses memerlukan izin melihat pemasok d
 - Saat akses jual dibatasi, respons login kasir memuat `syncOnly` tanpa paket PIN. Perangkat mengirim antrean lama dan kembali ke layar PIN. Lihat [aturan akses](../database/03-subscription.md#implementasi-modul-8).
 - `POST /v1/catalog/products` menerima `opening` opsional dengan outlet dan maksimal 1.000 baris SKU, lokasi, kuantitas dan biaya satuan. Lihat [impor stok awal](../database/04-catalog.md#impor-stok-awal).
 
+## Jenis usaha
+
+- `POST /v1/workspace/profile` khusus pemilik menerima `name` dan `businessType` opsional (`retail`, `fnb` atau `hybrid`). Tanpa `businessType`, jenis usaha tidak berubah. Perpindahan ke `retail` menghasilkan 409 selama masih ada tagihan meja terbuka.
+- `GET /v1/identity/cashier/sales` memuat `fnb`. Nilainya `true` untuk usaha F&B dan campuran, atau bila outlet retail masih mempunyai tagihan meja terbuka agar tagihan itu dapat dilunasi.
+- Endpoint F&B tidak menolak usaha retail. Pembatasan hanya pada tampilan.
+
 ## Satuan pecahan
 
 `POST /v1/catalog/master` menerima `fractional` opsional pada satuan. Tanpa field ini, nilai lama dipertahankan. Satuan baru mengikuti [bawaan kode](../database/04-catalog.md#satuan-harga-dan-impor). Respons katalog, hasil `POST /v1/identity/cashier/catalog` dan satuan pada `GET /v1/identity/cashier/snapshot` selalu memuat `fractional`.
@@ -226,3 +232,4 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 | 1.13 | 23 Desember 2026 | Tambahkan tanggal terima dan ringkasan koreksi HPP pada pembelian. |
 | 1.14 | 23 Desember 2026 | Tambahkan nominal yang sudah diretur pada pencarian struk. |
 | 1.15 | 24 Desember 2026 | Tambahkan `fractional` pada satuan, harga dan snapshot kasir. |
+| 1.16 | 24 Desember 2026 | Tambahkan jenis usaha pada profil dan `fnb` pada status kasir. |

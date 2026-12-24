@@ -1,6 +1,6 @@
 # 01 — Core, tenant dan pengelolaan pengguna
 
-Draft v0.4 · 19 Desember 2026
+Draft v0.5 · 24 Desember 2026
 
 Dokumen ini menjabarkan SaaS-01 dan SaaS-02 di [PRD](../prd.md). Delapan keputusan berikut sudah disepakati. Detail skema dan alur di bawahnya merupakan rancangan awal.
 
@@ -45,6 +45,8 @@ Gunakan [konvensi database](conventions.md) untuk UUID v7, kolom audit, versi da
 | `users` | `full_name`, `email`, `phone`, `avatar_url`, `email_verified_at`, `phone_verified_at`, `last_login_at`, `status`. Wajib ada email atau HP. Masing-masing unik setelah normalisasi jika terisi. Status pending, active, suspended atau deactivated. |
 | `tenants` | `name`, `slug` unik, `business_type` (retail, fnb, hybrid), `logo_url`, `email`, `phone`, `timezone` default Asia/Jakarta, `currency` default IDR, `status` (onboarding, active, suspended, closed). |
 | `platform_admins` | Identitas administrasi platform tersendiri. Tidak mendapat membership atau akses data usaha secara otomatis. Lihat [domain 02](02-auth.md). |
+
+`business_type` hanya mengatur tampilan F&B di dashboard dan kasir. Data F&B tidak dihapus saat usaha pindah ke retail, sehingga muncul kembali setelah diganti ke F&B atau campuran. Perubahannya dicatat di audit sebagai `workspace.type_changed`.
 
 ### Keanggotaan dan undangan
 
@@ -91,3 +93,4 @@ Usulan awal untuk staf adalah daftar outlet eksplisit. Daftar kosong berarti tid
 | 0.2 | 17 Desember 2026 | Tautkan desain autentikasi dan otorisasi. |
 | 0.3 | 17 Desember 2026 | Selaraskan onboarding dan mode stok minus. |
 | 0.4 | 19 Desember 2026 | Catat ubah nama usaha dan outlet serta email di daftar tim. |
+| 0.5 | 24 Desember 2026 | Catat penggantian jenis usaha dan pengaruhnya pada tampilan F&B. |

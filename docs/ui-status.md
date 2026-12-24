@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.25 · 24 Desember 2026
+Draft v0.26 · 24 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -46,7 +46,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Staf & Akses | Anggota, Detail anggota | ✅ | ✅ | `apps/web/src/app/team.tsx`; undang, kasir lokal dan detail akses lewat dialog; email atau label kasir lokal di bawah nama; login terakhir dan daftar undangan menunggu data API |
 | Staf & Akses | Matriks peran & izin | 🟡 | ❌ | Peran bawaan dan izin individual ada |
 | Staf & Akses | Editor peran kustom | ❌ | ❌ | |
-| Pengaturan | Profil usaha & outlet | 🟡 | ✅ | `apps/web/src/app/pages.tsx`; owner mengubah nama usaha dan nama outlet, tambah outlet; logo, NPWP, No. HP, alamat dan navigasi samping Pengaturan segera hadir |
+| Pengaturan | Profil usaha & outlet | 🟡 | ✅ | `apps/web/src/app/pages.tsx`; owner mengubah nama usaha, jenis usaha dan nama outlet, tambah outlet; keterangan di bawah jenis usaha belum ada di frame; logo, NPWP, No. HP, alamat dan navigasi samping Pengaturan segera hadir |
 | Pengaturan | Pajak & pembayaran, Kebijakan & persetujuan | 🟡 | ⚠️ | Dipindah ke Pengaturan (`apps/web/src/settings/Checkout.tsx`); dirombak penuh di tahap Pengaturan |
 | Pengaturan | Tampilan | ✅ | ✅ | Kartu Tampilan dengan pengalih bahasa dan tema; `/preferences` dialihkan ke Pengaturan |
 | Pengaturan | Template struk, Ambang notifikasi, Profil & keamanan | ❌ | ❌ | |
@@ -72,7 +72,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Jual (Tablet) | Harga manual & item bebas | 🟡 | ⚠️ | Ubah harga berizin dan jasa insidental tanpa stok melalui panel Jasa & penyerahan. |
 | Jual (Tablet) | Diskon transaksi & pelanggan | 🟡 | ❌ | Diskon transaksi ada di logika tanpa layar; pelanggan belum |
 | Jual (Tablet) | Parkir keranjang | ✅ | ⚠️ | PR #15 |
-| Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ✅ | ⚠️ | Panel bawah pada ponsel dan tablet. Meja online, pembayaran tunai dan cetak melalui Android. |
+| Jual | F&B — Denah meja, Jenis pesanan, Bill terbuka, Pisah bill | ✅ | ⚠️ | Panel bawah pada ponsel dan tablet, disembunyikan untuk usaha retail. Meja online, pembayaran tunai dan cetak melalui Android. |
 | Jual | Bayar — Tunai | ✅ | ✅ ponsel | `apps/mobile/src/sell/PayScreen.tsx`; EDC belum tersedia di kasir |
 | Jual | Bayar — QRIS merchant, Campuran, Tempo, Kasbon, Transfer & uang muka | 🟡 | ⚠️ | Campuran tunai dan transfer atau QRIS. QRIS diuji pada emulator ponsel dan tablet. Prabayar tunai penuh dan penyerahan bertahap melalui panel kasir saat online. |
 | Jual dan Pengaturan | Insentif langsung | 🟡 | ⚠️ | Aturan di web. Panel kasir untuk insentif tunai atau transfer pada penjualan tunai dengan bukti dan persetujuan sesuai aturan. |
@@ -134,3 +134,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.23 | 23 Desember 2026 | Catat pilihan kondisi retur di layar Refund & tukar. |
 | 0.24 | 23 Desember 2026 | Catat tanggal terima di form penerimaan dan koreksi HPP di kartu stok. |
 | 0.25 | 24 Desember 2026 | Catat isian jumlah pecahan di kasir dan centang satuan di Katalog. |
+| 0.26 | 24 Desember 2026 | Catat pilihan jenis usaha di Pengaturan dan F&B yang disembunyikan untuk retail. |

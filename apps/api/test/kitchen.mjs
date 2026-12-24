@@ -1,5 +1,7 @@
 import { randomUUID as uid } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { DATA_SOURCE } from '@pos/backend-shared-kernel/database';
+import { selectTenant } from '@pos/backend-core';
 import { recostTests } from './recost.mjs';
 export async function kitchenTests(call, owner, session, header, approve, helpers, app) {
   const outlet = owner.active.outlets[0],
@@ -240,6 +242,25 @@ export async function kitchenTests(call, owner, session, header, approve, helper
   assert.equal(get(await read(), 3).available, 104);
   const waste = uid();
   await send({ ...open, bill: waste, id: uid() });
+  // Jenis usaha: F&B tidak dapat dimatikan selama ada tagihan terbuka, dan datanya tetap tersimpan.
+  const type = (businessType, status = 201) =>
+    call('workspace/profile', { name: owner.active.name, businessType }, owner, status);
+  const fnb = async () =>
+    (await call('identity/cashier/sales', undefined, session, 200, header)).data.fnb;
+  await type('retail', 409);
+  await type('salon', 400);
+  // Usaha retail lama yang masih punya tagihan terbuka tetap melihat meja di kasir.
+  const force = (value) =>
+    app.get(DATA_SOURCE).transaction(async (db) => {
+      await selectTenant(db, owner.active.id);
+      await db.query('UPDATE core.tenants SET business_type=$1 WHERE id=$2', [
+        value,
+        owner.active.id,
+      ]);
+    });
+  await force('retail');
+  assert.equal(await fnb(), true);
+  await force('hybrid');
   const visible = (await call(desk, undefined, session, 200, header)).data;
   assert.ok(visible.menu.every((x) => x.cost === undefined));
   const item = visible.bills.find((x) => x.id === waste).items[0];
@@ -256,6 +277,18 @@ export async function kitchenTests(call, owner, session, header, approve, helper
   assert.notEqual(extended.items[1].ticket, item.ticket);
   await send({ type: 'cancel', bill: waste, version: 3, wasted: [item.id], reason: 'Terbuang' });
   assert.equal(get(await read(), 1).available, 1274);
+  const before = await read();
+  assert.equal(await fnb(), true);
+  assert.equal((await type('retail')).data.active.business_type, 'retail');
+  assert.equal(await fnb(), false);
+  // Mengubah nama saja tidak mengubah jenis usaha.
+  const named = await call('workspace/profile', { name: owner.active.name }, owner);
+  assert.equal(named.data.active.business_type, 'retail');
+  assert.equal((await type('hybrid')).data.active.business_type, 'hybrid');
+  assert.equal(await fnb(), true);
+  const after = await read();
+  for (const key of ['recipes', 'tables', 'bills', 'menu'])
+    assert.deepEqual(after[key], before[key], key);
   await refundTests({
     call,
     owner,

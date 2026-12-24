@@ -1,11 +1,18 @@
 import { ForbiddenException, ConflictException } from '@nestjs/common';
 import { randomBytes, randomUUID } from 'node:crypto';
+import type { EntityManager } from 'typeorm';
 import { createWorkspace, addOutlet, addMember, selectTenant } from '@pos/backend-core';
 import { grantRoles, assignableCodes, staffRoles } from '@pos/backend-authorization';
 import { initializeLocations } from '@pos/backend-inventory';
 import { initializeAccounts } from '@pos/backend-accounting';
 import { startTrial, subscription, quota } from '@pos/backend-subscription';
-import { workspaceSchema, emailSchema, teamSchema } from '@pos/contracts';
+import {
+  businessProfileSchema,
+  emailSchema,
+  sellsFood,
+  teamSchema,
+  workspaceSchema,
+} from '@pos/contracts';
 import { z } from 'zod';
 import { hash, parse } from './security.js';
 import { audit, type Actor } from './sessions.js';
@@ -70,12 +77,32 @@ function owner(actor: Actor) {
   return current;
 }
 const nameSchema = z.strictObject({ name: z.string().trim().min(1).max(120) });
-/** Ubah nama usaha aktif; dipakai di struk, laporan dan pemilih usaha. */
-export async function renameWorkspace(actor: Actor, input: unknown) {
+/** Tagihan meja yang belum lunas di satu outlet, atau di seluruh usaha. */
+export async function openBills(db: EntityManager, outlet?: string) {
+  const [row] = await db.query<{ open: boolean }[]>(
+    "SELECT EXISTS(SELECT 1 FROM fnb.bills WHERE body->>'status'='open' AND ($1::uuid IS NULL OR outlet_id=$1)) open",
+    [outlet ?? null],
+  );
+  return row?.open ?? false;
+}
+/**
+ * Ubah nama dan jenis usaha aktif. Jenis usaha hanya mengatur tampilan F&B; resep, meja dan
+ * riwayat tetap tersimpan sehingga muncul lagi saat F&B diaktifkan kembali (SaaS-01).
+ */
+export async function updateWorkspace(actor: Actor, input: unknown) {
+  const { db, uid } = actor;
   const current = owner(actor);
-  const { name } = parse(nameSchema, input);
-  await actor.db.query('UPDATE core.tenants SET name=$1 WHERE id=$2', [name, current.id]);
-  await audit(actor.db, 'workspace.renamed', actor.uid, current.id, current.id);
+  const { name, businessType = current.business_type } = parse(businessProfileSchema, input);
+  if (sellsFood(current.business_type) && !sellsFood(businessType) && (await openBills(db)))
+    throw new ConflictException('Selesaikan tagihan meja yang masih terbuka terlebih dahulu.');
+  await db.query('UPDATE core.tenants SET name=$1,business_type=$2 WHERE id=$3', [
+    name,
+    businessType,
+    current.id,
+  ]);
+  if (name !== current.name) await audit(db, 'workspace.renamed', uid, current.id, current.id);
+  if (businessType !== current.business_type)
+    await audit(db, 'workspace.type_changed', uid, current.id, current.id);
   return current.id;
 }
 /** Ubah nama outlet; nama unik per usaha tanpa membedakan huruf besar-kecil. */

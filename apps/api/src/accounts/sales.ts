@@ -29,6 +29,7 @@ import {
   pushRequest,
   refundRequest,
   salesSettingsInput,
+  sellsFood,
   promotionInput,
   type PushStatus,
   type SyncEvent,
@@ -76,6 +77,7 @@ import { selectTenant } from '@pos/backend-core';
 import { ordinarySale, returnSale } from './kitchen-stock.js';
 export { scope } from './scope.js';
 import { scope } from './scope.js';
+import { openBills } from './workspaces.js';
 export function hooks(db: EntityManager, ctx: SalesContext): SalesHooks {
   return {
     async customerLimit(id) {
@@ -223,7 +225,16 @@ export class SalesController {
   @Get('identity/cashier/sales')
   async state(@Req() req: FastifyRequest) {
     const v = await this.sessions.security.verifyCashier(req);
-    return this.sessions.transaction(async (db) => salesState(db, await scope(db, v)));
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      const [tenant] = await db.query<{ type: string }[]>(
+        'SELECT business_type type FROM core.tenants WHERE id=$1',
+        [ctx.tid],
+      );
+      // Tagihan yang telanjur terbuka tetap harus dapat dilunasi dari kasir.
+      const fnb = sellsFood(tenant?.type ?? '') || (await openBills(db, ctx.oid));
+      return { ...(await salesState(db, ctx)), fnb };
+    });
   }
 
   /** Isi laci dan rekap shift terminal ini, diminta setelah kasir mengirim hitungan. */

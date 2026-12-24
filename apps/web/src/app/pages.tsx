@@ -4,10 +4,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { useNavigate } from '@tanstack/react-router';
 import { Check, Construction, Pencil, Plus, Store, X } from 'lucide-react';
-import { catalogSchema, inventorySchema, type Catalog, type Inventory } from '@pos/contracts';
+import {
+  businessTypes,
+  catalogSchema,
+  inventorySchema,
+  sellsFood,
+  type BusinessType,
+  type Catalog,
+  type Inventory,
+} from '@pos/contracts';
 import { CatalogScreen } from '../catalog/catalog';
 import { InventoryScreen } from '../inventory/screen';
-import { Alert, Button, Card, Field, Soon } from '../ui/kit';
+import { Alert, Button, Card, Field, Select, Soon } from '../ui/kit';
 import { NAV } from './nav';
 import { toSession, useApp } from './session';
 import { LangSwitch, ThemeSwitch } from './switches';
@@ -334,19 +342,20 @@ function OutletRow({ id, name, editable }: { id: string; name: string; editable:
   );
 }
 
-const TYPES: Record<string, [string, string]> = {
-  retail: ['Ritel', 'Retail'],
+const TYPES: Record<BusinessType, [string, string]> = {
+  retail: ['Retail', 'Retail'],
   fnb: ['F&B', 'F&B'],
-  hybrid: ['Ritel + F&B', 'Retail + F&B'],
+  hybrid: ['Campuran', 'Mixed'],
 };
-/** Frame "Pengaturan · Profil usaha & outlet", kartu Profil usaha: nama usaha dapat diubah pemilik. */
+/** Frame "Pengaturan · Profil usaha & outlet", kartu Profil usaha: nama dan jenis usaha dapat diubah pemilik. */
 function Profile() {
   const { tr, session, api, run, busy, enter, setNotice } = useApp();
   const active = session?.active;
   const [name, setName] = useState<{ id: string; value: string }>();
+  const [picked, setPicked] = useState<{ id: string; value: string }>();
   if (!active) return null;
   const value = name?.id === active.id ? name.value : active.name;
-  const type = TYPES[active.business_type];
+  const type = picked?.id === active.id ? picked.value : active.business_type;
   return (
     <Card className="grid gap-4 p-5">
       <div className="grid gap-1">
@@ -356,12 +365,15 @@ function Profile() {
         </p>
       </div>
       <form
-        className="grid gap-4 md:grid-cols-2"
+        className="grid items-start gap-4 md:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
-            enter(toSession(await api('workspace/profile', { name: value.trim() })));
+            enter(
+              toSession(await api('workspace/profile', { name: value.trim(), businessType: type })),
+            );
             setName(undefined);
+            setPicked(undefined);
             setNotice(tr('Profil usaha disimpan.', 'Business profile saved.'));
           });
         }}
@@ -377,12 +389,34 @@ function Profile() {
             setName({ id: active.id, value: e.target.value });
           }}
         />
-        <Field
-          label={tr('Jenis usaha', 'Business type')}
-          height={44}
-          disabled
-          value={type ? tr(...type) : active.business_type}
-        />
+        <div className="grid content-start gap-1.5">
+          <Select
+            label={tr('Jenis usaha', 'Business type')}
+            height={44}
+            disabled={!active.is_owner}
+            value={type}
+            onChange={(e) => {
+              setPicked({ id: active.id, value: e.target.value });
+            }}
+          >
+            {businessTypes.map((key) => (
+              <option key={key} value={key}>
+                {tr(...TYPES[key])}
+              </option>
+            ))}
+          </Select>
+          <p className="text-xs text-[var(--pos-text-muted)]">
+            {sellsFood(type)
+              ? tr(
+                  'Menu, resep dan meja tampil di dashboard dan kasir.',
+                  'Menus, recipes and tables show in the dashboard and cashier app.',
+                )
+              : tr(
+                  'Menu F&B disembunyikan. Resep, meja dan riwayat tetap tersimpan.',
+                  'F&B menus are hidden. Recipes, tables and history are kept.',
+                )}
+          </p>
+        </div>
         <Field label="NPWP" height={44} disabled placeholder={tr('Segera hadir', 'Coming soon')} />
         <Field
           label={tr('No. HP usaha', 'Business phone')}
@@ -396,7 +430,9 @@ function Profile() {
               size={44}
               icon={Check}
               busy={busy}
-              disabled={!value.trim() || value.trim() === active.name}
+              disabled={
+                !value.trim() || (value.trim() === active.name && type === active.business_type)
+              }
             >
               {tr('Simpan perubahan', 'Save changes')}
             </Button>
