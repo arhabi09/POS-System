@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.27 · 24 Desember 2026
+Draft v0.28 · 24 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -90,6 +90,20 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Konfirmasi aksi sensitif | Kasir · Void transaksi, Persetujuan refund & tukar | ✅ | ⚠️ | |
 | Konfirmasi aksi sensitif | Kasir · Kosongkan keranjang | 🟡 | ❌ | Hapus baris ada, tanpa dialog |
 
+## Konsol platform
+
+`POS.pen` belum memiliki frame untuk konsol. Layar memakai komponen dashboard yang sudah ada dan perlu dicocokkan ulang bila frame-nya dibuat.
+
+| Layar | Fitur | UI | Acuan kode dan komponen |
+|---|---|---|---|
+| Masuk, pasang autentikator dan verifikasi | ✅ | Tanpa frame | `apps/admin/src/SignIn.tsx`; mengikuti frame Auth tanpa panel merek |
+| Ringkasan | ✅ | Tanpa frame | `apps/admin/src/pages/Overview.tsx`; kartu angka dan pil status halaman Perangkat |
+| Toko dan detail toko | ✅ | Tanpa frame | `apps/admin/src/pages/Shops.tsx`; komponen tabel dashboard |
+| Perangkat | ✅ | Tanpa frame | `apps/admin/src/pages/Devices.tsx`; mengikuti frame Perangkat · Daftar perangkat |
+| Server | ✅ | Tanpa frame | `apps/admin/src/pages/Server.tsx` |
+
+Kerangkanya memakai ukuran Sidebar, TopBar dan Bottom Nav. Tabel digeser mendatar di HP, sama seperti dashboard. Bahasa Inggris tidak disediakan.
+
 ## Lintas layar
 
 | Halaman desain | Isi | Status |
@@ -137,3 +151,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.25 | 24 Desember 2026 | Catat isian jumlah pecahan di kasir dan centang satuan di Katalog. |
 | 0.26 | 24 Desember 2026 | Catat pilihan jenis usaha di Pengaturan dan F&B yang disembunyikan untuk retail. |
 | 0.27 | 24 Desember 2026 | Catat layar verifikasi dua langkah, lupa kata sandi, Profil & keamanan dan reset PIN. |
+| 0.28 | 24 Desember 2026 | Catat layar konsol platform yang belum memiliki frame. |

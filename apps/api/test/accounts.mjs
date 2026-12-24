@@ -1,3 +1,4 @@
+import { platformTests } from './platform.mjs';
 import { securityTests } from './security.mjs';
 import { billingTests } from './billing.mjs';
 import { reportTests } from './reports.mjs';
@@ -18,6 +19,7 @@ import { createPublicKey, generateKeyPairSync, sign, verify, randomUUID } from '
 import { createApp } from '../dist/app.factory.js';
 import { HealthModule } from '../dist/health/health.module.js';
 import { AccountsModule } from '../dist/accounts/accounts.module.js';
+import { ConsoleModule } from '../dist/platform/console.module.js';
 import { loadEnv } from '../dist/config/env.js';
 
 process.env.QRIS_STORAGE_KEY = randomUUID().replaceAll('-', '') + randomUUID().replaceAll('-', '');
@@ -31,6 +33,9 @@ const env = loadEnv({
   RATE_LIMIT_PER_IP: '1000000',
   RATE_LIMIT_PER_SESSION: '1000000',
 });
+// Hanya untuk menyiapkan akun pengelola, yang memang tidak dapat dibuat oleh pos_app.
+const migratorUrl = process.env.MIGRATOR_DATABASE_URL;
+assert.ok(migratorUrl, 'MIGRATOR_DATABASE_URL wajib diisi.');
 const emails = new Map();
 const app = await createApp(env, {
   extraImports: [
@@ -39,6 +44,7 @@ const app = await createApp(env, {
       emails.set(to, text);
       return Promise.resolve();
     }),
+    ConsoleModule.register(env),
   ],
 });
 await app.init();
@@ -111,6 +117,12 @@ try {
   assert.equal(profiled.active.name, 'Toko Baru');
   assert.ok(profiled.workspaces.some((w) => w.name === 'Toko Baru'));
   assert.equal(other.workspaces.length, 2);
+  await platformTests({
+    app,
+    env: { ...env, MIGRATOR_DATABASE_URL: migratorUrl },
+    owner: profiled,
+    password,
+  });
   await bookTests(call, profiled, app);
   const { data: active } = await call('workspaces/select', { id: first.active.id }, other);
   const { data: staff } = await register();

@@ -55,6 +55,9 @@ try {
       assert.match(await (await get(5173, '/')).text(), /src\/main.tsx/);
       assert.match(await (await get(5173, '/src/main.tsx')).text(), /RouterProvider/);
     }),
+    waitFor('konsol platform', async () => {
+      assert.match(await (await get(5174, '/')).text(), /src\/main.tsx/);
+    }),
     waitFor('Metro Android', async () => {
       assert.equal(await (await get(8081, '/status')).text(), 'packager-status:running');
     }),

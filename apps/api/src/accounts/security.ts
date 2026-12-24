@@ -49,6 +49,8 @@ const refreshName = '__Host-pos-refresh';
 const csrfName = '__Host-pos-csrf';
 const trustName = '__Host-pos-trust';
 const DAY = 86400;
+/** Tiket pemilik usaha dan pengelola platform disimpan terpisah agar tidak dapat saling dipakai. */
+type TicketScope = 'mfa' | 'platform';
 export class Security {
   private readonly privateKey;
   private readonly publicKey;
@@ -278,28 +280,28 @@ export class Security {
     if (result !== 1) throw new UnauthorizedException('Kode salah atau kedaluwarsa.');
   }
   /** Tiket login lima menit setelah kata sandi benar, dipakai untuk langkah kedua. */
-  async ticket(uid: string) {
+  async ticket(uid: string, scope: TicketScope = 'mfa') {
     const ticket = randomBytes(32).toString('base64url');
-    await this.redis.set('mfa:ticket:' + hash(ticket), uid, 'EX', 300);
+    await this.redis.set(scope + ':ticket:' + hash(ticket), uid, 'EX', 300);
     return ticket;
   }
   /** Catat satu percobaan pada tiket. Setelah lima percobaan tiket hangus. */
-  async attempt(ticket: string) {
-    const key = 'mfa:ticket:' + hash(ticket);
+  async attempt(ticket: string, scope: TicketScope = 'mfa') {
+    const key = scope + ':ticket:' + hash(ticket);
     const uid = await this.redis.get(key);
-    const tries = uid ? await count(this.redis, 'mfa:tries:' + hash(ticket), 300) : 6;
+    const tries = uid ? await count(this.redis, scope + ':tries:' + hash(ticket), 300) : 6;
     if (!uid || tries > 5) {
       await this.redis.del(key);
       throw new UnauthorizedException('Waktu verifikasi habis. Masuk ulang.');
     }
     // Batas per akun menahan penebak yang sudah tahu kata sandi dan terus meminta tiket baru.
-    await this.limit('mfa', uid, 10, 3600);
+    await this.limit(scope, uid, 10, 3600);
     return { uid, left: 5 - tries };
   }
-  async redeem(ticket: string, uid: string) {
-    if ((await this.redis.getdel('mfa:ticket:' + hash(ticket))) !== uid)
+  async redeem(ticket: string, uid: string, scope: TicketScope = 'mfa') {
+    if ((await this.redis.getdel(scope + ':ticket:' + hash(ticket))) !== uid)
       throw new UnauthorizedException('Waktu verifikasi habis. Masuk ulang.');
-    await this.clearLimit('mfa', uid);
+    await this.clearLimit(scope, uid);
   }
   sealSecret(uid: string, secret: Buffer) {
     const iv = randomBytes(12);

@@ -1,0 +1,112 @@
+# TDD 23 — Konsol pemantauan platform
+
+Draft v0.1 · 24 Desember 2026
+
+Dokumen ini menjabarkan kebutuhan [OPS-01 sampai OPS-06](../prd.md#konsol-pengelola-platform). Konsol dipakai tim pengelola untuk memantau aplikasi, bukan oleh pemilik toko. Aturan dasar superadmin tetap di [TDD 04](04-multi-tenancy.md#akses-superadmin) dan [TDD 06](06-authentication.md#superadmin).
+
+## Batas
+
+- Konsol hanya membaca. Tidak ada tombol yang mengubah toko, langganan atau perangkat.
+- Konsol tidak menampilkan omzet, struk, barang, stok, pelanggan, harga atau laba toko. Yang tampil hanya metadata: nama usaha, langganan, jumlah pemakaian kuota, waktu aktif dan kesehatan sinkronisasi.
+- Nama dan email pemilik hanya tampil di detail satu toko. Setiap pembukaan detail tercatat.
+
+## Susunan
+
+| Bagian | Lokasi | Isi |
+|---|---|---|
+| Tampilan | `apps/admin` | Aplikasi web terpisah dengan alamat sendiri, misalnya `admin.<domain>`. Development memakai port 5174. |
+| API | `apps/api/src/platform` | Jalur `/v1/platform/*` di proses API yang sama agar cukup untuk server kecil |
+| Modul | `packages/backend/platform` | Akun, sesi, pembacaan metadata, catatan error dan aturan "Perlu perhatian" |
+| Komponen | `packages/ui-web` | Tombol, isian, kartu, tabel, pil status, dialog dan pengalih tema yang juga dipakai dashboard |
+| Worker | `apps/worker/src/jobs/platform-beat.ts` | Detak tiap menit dan penghapusan catatan error yang lewat 90 hari |
+
+`POS.pen` belum memiliki frame konsol. Tampilannya mengikuti ukuran Sidebar, TopBar, Bottom Nav, kartu dan tabel dashboard. Status terhadap desain dicatat di [status UI](../ui-status.md#konsol-platform).
+
+## Data
+
+Schema `platform` tidak memuat data toko dan tidak memiliki `tenant_id`.
+
+| Tabel | Isi | Hak `pos_app` |
+|---|---|---|
+| `platform.admins` | Email, nama, digest kata sandi, rahasia autentikator terenkripsi, langkah kode terakhir | Baca, dan ubah hanya kolom autentikator |
+| `platform.sessions` | Digest token, waktu terakhir aktif, batas 8 jam, waktu dicabut | Tambah saja. Digest tidak dapat dibaca. |
+| `platform.errors` | Jumlah error server per hari, metode, pola jalur dan jenis, beserta ID permintaan terakhir | Penuh |
+| `platform.heartbeats` | Waktu detak terakhir worker | Baca, tambah dan ubah |
+
+### Membaca lintas toko
+
+RLS membatasi `pos_app` ke satu tenant. Konsol membaca lewat dua fungsi `SECURITY DEFINER`, `platform.shops(token, toko)` dan `platform.devices(token, toko)`.
+
+1. Fungsi memeriksa token sesi pengelola melalui `platform.require`. Token yang salah atau berakhir ditolak dengan SQLSTATE `28000`.
+2. Fungsi menyalakan `app.platform` untuk transaksi itu, membaca metadata, lalu mematikannya kembali.
+3. Kebijakan RLS `platform_read` hanya berlaku bagi `pos_migrator` sebagai pemilik fungsi. `pos_app` yang menyalakan `app.platform` sendiri tetap tidak melihat apa pun.
+
+Kebijakan itu dipasang pada tabel usaha, keanggotaan, outlet, terminal, perangkat, sesi pengguna, status dan konflik sinkronisasi, langganan, tagihan dan produk. Tabel penjualan, pembayaran, stok, jurnal dan pelanggan tidak memilikinya.
+
+Penjagaan ini menahan kebocoran karena query yang keliru atau celah injeksi. Proses API yang diambil alih penuh masih dapat membuat sesi pengelola, sehingga allowlist alamat dan pemisahan rahasia tetap diperlukan.
+
+## Masuk dan sesi
+
+1. Akun hanya dibuat dari server dengan `pnpm admin:issue <email> "<nama>"`. Perintah memakai `MIGRATOR_DATABASE_URL`, mencetak kata sandi acak sekali, melepas autentikator lama dan mengakhiri semua sesi akun itu. Di server production yang sudah dibangun, jalankan `node dist/admin.cli.js <email> "<nama>"` dari `apps/worker`.
+2. `pnpm admin:issue --off <email>` mematikan akses. Riwayat akun tetap tersimpan.
+3. Login pertama wajib memasang autentikator. Kata sandi awal yang tidak dipakai dalam tiga hari hangus.
+4. Login berikutnya memerlukan kata sandi dan kode enam digit. Satu kode hanya berlaku sekali. Tidak ada kode pemulihan. Autentikator yang hilang diganti lewat perintah nomor 1.
+5. Sesi disimpan di cookie `__Host-pos-admin` dengan `HttpOnly`, `Secure` dan `SameSite=Strict`. Sesi berakhir setelah 30 menit tanpa aktivitas atau 8 jam sejak masuk.
+6. Layar memperbarui data tiap menit selama tab terlihat. Pembaruan tanpa aktivitas pengguna mengirim `X-Pos-Idle: 1` dan tidak memperpanjang sesi.
+
+Tiket, hitungan gagal dan tabel pengelola terpisah dari akun usaha. Token usaha ditolak di `/v1/platform/*`, dan sesi pengelola ditolak di jalur lain.
+
+`ADMIN_ALLOWED_IPS` berisi IP atau CIDR yang boleh membuka konsol. Alamat lain menerima 404. Nilai ini opsional, tetapi disarankan di production.
+
+## API
+
+Setiap permintaan wajib membawa `X-Pos-Console: 1`. Header ini mencegah situs lain memicu permintaan memakai cookie pengelola.
+
+| Endpoint | Hasil |
+|---|---|
+| `POST platform/login` | Tiket lima menit, dan rahasia autentikator bila belum terpasang |
+| `POST platform/verify` | Cookie sesi dan profil pengelola |
+| `POST platform/logout` | Sesi dicabut di server |
+| `GET platform/me` | Profil pengelola |
+| `GET platform/overview` | Jumlah toko per status, perangkat per kondisi, layanan dan daftar "Perlu perhatian" |
+| `GET platform/shops` | 25 toko per halaman dengan `q`, `state` dan `page` |
+| `GET platform/shops/:id` | Metadata satu toko, kontak pemilik dan perangkatnya |
+| `GET platform/devices` | 25 perangkat per halaman dengan `q`, `health` dan `page` |
+| `GET platform/server` | Layanan, memori, disk, beban, ukuran database, error dan antrean job |
+
+Saringan dan halaman dihitung di API karena status langganan memakai fungsi yang sama dengan penagihan. Cara ini cukup untuk beberapa ribu toko. Pindahkan ke query bila jumlahnya melampaui itu.
+
+## Arti status
+
+| Kondisi | Batas |
+|---|---|
+| Perangkat online | Melapor dalam 15 menit terakhir |
+| Perangkat offline | Melapor terakhir 15 menit sampai 24 jam lalu. Wajar saat toko tutup. |
+| Perangkat hilang | Tidak melapor lebih dari 24 jam. Tidak diperingatkan bila langganannya sudah berakhir. |
+| Worker mati | Tidak berdetak selama 3 menit |
+| Disk | Peringatan mulai 85%, mendesak mulai 95% |
+| Memori | Peringatan mulai 90% |
+
+## Catatan error
+
+Filter HTTP mencatat setiap respons 5xx yang berasal dari error. Yang disimpan hanya metode, pola jalur seperti `/v1/sales/:outlet/orders`, kode atau nama kelas error, jumlah dan ID permintaan. Pesan error, alamat lengkap dan isi permintaan tidak disimpan. ID permintaan dipakai untuk mencari rinciannya di log server.
+
+Pencatatan berjalan setelah respons dan dibatasi lima sekaligus. Bila database mati, error hanya ada di log.
+
+## Keterbatasan
+
+- Bila API atau database mati, konsol ikut tidak dapat dibuka. Pasang pemantau dari luar yang memeriksa `/v1/health` saat deployment.
+- Belum ada peringatan lewat email atau WhatsApp. Pengelola harus membuka konsol.
+- Belum ada pemantauan cadangan harian karena jadwal cadangan production belum dipasang.
+- Error di aplikasi kasir dan peramban belum terkirim. Rencananya ada di [TDD 17](17-observability.md#telemetri-klien).
+- Mengubah harga, promo, langganan atau memberi akses bantuan ke data toko belum termasuk.
+
+## Verifikasi
+
+[platform.mjs](../../apps/api/test/platform.mjs) menguji autentikator wajib, pemisahan token, kode sekali pakai, batas sesi, allowlist, catatan error dan penolakan role `pos_app`. Uji aturan "Perlu perhatian" ada di modul `platform`, dan format tampilan di `apps/admin`.
+
+## Riwayat perubahan
+
+| Versi | Tanggal | Perubahan |
+|---|---|---|
+| 0.1 | 24 Desember 2026 | Tetapkan batas, data, akses, API dan keterbatasan konsol pemantauan platform. |

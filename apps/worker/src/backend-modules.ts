@@ -20,6 +20,7 @@ import { SyncModule } from '@pos/backend-sync';
 import { ReportingModule } from '@pos/backend-reporting';
 import { NotificationModule } from '@pos/backend-notification';
 import { FileStorageModule } from '@pos/backend-file-storage';
+import { PlatformModule } from '@pos/backend-platform';
 
 export const backendModules = [
   SharedKernelModule,
@@ -44,4 +45,5 @@ export const backendModules = [
   ReportingModule,
   NotificationModule,
   FileStorageModule,
+  PlatformModule,
 ];

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { resolve } from 'node:path';
 import { Wait } from 'testcontainers';
+import { disableAdmin, issueAdmin } from '../src/admin.js';
 import { checkIsolation, migrate } from '../src/migrate.js';
 import { installJobsSchema } from '../src/jobs/install-schema.js';
 
@@ -98,7 +99,7 @@ describe('Fondasi PostgreSQL', () => {
       await owner.query(
         "SELECT count(*)::int AS n FROM pg_namespace WHERE nspowner=current_user::regrole AND nspname <> 'jobs'",
       ),
-    ).toEqual([{ n: 22 }]);
+    ).toEqual([{ n: 23 }]);
     await expect(app.query('CREATE TABLE catalog.bad(id int)')).rejects.toMatchObject({
       code: '42501',
     });
@@ -115,6 +116,24 @@ describe('Fondasi PostgreSQL', () => {
     expect(await owner.query('SELECT * FROM catalog.probe')).toEqual([]);
     await owner.query('CREATE TABLE jobs.future(id serial)');
     await app.query('INSERT INTO jobs.future DEFAULT VALUES');
+  });
+  it('menerbitkan dan mematikan akun pengelola platform hanya lewat migrator', async () => {
+    await expect(issueAdmin(url, 'bukan-email', 'Rani')).rejects.toThrow(/Gunakan/);
+    const first = await issueAdmin(url, 'Rani@Example.com', 'Rani');
+    await owner.query("UPDATE platform.admins SET mfa_confirmed_at=now(),mfa_secret='x'");
+    await owner.query(
+      "INSERT INTO platform.sessions(admin_id,token_hash) SELECT id,'t' FROM platform.admins",
+    );
+    const second = await issueAdmin(url, 'rani@example.com', 'Rani');
+    expect(second).not.toBe(first);
+    await expect(
+      owner.query(
+        'SELECT a.email,a.mfa_confirmed_at,s.revoked_at IS NOT NULL revoked FROM platform.admins a JOIN platform.sessions s ON s.admin_id=a.id',
+      ),
+    ).resolves.toEqual([{ email: 'rani@example.com', mfa_confirmed_at: null, revoked: true }]);
+    await expect(disableAdmin(url, 'rani@example.com')).resolves.toBe(true);
+    await expect(disableAdmin(url, 'lain@example.com')).resolves.toBe(false);
+    await expect(app.query('DELETE FROM platform.admins')).rejects.toThrow(/permission denied/);
   });
   it('memakai ulang satu koneksi tanpa mewariskan tenant', async () => {
     for (const id of [a, b]) {

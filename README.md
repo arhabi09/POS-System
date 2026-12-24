@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.46 · 22 Desember 2026
+Aktif v0.47 · 24 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -48,7 +48,9 @@ Setelah startup, buka [dashboard](http://localhost:5173) di localhost. Vite mene
 3. Buka **Tim dan hak akses**, undang staf ke outlet, lalu buka browser lain dengan akun email tujuan. Gunakan kode undangan dari Mailpit untuk bergabung. Pemilik dapat mengubah peran, outlet, pengecualian izin dan status staf.
 4. Coba beralih usaha dan mencabut sesi perangkat. Pengaturan tema dan bahasa tersedia di [/preferences](http://localhost:5173/preferences) tanpa login.
 
-Kunci sementara development berubah saat API dimulai ulang sehingga pengguna perlu masuk kembali. Lihat [autentikasi](docs/technical/06-authentication.md) dan [hak akses](docs/technical/07-authorization.md) untuk batas implementasi dashboard. CI menjalankan `node --env-file=apps/api/.env apps/api/test/accounts.mjs` setelah build API, migrasi dan seed. Gunakan database serta Redis terisolasi karena pengujian membuat akun dan usaha.
+Kunci sementara development berubah saat API dimulai ulang sehingga pengguna perlu masuk kembali. Lihat [autentikasi](docs/technical/06-authentication.md) dan [hak akses](docs/technical/07-authorization.md) untuk batas implementasi dashboard. CI menjalankan `node --env-file=apps/worker/.env --env-file=apps/api/.env apps/api/test/accounts.mjs` setelah build API, migrasi dan seed. Gunakan database serta Redis terisolasi karena pengujian membuat akun dan usaha.
+
+Konsol pemantauan untuk tim pengelola ada di [localhost:5174](http://localhost:5174). Buat akunnya dengan `pnpm admin:issue <email> "<nama>"`, lalu masuk dengan kata sandi yang tercetak dan pasang autentikator. Rinciannya ada di [TDD 23](docs/technical/23-platform-console.md).
 
 Untuk Android, siapkan JDK 21, Android SDK dengan platform dan Build Tools 37, serta emulator atau perangkat Android 8 ke atas. Atur `JAVA_HOME` dan `ANDROID_HOME`, lalu pastikan perangkat muncul di `adb devices`.
 
@@ -111,9 +113,9 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 - [Konsep produk](docs/konsep-produk.md) menjelaskan latar belakang, contoh HPP dan arah pengembangan.
 - [Stack teknologi](docs/tech-stack.md) mencatat pilihan teknologi dan tanggung jawab tiap komponen.
 - [Arsitektur backend](docs/architecture.md) menjelaskan batas dependensi Clean Architecture dan contoh alur penjualan.
-- [Indeks TDD](docs/technical/README.md) memuat urutan 22 topik desain teknis.
+- [Indeks TDD](docs/technical/README.md) memuat urutan 23 topik desain teknis.
 - [TDD 01 — Monorepo](docs/technical/01-monorepo.md) menetapkan struktur target dan aturan dependensi.
-- [TDD 02 — Arsitektur backend](docs/technical/02-backend-architecture.md) menetapkan 22 modul, lapisan, komunikasi antarmodul dan Unit of Work.
+- [TDD 02 — Arsitektur backend](docs/technical/02-backend-architecture.md) menetapkan 23 modul, lapisan, komunikasi antarmodul dan Unit of Work.
 - [TDD 03 — Database](docs/technical/03-database.md) menetapkan schema per modul, migrasi, role, index dan partisi.
 - [TDD 04 — Multi-tenancy](docs/technical/04-multi-tenancy.md) menetapkan penerapan RLS, operasi lintas tenant dan uji isolasi.
 - [TDD 05 — REST API](docs/technical/05-rest-api.md) menetapkan URL, format respons, status HTTP, pagination dan idempotensi.
@@ -134,6 +136,7 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 - [TDD 20 — CI/CD](docs/technical/20-ci-cd.md) menetapkan pipeline PR, rilis production dan rilis mobile.
 - [TDD 21 — Standar kode](docs/technical/21-coding-standards.md) menetapkan penamaan, aturan TypeScript dan review.
 - [TDD 22 — Alur pengembangan](docs/technical/22-development-workflow.md) menetapkan branch, PR, Definition of Done dan aturan AI agent.
+- [TDD 23 — Konsol platform](docs/technical/23-platform-console.md) menetapkan akses, data dan API pemantauan untuk tim pengelola.
 - [Rancangan basecode](docs/superpowers/specs/2026-12-17-basecode-design.md) menetapkan cakupan dan urutan kerja fondasi kode.
 - [Rencana basecode langkah 1](docs/superpowers/plans/2026-12-17-basecode-step1-root-tooling.md) merinci root workspace, tooling dan infrastruktur lokal.
 - [Rencana basecode langkah 2](docs/superpowers/plans/2026-12-17-basecode-step2-shared-packages.md) merinci paket bersama dan shared-kernel.
@@ -185,6 +188,7 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 - [reporting](packages/backend/reporting/AGENTS.md)
 - [notification](packages/backend/notification/AGENTS.md)
 - [file-storage](packages/backend/file-storage/AGENTS.md)
+- [platform](packages/backend/platform/AGENTS.md)
 
 ## Riwayat perubahan
 
@@ -236,3 +240,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.44 | 18 Desember 2026 | Tambahkan status UI terhadap desain ke indeks. |
 | 0.45 | 21 Desember 2026 | Tambahkan desain teknis QRIS merchant ke indeks. |
 | 0.46 | 22 Desember 2026 | Tambahkan audit kesesuaian PRD ke indeks. |
+| 0.47 | 24 Desember 2026 | Tambahkan konsol platform, modul platform dan TDD 23 ke indeks. |

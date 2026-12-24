@@ -1,6 +1,6 @@
 # TDD 06 — Autentikasi
 
-Aktif v1.3 · 24 Desember 2026
+Aktif v1.4 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
 
@@ -40,7 +40,7 @@ Batas percobaan memerlukan alamat pengunjung yang benar. `TRUST_PROXY` berisi IP
 | Perangkat | Perangkat POS terdaftar | Key pair perangkat | Keychain atau Keystore |
 | Kasir | Kasir yang membuka shift | Access JWT dari kredensial perangkat dan membership kasir | Memori dan catatan validasi online terakhir |
 
-Superadmin memakai issuer, audience, domain `admin.<domain>` dan tabel `platform_sessions` sendiri. API tenant menolak token superadmin, dan API admin menolak token tenant.
+Superadmin memakai token opaque di cookie tersendiri, domain `admin.<domain>` dan tabel `platform.sessions` sendiri. API tenant menolak sesi superadmin, dan API admin menolak token tenant.
 
 ## JWT
 
@@ -122,10 +122,10 @@ Risiko yang diterima: PIN enam digit dapat ditebak jika database perangkat berha
 
 ## Superadmin
 
-- Login memakai email, kata sandi dan MFA wajib. Passkey WebAuthn menjadi metode utama, sedangkan TOTP menjadi cadangan.
+- Login memakai email, kata sandi dan TOTP wajib. Passkey WebAuthn direncanakan menyusul sebagai metode utama.
 - Sesi berakhir setelah 30 menit tidak aktif dan paling lama 8 jam.
 - Akses dapat dibatasi ke allowlist IP atau VPN.
-- Setiap aksi superadmin dicatat di `security_logs`.
+- Login, kegagalan login, pembukaan detail toko serta penerbitan dan penonaktifan akun dicatat di `security_logs`. Alur lengkapnya ada di [TDD 23](23-platform-console.md#masuk-dan-sesi).
 
 ## Data yang tidak boleh dicatat
 
@@ -150,3 +150,4 @@ Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key 
 | 1.1 | 18 Desember 2026 | Bedakan cakupan dashboard awal dan rancangan lanjutan. |
 | 1.2 | 18 Desember 2026 | Catat sesi pengelola, registrasi terminal dan batas PIN Android. |
 | 1.3 | 24 Desember 2026 | Catat pemulihan dan perubahan kata sandi, verifikasi dua langkah, reset PIN dan proxy tepercaya. |
+| 1.4 | 24 Desember 2026 | Catat autentikasi superadmin yang diterapkan untuk konsol platform. |

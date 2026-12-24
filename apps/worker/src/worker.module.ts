@@ -6,6 +6,7 @@ import { LoggerModule } from 'nestjs-pino';
 
 import type { WorkerEnv } from './config/env.js';
 import { HeartbeatHandler } from './jobs/heartbeat.handler.js';
+import { PlatformBeat } from './jobs/platform-beat.js';
 import { JobRunner, WORKER_ENV } from './jobs/job-runner.js';
 import { buildLoggerParams } from './logger.js';
 
@@ -24,6 +25,7 @@ export class WorkerModule {
         JobRunner,
         HeartbeatHandler,
         BillingHandler,
+        PlatformBeat,
       ],
     };
   }

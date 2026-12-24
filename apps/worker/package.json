@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "db": "node --env-file-if-exists=.env dist/migrate.cli.js"
+    "db": "node --env-file-if-exists=.env dist/migrate.cli.js",
+    "admin": "node --env-file-if-exists=.env dist/admin.cli.js"
   },
   "devDependencies": {
     "@pos/eslint-config": "workspace:*",
@@ -61,6 +62,7 @@
     "@pos/backend-sync": "workspace:*",
     "@pos/backend-reporting": "workspace:*",
     "@pos/backend-notification": "workspace:*",
-    "@pos/backend-file-storage": "workspace:*"
+    "@pos/backend-file-storage": "workspace:*",
+    "@pos/backend-platform": "workspace:*"
   }
 }

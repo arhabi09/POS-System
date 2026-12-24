@@ -1,6 +1,6 @@
 # TDD 02 — Arsitektur backend
 
-Aktif v1.4 · 21 Desember 2026
+Aktif v1.5 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Struktur dan contoh kode di bawah adalah target implementasi. Prinsip lapisan dan contoh alur penjualan ada di [arsitektur backend](../architecture.md). Lokasi paket ada di [TDD 01](01-monorepo.md). Aturan bisnis tiap domain ada di [desain database](../database/README.md).
 
@@ -52,6 +52,7 @@ Backend terdiri atas 22 paket di `packages/backend/`. Nama paket mengikuti pola 
 | `reporting` | Query laporan, agregasi dan ekspor | [12](../database/12-reporting.md) |
 | `notification` | Email, WhatsApp dan push notification | [12](../database/12-reporting.md) |
 | `file-storage` | Lampiran, faktur dan gambar | — |
+| `platform` | Akun pengelola platform, sesi konsol dan catatan kondisi layanan | [03](../database/03-subscription.md) |
 
 `customer` memiliki master data pelanggan. Transaksi, piutang dan saldo tetap dimiliki `sales`, `payment` dan `accounting`.
 
@@ -326,3 +327,4 @@ Dokumen ini merangkum dan menautkan sumber. Aturan yang sama tidak disalin dari 
 | 1.2 | 17 Desember 2026 | Catat Fastify sebagai HTTP adapter dan backend ESM. |
 | 1.3 | 18 Desember 2026 | Pisahkan adapter database bersama dari ekspor utama shared kernel. |
 | 1.4 | 21 Desember 2026 | Selaraskan istilah QRIS merchant dengan PAY-08. |
+| 1.5 | 24 Desember 2026 | Tambahkan modul platform. |

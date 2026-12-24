@@ -1,6 +1,6 @@
 # 02 — Autentikasi dan otorisasi
 
-Draft v0.9 · 24 Desember 2026
+Draft v0.10 · 24 Desember 2026
 
 Dokumen ini melanjutkan [identitas dan membership](01-core.md). Desain mendukung peran kustom. Jadwal peluncurannya tetap mengikuti [fase produk](../konsep-produk.md#11-usulan-pembagian-fase).
 
@@ -85,7 +85,7 @@ Gunakan [konvensi database](conventions.md). Rincian kolom dan mekanisme proteks
 | `membership_permission_overrides` | Satu keputusan allow atau deny per membership dan izin |
 | `security_logs` | Peristiwa append-only dengan aktor, waktu, konteks usaha jika relevan, perangkat dan hasil |
 
-Usulan prioritas izin adalah pembatasan sistem dan outlet, lalu penolakan individual, pemberian individual, kemudian gabungan peran. Batasi percobaan PIN dan uji penguncian setelah aplikasi dimulai ulang. Autentikasi superadmin dan verifikasi PIN offline ditetapkan di [TDD 06](../technical/06-authentication.md).
+Usulan prioritas izin adalah pembatasan sistem dan outlet, lalu penolakan individual, pemberian individual, kemudian gabungan peran. Batasi percobaan PIN dan uji penguncian setelah aplikasi dimulai ulang. Autentikasi superadmin dan verifikasi PIN offline ditetapkan di [TDD 06](../technical/06-authentication.md). Tabel akun dan sesi superadmin berada di schema `platform`, terpisah dari pengguna usaha, sesuai [TDD 23](../technical/23-platform-console.md#data).
 
 ## Uji penerimaan
 
@@ -110,3 +110,4 @@ Referensi untuk peninjauan keamanan meliputi [autentikasi OWASP](https://cheatsh
 | 0.7 | 17 Desember 2026 | Tautkan keputusan autentikasi superadmin dan PIN offline di TDD 06. |
 | 0.8 | 17 Desember 2026 | Izinkan hanya Owner menyetujui aksinya sendiri dan tautkan TDD 07. |
 | 0.9 | 24 Desember 2026 | Samakan tabel verifikasi dua langkah, kode pemulihan dan perangkat tepercaya dengan implementasi. |
+| 0.10 | 24 Desember 2026 | Tautkan tabel akun dan sesi pengelola platform. |

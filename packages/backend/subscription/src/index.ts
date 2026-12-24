@@ -3,3 +3,4 @@ export { Trials1797562805000 } from './migrations/20261218100005-subscription-ac
 export * from './infrastructure/setup.js';
 export * from './migrations/20261222130000-billing.js';
 export * from './infrastructure/billing.js';
+export { limits, status } from './domain/billing.js';

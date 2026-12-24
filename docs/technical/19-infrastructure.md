@@ -1,6 +1,6 @@
 # TDD 19 — Infrastruktur dan deployment
 
-Aktif v1.1 · 17 Desember 2026
+Aktif v1.2 · 24 Desember 2026
 
 Tahap development sudah disepakati. Rencana deployment setelah development ditunda dan dibahas ulang sebelum pilot. Penyedia cloud masih menjadi pilihan terbuka di [stack teknologi](../tech-stack.md#pilihan-yang-masih-terbuka). Lingkungan local, test, staging dan production mengacu ke [TDD 01](01-monorepo.md#konfigurasi-dan-verifikasi).
 
@@ -83,6 +83,16 @@ Data production tidak disalin ke staging. Uji pemulihan memakai lingkungan teris
 
 Lingkungan staging dimatikan di luar jam kerja jika memungkinkan. Anggaran dan peringatan biaya diaktifkan per lingkungan.
 
+## Perlu diputuskan sebelum deployment
+
+| Hal | Usulan | Alasan |
+|---|---|---|
+| Repositori GitHub masih publik dan `main` tidak dilindungi | Jadikan privat dan wajibkan CI hijau sebelum merge | Kode produk dan rincian keamanannya dapat dibaca siapa pun |
+| Domain | Siapkan satu domain dengan alamat terpisah untuk dashboard, API dan `admin` | HTTPS, cookie dan konsol memerlukan alamat tetap |
+| Akun Play Store | Tentukan akun pribadi atau organisasi | Syarat uji tertutup dan verifikasinya berbeda |
+| Skala pilot | Tentukan jumlah toko pilot dan ada tidaknya usaha F&B | Menentukan ukuran server dan urutan pengujian |
+| Pemantau dari luar | Pakai layanan yang memeriksa `/v1/health` tiap beberapa menit | Konsol ikut mati bila server mati |
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -91,3 +101,4 @@ Lingkungan staging dimatikan di luar jam kerja jika memungkinkan. Anggaran dan p
 | 0.2 | 17 Desember 2026 | Tetapkan tahap development lokal tanpa layanan berbayar dan tunda pilihan cloud. |
 | 1.0 | 17 Desember 2026 | Setujui tahap development dan tunda rencana deployment. |
 | 1.1 | 17 Desember 2026 | Ganti MinIO dengan SeaweedFS untuk object storage lokal. |
+| 1.2 | 24 Desember 2026 | Catat keputusan yang diperlukan sebelum deployment. |
