@@ -16,6 +16,22 @@ export function incrementQuantity(value: string) {
   const [units, part] = value.split('.');
   return String(BigInt(units ?? '0') + 1n) + (part ? '.' + part : '');
 }
+/**
+ * Jumlah untuk nominal tertentu, dibulatkan ke enam desimal. Harga dicari ulang sampai cocok dengan
+ * jumlahnya karena ambang grosir dapat mengubah harga. Undefined bila tidak ada jumlah yang cocok.
+ */
+export function quantityForAmount(amount: string, priceOf: (quantity: string) => string) {
+  let price = priceOf('1');
+  for (let n = 0; n < 10; n++) {
+    if (!Number(price)) return undefined;
+    const quantity = new Quantity(amount).div(price).toDecimalPlaces(6).toFixed();
+    if (!Number(quantity)) return undefined;
+    const next = priceOf(quantity);
+    if (new Quantity(next).eq(price)) return quantity;
+    price = next;
+  }
+  return undefined;
+}
 const scale = 1000000n;
 function fixed(s: string) {
   const [whole = '0', frac = ''] = s.split('.');
@@ -71,6 +87,7 @@ export function quote(pack: PricePack, input: QuoteInput, date: string) {
 export type SnapshotUnit = PricePack & {
   unit: string;
   code: string;
+  fractional?: boolean;
   internal: string;
   supplier: string[];
 };
@@ -103,6 +120,7 @@ export function searchItems(
       baseUnit: i.units[0]?.code ?? u.code,
       unitId: u.unit,
       variantId: i.variantId,
+      fractional: u.fractional ?? false,
       ...quote(u, { quantity, outlet, group: 'all' }, date),
     };
   }

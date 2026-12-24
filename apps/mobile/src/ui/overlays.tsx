@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { radius } from '@pos/design-tokens';
@@ -22,43 +22,46 @@ export function Sheet({
   const inset = useSafeAreaInsets();
   return (
     <Modal transparent visible={open} animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Tutup"
-        onPress={onClose}
-        style={{ flex: 1, backgroundColor: '#0E112066' }}
-      />
-      <View
-        style={{
-          maxHeight: '88%',
-          backgroundColor: c['bg.surface'],
-          borderTopLeftRadius: radius.lg,
-          borderTopRightRadius: radius.lg,
-          paddingBottom: inset.bottom + 16,
-        }}
-      >
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tutup"
+          onPress={onClose}
+          style={{ flex: 1, backgroundColor: '#0E112066' }}
+        />
         <View
           style={{
-            alignSelf: 'center',
-            width: 40,
-            height: 4,
-            borderRadius: 2,
-            marginVertical: 10,
-            backgroundColor: c['border.strong'],
+            maxHeight: '88%',
+            flexShrink: 1,
+            backgroundColor: c['bg.surface'],
+            borderTopLeftRadius: radius.lg,
+            borderTopRightRadius: radius.lg,
+            paddingBottom: inset.bottom + 16,
           }}
-        />
-        {title && (
-          <T size={18} weight={700} style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-            {title}
-          </T>
-        )}
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
         >
-          {children}
-        </ScrollView>
-      </View>
+          <View
+            style={{
+              alignSelf: 'center',
+              width: 40,
+              height: 4,
+              borderRadius: 2,
+              marginVertical: 10,
+              backgroundColor: c['border.strong'],
+            }}
+          />
+          {title && (
+            <T size={18} weight={700} style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+              {title}
+            </T>
+          )}
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 12 }}
+          >
+            {children}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

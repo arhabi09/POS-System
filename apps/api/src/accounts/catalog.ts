@@ -97,6 +97,7 @@ export async function offers(db: EntityManager, body: unknown, outlets: string[]
           unit: code(u.unit),
           baseUnit: code(v.units[0]?.unit),
           unitId: u.unit,
+          fractional: units.find((x) => x.id === u.unit)?.fractional ?? false,
           variantId: v.id,
           ...quote(u, input, input.date ?? now.today),
         });

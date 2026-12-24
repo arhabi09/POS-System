@@ -1,6 +1,6 @@
 # 04 — Produk dan katalog
 
-Draft v0.3 · 22 Desember 2026
+Draft v0.4 · 24 Desember 2026
 
 Katalog mengelola identitas barang dan menu, varian, satuan, barcode, harga jual dan paket. Gunakan [konvensi database](conventions.md) dan kriteria penerimaan CAT-01 hingga CAT-04, POS-02 serta SaaS-05 di [PRD](../prd.md).
 
@@ -69,7 +69,7 @@ Terapkan batas tenant pada setiap relasi. Riwayat harga bersifat append-only. Ko
 | `attribute_values` | Atribut dan pilihan nilainya |
 | `product_attributes` | Produk dan atribut yang dipakai |
 | `variant_attribute_values` | Varian dan pilihan per atribut. Kombinasi harus unik dalam produk, baik dibuat otomatis maupun manual. |
-| `units` | Kode dan nama satuan, misalnya pcs, dus, g atau ml |
+| `units` | Kode dan nama satuan, misalnya pcs, dus, g atau ml. `fractional` menandai satuan yang boleh dijual pecahan. Nilai kosong mengikuti kode satuan. |
 | `product_units` | Varian, satuan dan faktor positif ke satuan dasar. Faktor satuan dasar selalu 1. |
 | `product_barcodes` | Referensi satuan varian, kode teks dan sumber internal atau supplier. Kode unik per tenant, termasuk nol di depan. |
 | `price_lists` | Nama daftar, cakupan outlet atau golongan pelanggan, status |
@@ -82,6 +82,7 @@ Terapkan batas tenant pada setiap relasi. Riwayat harga bersifat append-only. Ko
 
 - Simpan stok dalam satuan dasar per varian. Satu SKU dapat dijual per pcs, pack atau dus dengan harga dan beberapa barcode per satuan. Dukung kode supplier, pembuatan kode internal, cetak label, kamera dan scanner.
 - Pilih harga yang berlaku untuk tanggal, satuan, outlet dan golongan pelanggan. Dalam satu daftar gunakan ambang tertinggi yang terpenuhi. Contoh harga satuan Rp20.000 untuk 1–9 pcs dan Rp18.000 mulai 10 pcs. Hitung ulang saat kuantitas turun.
+- Izin pecahan ([CAT-02](../prd.md#produk-dan-katalog)) berlaku per satuan. Saat `fractional` kosong, satuan berat, volume dan panjang (KG, G, GR, ONS, L, LTR, ML, M, CM dan variannya) dianggap boleh, sedangkan kode lain tidak. Pilihan pemilik mengalahkan bawaan.
 - Dukung daftar retail, grosir, reseller, member dan outlet. Ketersediaan fitur lintas outlet dan membership mengikuti [fase produk](../konsep-produk.md#11-usulan-pembagian-fase). Promo serta diskon transaksi dikelola Sales.
 - Ekspor dan impor Excel harus mempertahankan kode sebagai teks. Pratinjau menunjukkan kesalahan per baris, termasuk SKU atau barcode duplikat, satuan tidak valid, perubahan kolom terkunci dan kelebihan kuota induk.
 
@@ -110,3 +111,4 @@ Owner mengonfirmasi produk baru dan saldo awal outlet terpilih dalam satu transa
 | 0.1 | 17 Desember 2026 | Catat keputusan katalog, rancangan tabel, kuota induk, penguncian histori dan uji integrasi stok. |
 | 0.2 | 18 Desember 2026 | Catat skema awal, kuota, prioritas harga, histori dan batas impor. |
 | 0.3 | 22 Desember 2026 | Catat impor saldo awal Toko dan Gudang pada produk baru. |
+| 0.4 | 24 Desember 2026 | Tambahkan izin jual pecahan pada satuan. |

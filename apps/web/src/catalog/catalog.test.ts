@@ -8,7 +8,7 @@ const catalog: Catalog = {
   products: [],
   limit: 500,
   categories: [],
-  units: [{ id, name: 'Piece', code: 'PCS' }],
+  units: [{ id, name: 'Piece', code: 'PCS', fractional: false }],
 };
 function fixture() {
   const p = blankProduct(id);

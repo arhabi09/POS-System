@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DATA_SOURCE } from '@pos/backend-shared-kernel/database';
 import { selectTenant } from '@pos/backend-core';
 import { roundingTests } from './rounding.mjs';
+import { weighedTests } from './weighed.mjs';
 
 // Persetujuan supervisor lewat PIN di perangkat kasir.
 export async function approvalTests(call, session, header, owner, app) {
@@ -256,6 +257,7 @@ export async function refundTests(call, session, header, owner, app, approve, he
   assert.equal(await storeStock(pcs.variantId), stockBefore);
   process.stdout.write('Refund, HPP asli, laci, jurnal dan void lulus.\n');
   await roundingTests({ call, session, header, owner, db, approve, helpers });
+  await weighedTests({ call, session, header, owner, helpers });
 }
 
 // Harga berizin, serah terima shift dan tutup paksa.

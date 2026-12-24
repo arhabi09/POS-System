@@ -308,6 +308,7 @@ export class SalesController {
               units: x.units.map((u) => ({
                 unit: u.unit,
                 code: code(u.unit),
+                fractional: units.find((y) => y.id === u.unit)?.fractional ?? false,
                 factor: u.factor,
                 internal: u.internal,
                 supplier: u.supplier,

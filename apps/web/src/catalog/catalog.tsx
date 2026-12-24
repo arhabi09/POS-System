@@ -572,7 +572,14 @@ export function CatalogScreen({
                         const master = await api('catalog/master', {
                           id: chosen || undefined,
                           name: f['name'],
-                          ...(categories ? { parent: f['parent'] || null } : { code: f['code'] }),
+                          ...(categories
+                            ? { parent: f['parent'] || null }
+                            : {
+                                code: f['code'],
+                                // Satuan baru tanpa centang mengikuti bawaan server (KG, liter, dst.).
+                                fractional:
+                                  f['fractional'] === 'on' || (chosen ? false : undefined),
+                              }),
                         });
                         update(
                           catalogSchema.parse({
@@ -626,6 +633,27 @@ export function CatalogScreen({
                           />
                         </label>
                       )}
+                      {!categories && (
+                        <div>
+                          <label>
+                            <input
+                              type="checkbox"
+                              name="fractional"
+                              aria-describedby="fractional-hint"
+                              defaultChecked={
+                                !!current && 'fractional' in current && current.fractional
+                              }
+                            />{' '}
+                            {tr('Boleh dijual pecahan', 'Allow fractional quantity')}
+                          </label>
+                          <p className="cat-hint" id="fractional-hint">
+                            {tr(
+                              'Untuk barang timbang atau curah, misalnya 0,5 kg. KG, GR, L, ML dan M baru otomatis boleh.',
+                              'For weighed or bulk goods, e.g. 0.5 kg. New KG, GR, L, ML and M units allow it automatically.',
+                            )}
+                          </p>
+                        </div>
+                      )}
                     </div>
                     <button className="primary">{tr('Simpan', 'Save')}</button>
                     {chosen && (
@@ -649,6 +677,9 @@ export function CatalogScreen({
                           ? String(names.get(x.parent)) + ' / '
                           : ''}
                       {x.name}
+                      {'fractional' in x && x.fractional
+                        ? ' · ' + tr('boleh pecahan', 'fractional')
+                        : ''}
                     </strong>
                     {canEdit && (
                       <button

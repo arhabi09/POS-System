@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.24 · 23 Desember 2026
+Draft v0.25 · 24 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -28,7 +28,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Penjualan | Verifikasi pembayaran, Piutang tempo | 🟡 | ⚠️ | Owner dapat melaporkan penerimaan setelah keranjang batal. Antrean memuat tinjauan QRIS dan pilihan refund atau deposit. Verifikasi mutasi tetap manual. |
 | Pelanggan | Daftar, detail, jatuh tempo, duplikat | 🟡 | ⚠️ | Pencarian, profil, limit, setoran deposit, alokasi ke faktur dan riwayat tersedia di web. Owner dapat mengekspor dan menganonimkan profil. Pelunasan tunai melalui API. |
 | Pengaturan | Daftarkan, ganti dan nonaktifkan QRIS | 🟡 | ⚠️ | Unggah atau pindai, PIN Owner, rekening lewat isian teks. |
-| Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang |
+| Katalog | Produk, Form produk, Kategori, Daftar harga, Cetak label barcode | ✅ | ⚠️ | Di dalam shell dengan gaya desain (`apps/web/src/legacy.css`): judul, kartu metrik, tab bergaris bawah, kontrol 40 px; tata letak tabel per frame belum dibangun ulang; centang "Boleh dijual pecahan" di tab Satuan belum ada di frame |
 | Katalog | Promosi | 🟡 | ⚠️ | Owner mengatur beli X gratis Y per varian dan satuan, periode tanggal dan kombinasi diskon. |
 | Katalog | Editor paket | ✅ | ⚠️ | Komponen diatur lewat F&B → Menu & Resep setelah varian dibuat di Katalog. |
 | F&B | Menu & resep, Order produksi, Produksi multi-hasil, Editor denah meja, Status meja, Analisis menu | ✅ | ⚠️ | Tab resep, produksi, meja dan analisis. Formulir produksi langsung dan denah berbasis kartu. |
@@ -64,7 +64,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | POS Kasir · Ponsel/Tablet | Kunci masa berlaku offline | ✅ | ✅ ponsel | `apps/mobile/src/device/OfflineLock.tsx` |
 | POS Kasir · Ponsel/Tablet | Buka shift, Serah terima shift, Tutup shift, Kas masuk & keluar | ✅ | ✅ ponsel | `apps/mobile/src/shift`; pemberitahuan shift yang ditutup dari dashboard belum ada di frame; alasan selisih tersimpan di server, foto nota segera hadir, kas seharusnya tampil setelah hitungan disimpan, sedangkan frame hanya menggambarkan langkah hasil; Hitung ulang, Void, Refund dan Kasbon ditambahkan sesuai POS-01 |
 | Jual (Ponsel) / Jual (Tablet) | Katalog + cart bar / Layar utama | ✅ | ✅ ponsel | `apps/mobile/src/sell/SellScreen.tsx`; grid dari katalog lokal, ikon produk generik karena katalog belum menyimpan gambar |
-| Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir |
+| Jual | Sheet keranjang | ✅ | ✅ ponsel | `apps/mobile/src/sell/CartSheet.tsx`; jenis pesanan dan catatan segera hadir; isian jumlah dan nominal (`QuantityForm.tsx`) belum ada di frame |
 | Jual (Tablet) | Pilih varian & satuan | ✅ | ⚠️ | Satuan dipilih dari hasil pencarian |
 | Jual | Modifier / Modifier F&B | ✅ | ⚠️ | Pilihan modifier di panel pesanan F&B dengan perhitungan kapasitas. |
 | Jual | Persetujuan supervisor / Stok habis, butuh persetujuan | ✅ | ✅ ponsel | `apps/mobile/src/sales/Approval.tsx`; supervisor mengetik kode karena daftar penyetuju belum tersedia di perangkat |
@@ -133,3 +133,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.22 | 23 Desember 2026 | Perbarui tutup shift dan serah terima: hitungan buta dan rekap per metode. |
 | 0.23 | 23 Desember 2026 | Catat pilihan kondisi retur di layar Refund & tukar. |
 | 0.24 | 23 Desember 2026 | Catat tanggal terima di form penerimaan dan koreksi HPP di kartu stok. |
+| 0.25 | 24 Desember 2026 | Catat isian jumlah pecahan di kasir dan centang satuan di Katalog. |

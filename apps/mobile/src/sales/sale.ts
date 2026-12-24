@@ -12,7 +12,7 @@ import {
 } from '@pos/business-logic';
 import { inventorySchema, offerSchema, type Offer } from '@pos/contracts';
 import { vault, request, Unreachable, type Binding } from '../terminal';
-import { toCartInput, type Cart } from './cart';
+import { toCartInput, type Cart, type CartLine } from './cart';
 import { formatReceipt, nextQueue } from './receipt';
 import { requestStock } from '../stock';
 import {
@@ -95,30 +95,38 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
   const today = jakartaDate();
   const local = (query: string, quantity: string) =>
     catalog ? searchItems(catalog.items, query, quantity, binding.oid, today) : [];
-  async function requote(id: string, quantity: string) {
-    const line = cart.lines.find((l) => l.id === id);
-    if (!line || !(Number(quantity) > 0)) return;
-    if (line.incidental) {
-      dispatch({ type: 'quantity', id, quantity, price: line.price });
-      return;
-    }
+  type Sold = { sku: string; variant: string; unit: string };
+  const matching = (offers: Offer[], s: Sold) =>
+    offers.find((o) => o.variantId === s.variant && o.unitId === s.unit);
+  /** Harga satuan untuk jumlah tertentu, termasuk harga grosir. */
+  async function priceFor(s: Sold, quantity: string) {
     let offers;
-    if (catalog?.items.length || !token) offers = local(line.sku, quantity);
+    if (catalog?.items.length || !token) offers = local(s.sku, quantity);
     else
       try {
         offers = offerSchema
           .array()
-          .parse(
-            await request('identity/cashier/catalog', { query: line.sku, quantity }, token, did),
-          );
+          .parse(await request('identity/cashier/catalog', { query: s.sku, quantity }, token, did));
       } catch (err) {
         if (!(err instanceof Unreachable)) throw err;
-        offers = local(line.sku, quantity);
+        offers = local(s.sku, quantity);
       }
-    const hit = offers.find((o) => o.variantId === line.variant && o.unitId === line.unit);
+    const hit = matching(offers, s);
     if (!hit) throw new Error(tr('Harga tidak ditemukan.', 'Price not found.'));
-    dispatch({ type: 'quantity', id, quantity, price: line.override ? line.price : hit.price });
+    return hit.price;
   }
+  async function requote(id: string, quantity: string) {
+    const line = cart.lines.find((l) => l.id === id);
+    if (!line || !(Number(quantity) > 0)) return;
+    const price = line.incidental || line.override ? line.price : await priceFor(line, quantity);
+    dispatch({ type: 'quantity', id, quantity, price });
+  }
+  /** Harga dari katalog perangkat untuk pratinjau; memakai harga yang diketahui bila tidak ada. */
+  const linePrice = (l: CartLine) => (quantity: string) =>
+    l.incidental || l.override ? l.price : (matching(local(l.sku, quantity), l)?.price ?? l.price);
+  const offerPrice = (o: Offer) => (quantity: string) =>
+    matching(local(o.sku, quantity), { sku: o.sku, variant: o.variantId, unit: o.unitId })?.price ??
+    o.price;
 
   /** INV-05: blokir penjualan bila stok Toko kurang, selama server dapat dihubungi. */
   /** True bila ada baris yang melebihi stok Toko; kekurangannya ditawarkan untuk diminta. */
@@ -403,6 +411,10 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     });
   }
 
+  const lineOf = (offer: Offer) =>
+    cart.lines.find(
+      (l) => !l.incidental && l.variant === offer.variantId && l.unit === offer.unitId,
+    );
   /** Ubah jumlah baris; harga dihitung ulang untuk jumlah baru (harga grosir). */
   function setQuantity(id: string, quantity: string) {
     run(async () => {
@@ -415,9 +427,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
    */
   function add(offer: Offer) {
     setReceipt(undefined);
-    const same = cart.lines.find(
-      (l) => !l.incidental && l.variant === offer.variantId && l.unit === offer.unitId,
-    );
+    const same = lineOf(offer);
     if (same) {
       run(async () => {
         await requote(same.id, incrementQuantity(same.quantity));
@@ -447,6 +457,20 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
         if (!(err instanceof Unreachable)) throw err;
       }
       dispatch({ type: 'add', offer: fresh, id: uuidv7() });
+    });
+  }
+  /** Tambah barang dengan jumlah yang diketik; baris yang sudah ada diganti jumlahnya. */
+  function addQuantityOf(offer: Offer, quantity: string) {
+    setReceipt(undefined);
+    run(async () => {
+      const same = lineOf(offer);
+      if (same) {
+        await requote(same.id, quantity);
+        return;
+      }
+      const sold = { sku: offer.sku, variant: offer.variantId, unit: offer.unitId };
+      const price = await priceFor(sold, quantity);
+      dispatch({ type: 'add', offer, id: uuidv7(), quantity, price });
     });
   }
   function park(label: string) {
@@ -556,6 +580,10 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     shortage,
     local,
     add,
+    addQuantityOf,
+    lineOf,
+    linePrice,
+    offerPrice,
     setQuantity,
     pay,
     replacement,

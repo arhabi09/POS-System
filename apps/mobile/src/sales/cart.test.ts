@@ -14,6 +14,7 @@ const offer = (over: Partial<Offer> = {}): Offer => ({
   min: '1',
   variantId: '0193b2c0-0000-7000-8000-000000000001',
   unitId: '0193b2c0-0000-7000-8000-000000000002',
+  fractional: false,
   ...over,
 });
 const add = (o: Offer, id = 'l1') => ({ type: 'add', offer: o, id }) as const;
@@ -32,6 +33,12 @@ describe('cartReducer', () => {
       price: '1500.5001',
       quantity: '1.125',
     });
+  });
+  it('adds a weighed item with its typed quantity and tier price', () => {
+    const o = offer({ fractional: true });
+    const s = cartReducer(emptyCart, { ...add(o), quantity: '0.5', price: '18000' });
+    expect(s.lines[0]).toMatchObject({ quantity: '0.5', price: '18000', factor: '1' });
+    expect(s.lines[0]?.fractional).toBe(true);
   });
   it('keeps an incidental service and its agreed price separate from catalog offers', () => {
     const original = cartReducer(emptyCart, add(offer())).lines[0];

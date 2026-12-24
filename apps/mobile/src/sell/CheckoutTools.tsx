@@ -7,6 +7,7 @@ import { Sheet } from '../ui/overlays';
 import { money } from '../ui/format';
 import { useUi } from '../ui/theme';
 import { request, Denied } from '../terminal';
+import { quantityLabel } from '../sales/quantity';
 import { uuidv7 } from '../sales/uuid';
 import type { Register } from '../sales/register';
 import type { Sale } from '../sales/sale';
@@ -300,7 +301,7 @@ export function Tools({
       const { payload: p } = body.sale;
       const printout = [
         p.receipt,
-        ...sale.cart.lines.map((l) => l.name + ' × ' + l.quantity),
+        ...sale.cart.lines.map((l) => l.name + ' × ' + quantityLabel(l.quantity, 6)),
         'Total ' + money(p.totals.total),
         'Tunai · LUNAS',
         ...(extra ? [] : ['PRABAYAR · barang belum diserahkan']),

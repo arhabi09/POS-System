@@ -16,6 +16,7 @@ export {
   subtractQuantity,
   stockShortage,
   incrementQuantity,
+  quantityForAmount,
   searchItems,
   type PricePack,
   type PriceRule,

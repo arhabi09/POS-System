@@ -4,6 +4,7 @@ import {
   baseQuantity,
   addQuantity,
   stockShortage,
+  quantityForAmount,
   quote,
   searchItems,
   type SnapshotItem,
@@ -100,4 +101,23 @@ it('uses the same six decimal quantity for catalog, stock checks and sales', () 
   expect(baseQuantity('0.000001', '0.5')).toBe('0.000001');
   expect(stockShortage(addQuantity('0.1', '0.2'), '0.3')).toBe('0');
   expect(stockShortage('1.25', '-0.15')).toBe('1.25');
+});
+
+describe('quantityForAmount', () => {
+  const tier = (q: string) => (Number(q) >= 10 ? '14000' : '15000');
+  it('turns an amount into a quantity whose rounded total is the amount', () => {
+    for (const amount of ['500', '7500', '10000', '12345', '99999']) {
+      const quantity = quantityForAmount(amount, () => '15000') ?? '0';
+      expect(Math.round(Number(quantity) * 15000)).toBe(Number(amount));
+    }
+  });
+  it('settles on the tier price that applies to the resulting quantity', () => {
+    expect(quantityForAmount('140000', tier)).toBe('9.333333');
+    expect(quantityForAmount('150000', tier)).toBe('10.714286');
+  });
+  it('gives nothing for a free item, a too small amount or prices that never settle', () => {
+    expect(quantityForAmount('1000', () => '0')).toBeUndefined();
+    expect(quantityForAmount('1', () => '9000000')).toBeUndefined();
+    expect(quantityForAmount('10000', (q) => (Number(q) >= 1 ? '20000' : '10000'))).toBeUndefined();
+  });
 });
