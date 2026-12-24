@@ -1,6 +1,6 @@
 # TDD 01 — Struktur monorepo
 
-Aktif v1.1 · 17 Desember 2026
+Aktif v1.2 · 24 Desember 2026
 
 Keputusan struktur sudah disepakati. Pohon direktori dan perintah di bawah adalah target implementasi. Repositori saat ini masih dalam tahap dokumentasi. Lihat [indeks TDD](README.md), [stack teknologi](../tech-stack.md) dan [TDD 02](02-backend-architecture.md) untuk daftar modul backend.
 
@@ -13,6 +13,7 @@ apps/
   api/                     # REST dan komposisi backend
   worker/                  # Proses NestJS standalone
   web/                     # Dashboard React
+  admin/                   # Konsol pemantauan platform
   mobile/                  # Kasir React Native
 packages/
   backend/                 # Direktori pengelompokan modul server
@@ -21,7 +22,7 @@ packages/
     inventory/
     sales/
     accounting/
-    ...                    # 22 modul dirinci di TDD 02
+    ...                    # 23 modul dirinci di TDD 02
   contracts/
   validators/
   constants/
@@ -57,7 +58,7 @@ Setiap aplikasi dan paket memiliki package.json sendiri dengan namespace `@pos/*
 
 ## Batas aplikasi
 
-API dan worker memakai modul yang sama dari `packages/backend/` melalui ekspor publiknya. Masing-masing merangkai dependensi saat startup. Aplikasi tidak saling mengimpor. Web dan mobile hanya mengakses server melalui kontrak API.
+API dan worker memakai modul yang sama dari `packages/backend/` melalui ekspor publiknya. Masing-masing merangkai dependensi saat startup. Aplikasi tidak saling mengimpor. Web, konsol dan mobile hanya mengakses server melalui kontrak API.
 
 API menangani permintaan dan finalisasi transaksi. Worker menjalankan laporan terjadwal, ekspor, pengiriman pesan, impor, pemrosesan gambar, notifikasi, rekonsiliasi dan kalkulasi ulang HPP historis. PostgreSQL menyimpan pekerjaan persisten. Redis hanya digunakan untuk cache. Pembersihan cache tidak boleh menghilangkan pekerjaan. Rincian penguncian, retry dan deduplikasi dibahas di TDD 15.
 
@@ -89,7 +90,7 @@ API menangani permintaan dan finalisasi transaksi. Worker menjalankan laporan te
 | `pnpm install` | Pasang seluruh dependensi workspace |
 | `pnpm infra:up`, `pnpm infra:down` | Mulai atau hentikan layanan Docker Compose lokal |
 | `pnpm dev` | Jalankan empat aplikasi dalam mode pengembangan |
-| `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:web`, `pnpm dev:mobile` | Jalankan aplikasi pilihan |
+| `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:web`, `pnpm dev:admin`, `pnpm dev:mobile` | Jalankan aplikasi pilihan |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | Periksa kualitas, tipe, pengujian dan build |
 | `pnpm db:migrate`, `pnpm db:rollback`, `pnpm db:seed` | Kelola migrasi dan data awal pada lingkungan tujuan |
 
@@ -107,3 +108,4 @@ Saat implementasi, uji instalasi bersih dari lockfile, startup masing-masing apl
 | 0.2 | 17 Desember 2026 | Tautkan rincian modul backend di TDD 02. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 17 Desember 2026 | Catat backend ESM. |
+| 1.2 | 24 Desember 2026 | Tambahkan aplikasi konsol platform dan modul ke-23. |

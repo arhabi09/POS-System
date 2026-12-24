@@ -19,7 +19,7 @@ export default {
     disallow('no-other-app', '^apps/([^/]+)/', '^apps/(?!$1/)'),
     disallow(
       'no-server-imports',
-      '^(apps/(web|mobile)|packages/(?!backend/))',
+      '^(apps/(web|admin|mobile)|packages/(?!backend/))',
       backend + '|(^|/)(@nestjs|typeorm)/',
     ),
     disallow('kernel-independent', backend + 'shared-kernel/', backend + '(?!shared-kernel/)'),

@@ -90,7 +90,7 @@ jobs:
             tail -80 "$RUNNER_TEMP/pos-dev.log"
             exit 1
           }
-          node --env-file=apps/api/.env apps/api/test/accounts.mjs
+          node --env-file=apps/worker/.env --env-file=apps/api/.env apps/api/test/accounts.mjs
 
       - name: Remove CI services
         if: always()

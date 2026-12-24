@@ -1,6 +1,6 @@
 # Roadmap pengembangan MVP
 
-Draft v0.6 · 19 Desember 2026
+Draft v0.7 · 24 Desember 2026
 
 Dokumen ini mengatur urutan pembangunan kebutuhan [PRD](prd.md) setelah basecode. Kebutuhan dan kriteria penerimaan tetap di PRD. Rincian teknis tetap di [TDD](technical/README.md) dan [desain database](database/README.md). Setiap PR mencantumkan ID kebutuhan yang dikerjakan.
 
@@ -31,6 +31,7 @@ Penjualan dibangun lebih dulu karena kas, HPP, jurnal dan laporan bergantung pad
 | 7 | Laporan dan dashboard HP | REP-01 sampai REP-05 | 1–2 PR |
 | 8 | Langganan SaaS: paket, kuota, penagihan dan promo | SaaS-03, SaaS-04, SaaS-06 sampai SaaS-08, sisa SaaS-05 | 1–2 PR |
 | 9 | Hardening sebelum pilot: performa, printer dan laci kas, audit, keamanan dan cadangan | NFR-03 sampai NFR-08 | 1–2 PR |
+| 10 | Konsol pemantauan platform, di luar syarat pilot | OPS-01 sampai OPS-06 | 1 PR |
 
 Perkiraan total 15 sampai 20 PR. Urutan boleh berubah bila ada keputusan baru di [bagian 7 PRD](prd.md#7-keputusan-terbuka). Perbarui tabel dan riwayat dokumen ini setiap kali sebuah modul selesai atau urutan berubah.
 
@@ -44,3 +45,4 @@ Perkiraan total 15 sampai 20 PR. Urutan boleh berubah bila ada keputusan baru di
 | 0.4 | 18 Desember 2026 | Modul 1 selesai (#14, #15); modul 2 PR 2A berjalan. |
 | 0.5 | 18 Desember 2026 | Modul 2 PR 2A selesai (#16), PR 2B berjalan. |
 | 0.6 | 19 Desember 2026 | Modul 3 mencakup PAY-08 QRIS dinamis dan POS-15 kelola pelanggan. |
+| 0.7 | 24 Desember 2026 | Tambahkan konsol pemantauan platform. |

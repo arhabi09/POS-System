@@ -44,7 +44,8 @@
   },
   "dependencies": {
     "@pos/design-tokens": "workspace:*",
-    "@radix-ui/react-radio-group": "^1.5.5"
+    "@radix-ui/react-radio-group": "^1.5.5",
+    "lucide-react": "^1.93.0"
   },
   "peerDependencies": {
     "react": "19.3.0",

@@ -1,6 +1,6 @@
 # Indeks Technical Design Document — POS UMKM
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 24 Desember 2026
 
 Setiap TDD memiliki versi sendiri. Gunakan [PRD](../prd.md) untuk kebutuhan produk, [12 domain data](../database/README.md) untuk aturan bisnis, [arsitektur](../architecture.md) untuk batas dependensi dan [stack](../tech-stack.md) untuk pilihan teknologi. Kolom status menunjukkan apakah keputusan sudah disepakati atau masih berupa usulan.
 
@@ -28,6 +28,7 @@ Setiap TDD memiliki versi sendiri. Gunakan [PRD](../prd.md) untuk kebutuhan prod
 | 20 | [CI/CD](20-ci-cd.md) | Pipeline dan rilis | Disepakati |
 | 21 | [Standar kode](21-coding-standards.md) | Penamaan, lint dan review | Disepakati |
 | 22 | [Alur pengembangan](22-development-workflow.md) | Branch, commit dan kontribusi | Disepakati |
+| 23 | [Konsol platform](23-platform-console.md) | Akses, data dan API pemantauan | Draft |
 
 ## Riwayat perubahan
 
@@ -43,3 +44,4 @@ Setiap TDD memiliki versi sendiri. Gunakan [PRD](../prd.md) untuk kebutuhan prod
 | 0.8 | 17 Desember 2026 | Tautkan TDD 08. |
 | 0.9 | 17 Desember 2026 | Tautkan TDD 09 sampai 22 dan tambahkan kolom status. |
 | 1.0 | 17 Desember 2026 | Setujui seluruh 22 TDD. |
+| 1.1 | 24 Desember 2026 | Tautkan TDD 23. |

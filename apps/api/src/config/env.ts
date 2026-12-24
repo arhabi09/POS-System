@@ -12,6 +12,12 @@ const network = (value: string) => {
   );
 };
 
+const networks = z
+  .string()
+  .transform((value) => (value === 'none' ? [] : value.split(',').map((item) => item.trim())))
+  .refine((items) => items.every(network), 'Isi IP atau CIDR dipisah koma, atau none.')
+  .optional();
+
 const envSchema = z.object({
   BILLING_CONFIRMATION_TOKEN: z.string().min(32).optional(),
   AUTH_SECRET: z.string().min(32).optional(),
@@ -26,11 +32,9 @@ const envSchema = z.object({
    * Alamat proxy tepercaya (IP atau CIDR, dipisah koma), atau `none` bila API menerima klien langsung.
    * Tanpa ini setiap pengunjung di belakang proxy terbaca sebagai satu alamat.
    */
-  TRUST_PROXY: z
-    .string()
-    .transform((value) => (value === 'none' ? [] : value.split(',').map((item) => item.trim())))
-    .refine((items) => items.every(network), 'Isi IP atau CIDR dipisah koma, atau none.')
-    .optional(),
+  TRUST_PROXY: networks,
+  /** Alamat yang boleh membuka konsol platform. Kosong berarti tidak dibatasi alamat. */
+  ADMIN_ALLOWED_IPS: networks,
   /** Kunci AES-256 untuk rahasia autentikator, 32 byte dalam hex. */
   MFA_ENCRYPTION_KEY: z
     .string()

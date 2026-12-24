@@ -1,6 +1,6 @@
 # TDD 16 — Keamanan dan perlindungan data
 
-Aktif v1.2 · 24 Desember 2026
+Aktif v1.3 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Autentikasi mengacu ke [TDD 06](06-authentication.md), otorisasi ke [TDD 07](07-authorization.md) dan isolasi tenant ke [TDD 04](04-multi-tenancy.md). Persyaratan enkripsi, cadangan dan penghapusan data mengacu ke NFR-04 di [PRD](../prd.md).
 
@@ -33,6 +33,7 @@ Target verifikasi adalah OWASP ASVS level 2 untuk API dan web, serta OWASP MASVS
 - CORS hanya untuk domain dashboard yang terdaftar.
 - Rate limit sesuai [TDD 05](05-rest-api.md#batas-request).
 - Impor CSV dan XLSX menetralkan formula untuk mencegah formula injection.
+- `ADMIN_ALLOWED_IPS` membatasi alamat yang dapat membuka konsol platform. Isi di production sesuai [TDD 23](23-platform-console.md#masuk-dan-sesi).
 - API membuka berkas XLSX dengan batas 10 MB setelah diekstrak dan 200 isi. Ukuran dihitung dari data yang benar-benar terbuka, bukan dari angka di berkas.
 
 ## Rantai pasok
@@ -94,3 +95,4 @@ Di produksi API dan worker memerlukan `DATABASE_URL` dengan `sslmode=verify-full
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 22 Desember 2026 | Tetapkan pemeriksaan koneksi dan prosedur cadangan pilot. |
 | 1.2 | 24 Desember 2026 | Catat header API dan web, batas berkas XLSX dan penyimpanan kunci autentikator. |
+| 1.3 | 24 Desember 2026 | Catat pembatasan alamat untuk konsol platform. |

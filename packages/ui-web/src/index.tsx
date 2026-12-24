@@ -2,6 +2,10 @@ import * as Radio from '@radix-ui/react-radio-group';
 import { toCssVariables } from '@pos/design-tokens';
 import type { ReactNode } from 'react';
 
+export * from './kit';
+export * from './dialog';
+export * from './theme-switch';
+
 export function ThemeStyles() {
   return (
     <style>{`:root,[data-theme="light"]{${toCssVariables('light')}color-scheme:light}

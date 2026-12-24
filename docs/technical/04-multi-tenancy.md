@@ -1,6 +1,6 @@
 # TDD 04 — Multi-tenancy dan RLS
 
-Aktif v1.1 · 18 Desember 2026
+Aktif v1.2 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menjabarkan [isolasi tenant](../architecture.md#keputusan-sistem) untuk memenuhi SaaS-02 di [PRD](../prd.md). Aturan akun dan superadmin mengacu ke [core](../database/01-core.md) dan [autentikasi](../database/02-auth.md). Role database mengacu ke [TDD 03](03-database.md#role-database).
 
@@ -64,7 +64,7 @@ Migrasi menandai tabel global dengan komentar `-- global`. Pemeriksaan RLS di CI
 
 ## Akses superadmin
 
-Sesuai CORE-08, superadmin tidak dapat membuka data operasional tenant. Konsol platform hanya menampilkan metadata seperti status langganan, kuota dan kesehatan sinkronisasi.
+Sesuai CORE-08, superadmin tidak dapat membuka data operasional tenant. Konsol platform hanya menampilkan metadata seperti status langganan, kuota dan kesehatan sinkronisasi. Pembacaannya lewat fungsi `SECURITY DEFINER` yang memeriksa sesi pengelola, dijelaskan di [TDD 23](23-platform-console.md#membaca-lintas-toko).
 
 Akses support direncanakan untuk fase 2. Owner memberi izin sementara yang bersifat baca saja, misalnya 24 jam. Setiap akses tercatat di audit dan terlihat oleh Owner.
 
@@ -96,3 +96,4 @@ Suite integrasi wajib di CI memakai tenant A dan B dengan SKU yang sama.
 | 0.1 | 17 Desember 2026 | Tetapkan penetapan tenant per transaksi, pola RLS, tabel global, operasi lintas tenant, akses superadmin, prefix tenant dan suite uji isolasi. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 18 Desember 2026 | Tangani nilai tenant kosong setelah koneksi pool dipakai kembali. |
+| 1.2 | 24 Desember 2026 | Catat fungsi baca lintas usaha untuk konsol platform. |

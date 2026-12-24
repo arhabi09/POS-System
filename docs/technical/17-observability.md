@@ -1,6 +1,6 @@
 # TDD 17 — Observabilitas
 
-Aktif v1.0 · 17 Desember 2026
+Aktif v1.1 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Request context dan ID korelasi mengacu ke [TDD 02](02-backend-architecture.md#request-context). Pemantauan perangkat untuk Owner mengacu ke [domain 11](../database/11-audit-sync.md#riwayat-aktivitas-dan-pemantauan). Dokumen ini membahas observabilitas teknis untuk tim pengembang.
 
@@ -14,6 +14,8 @@ Keputusan di dokumen ini sudah disepakati. Request context dan ID korelasi menga
 | Error tracking | Sentry untuk API, worker, web dan mobile setelah tahap development |
 
 Selama tahap development, log dan trace dilihat secara lokal sesuai [TDD 19](19-infrastructure.md#tahap-development). Instrumentasi memakai standar OpenTelemetry agar penyedia penyimpanan dapat diganti tanpa mengubah kode aplikasi.
+
+Sebelum layanan terkelola dipasang, [konsol platform](23-platform-console.md) menampilkan kondisi layanan, server, error 5xx dan job gagal dari database sendiri.
 
 ## Log
 
@@ -71,3 +73,4 @@ Peringatan kritis dikirim ke kanal on-call. Peringatan lain dikirim ke kanal tim
 |---|---|---|
 | 0.1 | 17 Desember 2026 | Usulkan OpenTelemetry, log terstruktur, trace, SLO, peringatan dan telemetri klien. |
 | 1.0 | 17 Desember 2026 | Setujui dokumen dan tunda layanan observabilitas terkelola sampai setelah tahap development. |
+| 1.1 | 24 Desember 2026 | Catat konsol platform sebagai pemantauan awal. |

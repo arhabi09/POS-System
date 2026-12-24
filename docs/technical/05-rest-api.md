@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.17 · 24 Desember 2026
+Aktif v1.18 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -232,6 +232,10 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 
 `GET /v1/audit/profile/:id` mengunduh lampiran JSON profil aktif. Owner dengan izin limit dapat mengirim `archive` ke `POST /v1/customers/:outlet` untuk menghapus nama dan nomor HP. Piutang atau saldo deposit menahan penghapusan. ID pelanggan dan riwayat keuangan tetap ada.
 
+## Konsol platform
+
+Jalur `/v1/platform/*` khusus akun pengelola. Daftar endpoint, header dan aturannya ada di [TDD 23](23-platform-console.md#api).
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -255,3 +259,4 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 | 1.15 | 24 Desember 2026 | Tambahkan `fractional` pada satuan, harga dan snapshot kasir. |
 | 1.16 | 24 Desember 2026 | Tambahkan jenis usaha pada profil dan `fnb` pada status kasir. |
 | 1.17 | 24 Desember 2026 | Tambahkan endpoint kata sandi, verifikasi dua langkah, reset PIN dan angka batas request. |
+| 1.18 | 24 Desember 2026 | Tautkan endpoint konsol platform. |

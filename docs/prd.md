@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.20 · 24 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.21 · 24 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -153,6 +153,19 @@ Gunakan [kamus KPI](database/12-reporting.md) dan [katalog laporan](database/rep
 | REP-04 | Tampilkan kelengkapan | Uji perangkat offline bersamaan dengan konflik HPP. Tampilkan kedua peringatan dan waktu data. Struk tertahan tidak mengubah nilai periode terkunci. |
 | REP-05 | Tindak lanjuti stok | Atur ambang stok mati. Telusuri nilai modal tertahan ke varian dan lokasi. Pisahkan produk baru dengan histori yang belum cukup. |
 
+### Konsol pengelola platform
+
+Konsol ini alat kerja tim pengelola aplikasi, bukan bagian dari dashboard toko dan bukan syarat kelulusan pilot. Konsol hanya memakai bahasa Indonesia. Rancangannya ada di [TDD 23](technical/23-platform-console.md).
+
+| ID | Kebutuhan | Kriteria penerimaan |
+|---|---|---|
+| OPS-01 | Batasi akses konsol | Hanya akun pengelola yang dapat masuk, dengan kata sandi dan autentikator. Akun toko ditolak di konsol dan akun pengelola ditolak di dashboard toko. Sesi berakhir setelah 30 menit diam atau 8 jam. |
+| OPS-02 | Lihat kondisi sekaligus | Ringkasan menampilkan jumlah toko, status langganan, kondisi perangkat dan daftar hal yang perlu ditindak, dari yang paling mendesak. Setiap baris membuka halaman terkait. |
+| OPS-03 | Pantau toko dan langganan | Cari toko dan saring menurut status langganan. Detail menampilkan paket, jatuh tempo, pemakaian kuota, tagihan terbuka, waktu aktif terakhir dan kontak pemilik. |
+| OPS-04 | Pantau perangkat kasir | Tampilkan kondisi, waktu lapor, transaksi tertunda atau gagal kirim, konflik dan versi aplikasi. Perangkat yang tidak melapor lebih dari 24 jam ditandai. |
+| OPS-05 | Pantau server | Tampilkan status API, database, Redis dan worker, pemakaian memori, disk dan prosesor, ukuran database, error server serta pekerjaan latar yang gagal. |
+| OPS-06 | Jaga rahasia toko | Konsol hanya membaca dan tidak menampilkan omzet, struk, barang, stok, harga, laba atau pelanggan toko. Setiap login dan pembukaan detail toko tercatat. |
+
 ## 4. Persyaratan lintas modul
 
 | ID | Kriteria penerimaan |
@@ -208,6 +221,7 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 | D-05 | Uji perangkat pilot sesuai NFR-01, NFR-03 dan NFR-06 | Model perangkat, tim, pengguna pilot dan jadwal rilis |
 | D-06 | QRIS statis merchant diubah menjadi dinamis di perangkat | Konfirmasi ke acquirer bahwa konversi ini diterima, masa berlaku QR, serta perlu tidaknya kode unik nominal untuk memudahkan pencocokan dan perlakuan akuntansinya |
 | D-07 | Jatuh tempo penjualan tempo dan kasbon tercatat dan tampil di dashboard | Saluran pengingat ke pelanggan (WhatsApp, SMS atau hanya notifikasi Owner), jadwal dan persetujuannya |
+| D-08 | Satu akun dapat membuat beberapa usaha, masing-masing dengan uji coba 14 hari | Perlu tidaknya membatasi uji coba menjadi satu usaha per akun agar tidak dipakai berulang tanpa membayar |
 
 D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizinkan stok minus dengan atau tanpa persetujuan supervisor. Default tetap diblokir. FIFO masuk fase 2.
 
@@ -235,3 +249,4 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.18 | 19 Desember 2026 | Izinkan kasbon offline tanpa pemeriksaan limit dengan tinjauan setelah sinkron. Tambahkan POS-15 kelola pelanggan dan D-07 pengingat jatuh tempo. |
 | 0.19 | 24 Desember 2026 | Tambahkan izin jual pecahan per satuan pada CAT-02 serta isian jumlah desimal dan nominal pada POS-02. |
 | 0.20 | 24 Desember 2026 | Tegaskan pada SaaS-01 bahwa F&B hanya tampil untuk usaha F&B atau campuran dan jenis usaha dapat diganti. |
+| 0.21 | 24 Desember 2026 | Tambahkan konsol pengelola platform OPS-01 sampai OPS-06 serta keputusan terbuka D-08. |

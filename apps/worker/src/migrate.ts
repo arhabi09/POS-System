@@ -24,6 +24,7 @@ import {
   Merchant1797836402000,
   PaymentOperations1797836401000,
 } from '@pos/backend-payment';
+import { PlatformConsole1798146000000 } from '@pos/backend-platform';
 import { FractionalUnits1798050000000, Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
 import {
@@ -137,6 +138,7 @@ export async function migrate(
       FractionalUnits1798050000000,
       AccountSecurity1798124400000,
       OwnerPinReset1798124400001,
+      PlatformConsole1798146000000,
     ],
   });
   await db.initialize();

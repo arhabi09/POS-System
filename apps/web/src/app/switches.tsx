@@ -1,5 +1,4 @@
-import { Monitor, Moon, Sun } from 'lucide-react';
-import type { ThemePreference } from '@pos/constants';
+import { ThemeSwitch as Switch } from '@pos/ui-web';
 import { cx } from '../ui/kit';
 import { useApp } from './session';
 
@@ -44,41 +43,18 @@ export function LangSwitch() {
 /** Komponen "Theme Switch" desain: terang, gelap, sistem. */
 export function ThemeSwitch() {
   const { prefs, setPrefs, tr } = useApp();
-  const options: { key: ThemePreference; icon: typeof Sun; label: string }[] = [
-    { key: 'light', icon: Sun, label: tr('Terang', 'Light') },
-    { key: 'dark', icon: Moon, label: tr('Gelap', 'Dark') },
-    { key: 'system', icon: Monitor, label: tr('Sistem', 'System') },
-  ];
   return (
-    <div
-      role="radiogroup"
-      aria-label={tr('Tema', 'Theme')}
-      className="flex gap-0.5 rounded-[var(--pos-radius-md)] bg-[var(--pos-bg-subtle)] p-[3px]"
-    >
-      {options.map((o) => {
-        const on = prefs.theme === o.key;
-        return (
-          <button
-            key={o.key}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            aria-label={o.label}
-            title={o.label}
-            onClick={() => {
-              setPrefs({ ...prefs, theme: o.key });
-            }}
-            className={cx(
-              segment,
-              on
-                ? 'bg-[var(--pos-bg-surface)] text-[var(--pos-text-primary)]'
-                : 'text-[var(--pos-text-secondary)]',
-            )}
-          >
-            <o.icon size={16} />
-          </button>
-        );
-      })}
-    </div>
+    <Switch
+      value={prefs.theme}
+      onChange={(theme) => {
+        setPrefs({ ...prefs, theme });
+      }}
+      label={tr('Tema', 'Theme')}
+      names={{
+        light: tr('Terang', 'Light'),
+        dark: tr('Gelap', 'Dark'),
+        system: tr('Sistem', 'System'),
+      }}
+    />
   );
 }

@@ -1,7 +1,34 @@
-import { Catch, HttpException, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
+import {
+  Catch,
+  HttpException,
+  Inject,
+  Optional,
+  type ArgumentsHost,
+  type ExceptionFilter,
+} from '@nestjs/common';
 import { AppError, type ErrorDetails, type ErrorKind } from '@pos/backend-shared-kernel';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
+
+/** Pencatat error server opsional. Hanya menerima asal error, bukan pesan atau isi permintaan. */
+export const ERROR_SINK = Symbol('ERROR_SINK');
+export type ErrorSink = (error: {
+  method: string;
+  route: string;
+  kind: string;
+  request: string;
+}) => void;
+
+/** Nama error yang aman disimpan: kode singkat atau nama kelas, tidak pernah pesannya. */
+export function errorKind(error: unknown): string {
+  const { code, name } = (typeof error === 'object' && error !== null ? error : {}) as {
+    code?: unknown;
+    name?: unknown;
+  };
+  for (const value of [code, name])
+    if (typeof value === 'string' && /^\w{3,60}$/.test(value)) return value;
+  return 'Error';
+}
 
 const STATUS_BY_KIND: Record<ErrorKind, number> = {
   validation: 400,
@@ -89,7 +116,10 @@ export function mapException(exception: unknown): MappedError {
 /** Memetakan semua error ke envelope `{ error: { code, message, details }, requestId }`. */
 @Catch()
 export class AppExceptionFilter implements ExceptionFilter {
-  constructor(private readonly logger: PinoLogger) {
+  constructor(
+    private readonly logger: PinoLogger,
+    @Optional() @Inject(ERROR_SINK) private readonly sink?: ErrorSink,
+  ) {
     this.logger.setContext(AppExceptionFilter.name);
   }
 
@@ -104,6 +134,12 @@ export class AppExceptionFilter implements ExceptionFilter {
 
     if (mapped.status >= 500) {
       this.logger.error({ ...logFields, err: exception }, 'Request gagal dengan error server');
+      this.sink?.({
+        method: request.method,
+        route: request.routeOptions.url ?? '-',
+        kind: errorKind(exception),
+        request: requestId,
+      });
     } else {
       this.logger.warn(logFields, 'Request ditolak dengan error klien');
     }

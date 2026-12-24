@@ -1,8 +1,10 @@
 # Audit kesesuaian PRD
 
-Draft v0.8 · 24 Desember 2026
+Draft v0.9 · 24 Desember 2026
 
 Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.20](prd.md). Tambahan v0.19 untuk jual pecahan dan v0.20 untuk jenis usaha diperiksa pada 24 Desember 2026 setelah fiturnya dibuat. Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
+
+Kebutuhan OPS-01 sampai OPS-06 dari PRD v0.21 adalah alat internal di luar syarat pilot dan tidak dihitung di sini. Buktinya ada di [TDD 23](technical/23-platform-console.md#verifikasi).
 
 ## Ringkasan
 
@@ -230,3 +232,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | 0.6 | 23 Desember 2026 | Perbarui status POS-03 dan NFR-05 setelah perbaikan pembulatan jual dan retur. |
 | 0.7 | 24 Desember 2026 | Samakan acuan dengan PRD v0.19 dan catat bukti jual pecahan pada CAT-02 dan POS-02. |
 | 0.8 | 24 Desember 2026 | Perbarui status SaaS-01 setelah jenis usaha dapat diganti dan F&B disembunyikan untuk retail. |
+| 0.9 | 24 Desember 2026 | Jelaskan bahwa konsol platform berada di luar audit pilot. |

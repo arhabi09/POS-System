@@ -43,6 +43,7 @@
     "@pos/backend-core": "workspace:*",
     "@pos/backend-customer": "workspace:*",
     "@pos/backend-file-storage": "workspace:*",
+    "@pos/backend-platform": "workspace:*",
     "@pos/backend-fixed-assets": "workspace:*",
     "@pos/backend-fnb": "workspace:*",
     "@pos/backend-identity": "workspace:*",
