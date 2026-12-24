@@ -47,7 +47,7 @@ import {
   accept,
   team,
   changeAccess,
-  renameWorkspace,
+  updateWorkspace,
   renameOutlet,
 } from './workspaces.js';
 
@@ -161,7 +161,7 @@ class AccountsController {
   @Post('workspace/profile')
   profile(@Req() req: FastifyRequest, @Body() body: unknown) {
     return this.sessions.authenticated(req, async (actor) =>
-      this.sessions.issue(actor.db, actor.uid, actor.sid, await renameWorkspace(actor, body)),
+      this.sessions.issue(actor.db, actor.uid, actor.sid, await updateWorkspace(actor, body)),
     );
   }
   @Post('outlets/:id')

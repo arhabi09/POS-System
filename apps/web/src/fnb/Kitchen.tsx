@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, type ReactNode } from 'react';
-import { useRouterState } from '@tanstack/react-router';
-import { kitchenCommand, type KitchenView, type DiningTable } from '@pos/contracts';
+import { Link, useRouterState } from '@tanstack/react-router';
+import { kitchenCommand, sellsFood, type KitchenView, type DiningTable } from '@pos/contracts';
 import { useApp } from '../app/session';
 import { Button, Card } from '../ui/kit';
 import { field } from '../cash/model';
@@ -8,8 +8,31 @@ import { Section, Stats, Table, grid, muted } from '../purchasing/Shared';
 import { Recipes, Batches, type Props, rp } from './Forms';
 const tabs = ['Menu & Resep', 'Produksi', 'Meja', 'Analisis menu'];
 export function KitchenPage() {
-  const { outlet } = useApp();
+  const { outlet, session, tr } = useApp();
   const route = useRouterState({ select: (s) => s.location.hash });
+  const active = session?.active;
+  if (active && !sellsFood(active.business_type))
+    return (
+      <Card className="grid justify-items-center gap-3 p-10 text-center">
+        <h1 className="text-lg font-bold">{tr('F&B belum aktif', 'F&B is not enabled')}</h1>
+        <p className="max-w-md text-sm text-[var(--pos-text-secondary)]">
+          {active.is_owner
+            ? tr(
+                'Usaha ini terdaftar sebagai Retail. Ubah jenis usaha ke Campuran untuk memakai menu, resep dan meja.',
+                'This business is set to Retail. Change its type to Mixed to use menus, recipes and tables.',
+              )
+            : tr(
+                'Usaha ini terdaftar sebagai Retail. Minta pemilik mengaktifkan F&B di Pengaturan.',
+                'This business is set to Retail. Ask the owner to enable F&B in Settings.',
+              )}
+        </p>
+        {active.is_owner && (
+          <Link className="text-primary text-sm font-semibold" to="/pengaturan">
+            {tr('Buka Pengaturan', 'Open Settings')}
+          </Link>
+        )}
+      </Card>
+    );
   return <Workspace key={outlet + route} route={route} />;
 }
 function Workspace({ route }: { route: string }) {

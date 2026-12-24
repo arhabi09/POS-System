@@ -275,6 +275,8 @@ export const salesState = z.object({
   cashier: z.uuid(),
   shift: z.object({ id: z.uuid(), businessDate: date, openingCash: rupiahSchema }).nullable(),
   lastReceipt: z.number().int().nonnegative(),
+  /** Tampilkan meja dan pesanan F&B. Bawaan untuk state yang tersimpan sebelum field ini ada. */
+  fnb: z.boolean().default(true),
   settings: salesSettingsSchema,
 });
 /**

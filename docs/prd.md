@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.19 · 24 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.20 · 24 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -38,7 +38,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| SaaS-01 | Daftar dan siapkan usaha | Owner memilih paket, membuat outlet dengan lokasi Toko dan Gudang otomatis, memilih retail, F&B atau keduanya, lalu mengundang staf. Mengaktifkan segmen kedua mempertahankan data lama. |
+| SaaS-01 | Daftar dan siapkan usaha | Owner memilih paket, membuat outlet dengan lokasi Toko dan Gudang otomatis, memilih retail, F&B atau keduanya, lalu mengundang staf. Mengaktifkan segmen kedua mempertahankan data lama. Usaha retail tidak menampilkan menu, resep, meja dan pesanan F&B di dashboard maupun kasir. Pemilik dapat mengganti jenis usaha di Pengaturan. Perpindahan ke retail ditolak selama masih ada tagihan meja terbuka. |
 | SaaS-02 | Pisahkan data setiap usaha | Pengguna usaha A tidak dapat membuka struk, laporan, berkas ekspor atau data lokal B melalui pencarian, tautan langsung maupun pergantian akun. Uji dengan SKU yang sama di dua usaha. |
 | SaaS-03 | Kelola langganan | Owner melihat tagihan, jatuh tempo dan riwayat bayar. Pembayaran terkonfirmasi mengaktifkan paket sekali meski konfirmasi diterima ulang. Tagihan aplikasi tidak masuk omzet toko. |
 | SaaS-04 | Tangani keterlambatan | Setelah pengingat H-7, H-3 dan H-1 serta masa tenggang 7 hari, blokir penjualan baru saat status diketahui perangkat. Izinkan sinkronisasi struk lama dan ekspor Owner. Setelah perpanjangan, akses kembali tanpa kehilangan data. |
@@ -234,3 +234,4 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.17 | 19 Desember 2026 | Tambahkan PAY-08 QRIS dinamis dari QRIS milik merchant dengan konfirmasi manual. Persempit batas di luar MVP ke QRIS bank atau aggregator dengan webhook. Tambahkan D-06. |
 | 0.18 | 19 Desember 2026 | Izinkan kasbon offline tanpa pemeriksaan limit dengan tinjauan setelah sinkron. Tambahkan POS-15 kelola pelanggan dan D-07 pengingat jatuh tempo. |
 | 0.19 | 24 Desember 2026 | Tambahkan izin jual pecahan per satuan pada CAT-02 serta isian jumlah desimal dan nominal pada POS-02. |
+| 0.20 | 24 Desember 2026 | Tegaskan pada SaaS-01 bahwa F&B hanya tampil untuk usaha F&B atau campuran dan jenis usaha dapat diganti. |

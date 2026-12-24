@@ -34,7 +34,10 @@ async function settings(db: EntityManager, oid: string) {
   };
 }
 
-export async function salesState(db: EntityManager, ctx: SalesContext): Promise<SalesState> {
+export async function salesState(
+  db: EntityManager,
+  ctx: SalesContext,
+): Promise<Omit<SalesState, 'fnb'>> {
   const [shift] = await db.query<{ id: string; business_date: string; opening_cash: string }[]>(
     `SELECT id,business_date::text,trim_scale(opening_cash)::text opening_cash FROM sales.shifts
  WHERE register_id=$1 AND status='open'`,

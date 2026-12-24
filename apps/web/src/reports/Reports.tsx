@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { ArrowUpRight, Bookmark, ChevronRight, RefreshCw, Search } from 'lucide-react';
-import type { ReportResult, ReportFilter, ReportTable } from '@pos/contracts';
+import { sellsFood, type ReportResult, type ReportFilter, type ReportTable } from '@pos/contracts';
 import { useApp } from '../app/session';
 import { Card, Button } from '../ui/kit';
 import { Section, Table, muted } from '../purchasing/Shared';
@@ -297,13 +297,15 @@ function Workspace({
                     </Link>
                   </Section>
                 )}
-                {a?.permissions.includes('products.view_cost') && (
-                  <Section title="F&B">
-                    <Link className="text-primary" to="/fnb" hash="Analisis menu">
-                      Analisis menu dan yield ↗
-                    </Link>
-                  </Section>
-                )}
+                {a &&
+                  sellsFood(a.business_type) &&
+                  a.permissions.includes('products.view_cost') && (
+                    <Section title="F&B">
+                      <Link className="text-primary" to="/fnb" hash="Analisis menu">
+                        Analisis menu dan yield ↗
+                      </Link>
+                    </Section>
+                  )}
                 {a?.permissions.includes('suppliers.read') &&
                   a.permissions.includes('products.view_cost') && (
                     <Section title="Pembelian">

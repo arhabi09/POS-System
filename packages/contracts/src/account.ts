@@ -8,12 +8,20 @@ export const registerSchema = loginSchema.extend({
   name: z.string().trim().min(1).max(150),
   otp: z.string().regex(/^\d{6}$/),
 });
+export const businessTypes = ['retail', 'fnb', 'hybrid'] as const;
+export type BusinessType = (typeof businessTypes)[number];
+/** Menu, meja dan dapur hanya untuk usaha F&B atau campuran (SaaS-01). */
+export const sellsFood = (type: string) => type !== 'retail';
 export const workspaceSchema = z.strictObject({
   requestId: z.uuid(),
   name: z.string().trim().min(1).max(120),
   outlet: z.string().trim().min(1).max(120),
-  businessType: z.enum(['retail', 'fnb', 'hybrid']),
+  businessType: z.enum(businessTypes),
   plan: z.enum(['Starter', 'Business', 'Enterprise']),
+});
+export const businessProfileSchema = z.strictObject({
+  name: workspaceSchema.shape.name,
+  businessType: z.enum(businessTypes).optional(),
 });
 export const contextSchema = z.object({
   profile: z.object({ email: z.string(), full_name: z.string() }),

@@ -1,14 +1,14 @@
 # Audit kesesuaian PRD
 
-Draft v0.7 · 24 Desember 2026
+Draft v0.8 · 24 Desember 2026
 
-Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.19](prd.md). Tambahan v0.19 untuk jual pecahan diperiksa pada 24 Desember 2026 setelah fiturnya dibuat. Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
+Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.20](prd.md). Tambahan v0.19 untuk jual pecahan dan v0.20 untuk jenis usaha diperiksa pada 24 Desember 2026 setelah fiturnya dibuat. Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
 
 ## Ringkasan
 
 | Area | Jumlah | Gagal | Belum lengkap | Perlu bukti | Sesuai |
 |---|---|---|---|---|---|
-| Langganan dan aktivasi | 8 | 0 | 1 | 4 | 3 |
+| Langganan dan aktivasi | 8 | 0 | 0 | 4 | 4 |
 | Katalog | 4 | 0 | 0 | 1 | 3 |
 | Kasir | 15 | 0 | 4 | 1 | 10 |
 | F&B | 10 | 0 | 2 | 3 | 5 |
@@ -18,7 +18,7 @@ Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.19]
 | Pembukuan | 13 | 0 | 1 | 2 | 10 |
 | Laporan | 5 | 0 | 0 | 2 | 3 |
 | Lintas modul | 11 | 0 | 3 | 3 | 5 |
-| **Total** | **88** | **0** | **12** | **20** | **56** |
+| **Total** | **88** | **0** | **11** | **20** | **57** |
 
 - **Gagal** — perilaku utama tidak memenuhi kriteria.
 - **Belum lengkap** — sebagian kriteria belum dibangun atau keliru.
@@ -84,7 +84,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 
 | ID | Status | Temuan | Tindak lanjut | Rujukan |
 |---|---|---|---|---|
-| SaaS-01 | Belum lengkap | Usaha baru bisa memilih segmen dan mengundang staf. Jenis usaha pada profil hanya dibaca. Belum ditemukan operasi untuk mengaktifkan segmen kedua pada usaha lama. | Tambahkan perubahan segmen dan uji riwayat struk, SKU serta saldo sebelum dan sesudahnya. | [pages.tsx:381](../apps/web/src/app/pages.tsx#L381), [workspaces.ts:29](../apps/api/src/accounts/workspaces.ts#L29) |
+| SaaS-01 | Sesuai | Usaha baru memilih segmen dan mengundang staf. Pemilik mengganti jenis usaha di Pengaturan. F&B hanya tampil untuk usaha F&B dan campuran. Resep, meja, tagihan, stok dan biaya tetap sama setelah pindah ke retail lalu kembali. | Pertahankan uji perpindahan segmen. | [kitchen.mjs](../apps/api/test/kitchen.mjs), [workspaces.ts](../apps/api/src/accounts/workspaces.ts), [nav.ts](../apps/web/src/app/nav.ts) |
 | SaaS-02 | Perlu bukti | Ada isolasi tenant dan database lokal per usaha. Tes outlet asing dan audit lintas usaha belum membuktikan semua jalur dengan SKU identik. | Pakai dua usaha dengan SKU sama di perangkat yang sama. Uji struk, hasil pencarian, unduhan dan ganti akun. | [accounts.mjs:317](../apps/api/test/accounts.mjs#L317), [reports.mjs:8](../apps/api/test/reports.mjs#L8), [db.ts:46](../apps/mobile/src/sales/db.ts#L46) |
 | SaaS-03 | Sesuai | Invoice, riwayat, konfirmasi ulang dan aktivasi ada di domain langganan yang terpisah dari penjualan. | Pertahankan pengujian konfirmasi berulang dan cek omzet sebelum serta sesudah aktivasi. | [billing.mjs:22](../apps/api/test/billing.mjs#L22), [billing.ts:216](../packages/backend/subscription/src/infrastructure/billing.ts#L216) |
 | SaaS-04 | Sesuai | Pengingat H-7/3/1, tenggang, blokir transaksi baru, ekspor dan aktivasi kembali diuji. Perangkat punya jalur khusus mengirim struk lama. | Ulangi pada terminal pilot dengan antrean sebelum dan sesudah batas. | [billing.mjs:74](../apps/api/test/billing.mjs#L74), [terminal.ts:125](../apps/mobile/src/terminal.ts#L125) |
@@ -229,3 +229,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | 0.5 | 23 Desember 2026 | Perbarui status INV-05 setelah perbaikan penerimaan mundur dan koreksi HPP. |
 | 0.6 | 23 Desember 2026 | Perbarui status POS-03 dan NFR-05 setelah perbaikan pembulatan jual dan retur. |
 | 0.7 | 24 Desember 2026 | Samakan acuan dengan PRD v0.19 dan catat bukti jual pecahan pada CAT-02 dan POS-02. |
+| 0.8 | 24 Desember 2026 | Perbarui status SaaS-01 setelah jenis usaha dapat diganti dan F&B disembunyikan untuk retail. |

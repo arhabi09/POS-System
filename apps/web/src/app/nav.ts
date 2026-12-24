@@ -16,7 +16,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
-import type { Session } from '@pos/contracts';
+import { sellsFood, type Session } from '@pos/contracts';
 
 type Active = NonNullable<Session['active']>;
 export type NavItem = {
@@ -69,7 +69,7 @@ export const NAV: NavItem[] = [
     path: '/fnb',
     icon: UtensilsCrossed,
     label: ['F&B', 'F&B'],
-    allowed: can('products.view_cost'),
+    allowed: (a) => sellsFood(a.business_type) && can('products.view_cost')(a),
     children: [
       ['Menu & Resep', 'Menu & Recipes'],
       ['Produksi', 'Production'],
