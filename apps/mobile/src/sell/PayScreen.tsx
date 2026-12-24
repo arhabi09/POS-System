@@ -14,6 +14,7 @@ import { useUi } from '../ui/theme';
 import { amount, money, short } from '../ui/format';
 import type { Register } from '../sales/register';
 import type { Sale } from '../sales/sale';
+import { quantityLabel } from '../sales/quantity';
 import { quickCash } from './cash';
 
 /** Frame "Bayar — Tunai — Ponsel": total, metode, uang diterima, kembalian dan keypad. */
@@ -179,7 +180,7 @@ export function PayScreen({
             icon={PackagePlus}
             tint="status.warning.soft"
             color="status.warning"
-            text={`${sale.shortage.name}: ${tr('stok Toko kurang', 'store stock short by')} ${sale.shortage.quantity}`}
+            text={`${sale.shortage.name}: ${tr('stok Toko kurang', 'store stock short by')} ${quantityLabel(sale.shortage.quantity)}`}
           />
           <Button
             label={tr('Minta dari Gudang', 'Request from warehouse')}

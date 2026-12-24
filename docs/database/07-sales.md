@@ -1,6 +1,6 @@
 # 07 — Penjualan dan POS
 
-Draft v0.15 · 23 Desember 2026
+Draft v0.16 · 24 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
 
@@ -57,6 +57,12 @@ Dukung diskon nominal atau persen, beli X gratis Y, paket, harga pelanggan, prom
 - **Split bill** membagi pesanan ke beberapa tagihan. Total alokasi item dan nominal harus sama dengan pesanan asal.
 - **Split payment** menggabungkan beberapa metode pada satu tagihan. MVP mencakup tunai, [QRIS merchant](../qris-merchant.md) terkonfirmasi, transfer, EDC dan dompet digital. QRIS dengan konfirmasi otomatis lewat webhook berada di luar MVP.
 - **Kasbon** memerlukan pelanggan, termin dan jatuh tempo. Periksa sisa limit dan minta persetujuan bila terlampaui. Dukung cicilan, pembayaran beberapa tagihan pelanggan yang sama, riwayat, umur piutang dan pengingat. Pelunasan tidak menambah penjualan. Perubahan limit wajib online.
+
+## Barang timbang dan nominal
+
+[POS-02](../prd.md#kasir-dan-retail) mengizinkan jumlah pecahan pada satuan yang ditandai di [Katalog](04-catalog.md#satuan-harga-dan-impor). Jumlah disimpan sampai enam desimal. Isian nominal dibagi harga satuan pada ambang grosir yang berlaku, misalnya Rp10.000 dibagi Rp15.000 menjadi 0,666667 kg, sehingga total barisnya kembali tepat Rp10.000 untuk harga sampai sekitar Rp1.000.000 per satuan. Layar kasir menampilkan tiga desimal, sedangkan struk mencetak jumlah lengkap.
+
+Server tidak menolak penjualan pecahan pada satuan utuh, karena transaksi yang sudah dibayar tidak boleh hilang. Pembatasan ada di aplikasi kasir.
 
 ## Insentif pelanggan langsung
 
@@ -119,3 +125,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.13 | 23 Desember 2026 | Catat kondisi retur, pengembalian bahan racikan dan HPP retur per baris. |
 | 0.14 | 23 Desember 2026 | Baca HPP penjualan dan retur termasuk koreksinya. |
 | 0.15 | 23 Desember 2026 | Catat pembagian sisa pembulatan pada penjualan dan retur. |
+| 0.16 | 24 Desember 2026 | Catat presisi jumlah pecahan dan jual per nominal. |

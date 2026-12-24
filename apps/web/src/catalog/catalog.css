@@ -82,6 +82,11 @@
 .catalog .cat-row > select {
   max-width: 310px;
 }
+.cat-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--pos-text-secondary);
+}
 .cat-tabs {
   justify-content: flex-start;
   gap: 6px;

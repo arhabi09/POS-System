@@ -24,6 +24,8 @@ export const unitSchema = z.strictObject({
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9_-]{1,16}$/),
+  /** Boleh dijual dalam jumlah pecahan, misalnya 0,5 kg. */
+  fractional: z.boolean().optional(),
 });
 export const ruleSchema = z
   .strictObject({
@@ -136,5 +138,6 @@ export const offerSchema = z.object({
   min: z.string(),
   variantId: z.uuid(),
   unitId: z.uuid(),
+  fractional: z.boolean().default(false),
 });
 export type Offer = z.infer<typeof offerSchema>;

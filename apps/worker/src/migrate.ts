@@ -23,7 +23,7 @@ import {
   Merchant1797836402000,
   PaymentOperations1797836401000,
 } from '@pos/backend-payment';
-import { Catalog1797562809000 } from '@pos/backend-catalog';
+import { FractionalUnits1798050000000, Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
 import {
   Sales1797562813000,
@@ -129,6 +129,7 @@ export async function migrate(
       CostAdjustments1798030000000,
       RefundMovements1798030000001,
       RefundParts1798040000000,
+      FractionalUnits1798050000000,
     ],
   });
   await db.initialize();

@@ -1,4 +1,5 @@
 import { displayDueDate } from './credit';
+import { quantityLabel } from './quantity';
 export type ReceiptLine = {
   name: string;
   unit: string;
@@ -37,7 +38,7 @@ export function formatReceipt(r: Receipt): string {
     '--------------------------------',
   ];
   for (const l of r.lines) {
-    rows.push(`${l.name} ${l.unit} ${l.quantity} x ${money(l.price)}`);
+    rows.push(`${l.name} ${l.unit} ${quantityLabel(l.quantity, 6)} x ${money(l.price)}`);
     if (Number(l.discount) > 0) rows.push(`  Diskon -${money(l.discount)}`);
     rows.push(`  ${money(l.total)}`);
   }

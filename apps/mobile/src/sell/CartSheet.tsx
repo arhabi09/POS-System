@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { incrementQuantity, subtractQuantity } from '@pos/business-logic';
 import { radius } from '@pos/design-tokens';
 import { Minus, PackagePlus, Percent, Plus, Trash2, Wallet, X } from 'lucide-react-native';
 import { Button, Field, Icon, KV, Message, Note, T } from '../ui/kit';
@@ -8,8 +9,15 @@ import { useUi } from '../ui/theme';
 import { digits, money } from '../ui/format';
 import type { Register } from '../sales/register';
 import type { Sale } from '../sales/sale';
+import { quantityLabel } from '../sales/quantity';
+import { QuantityForm } from './QuantityForm';
 
-type Edit = { kind: 'line'; id: string } | { kind: 'order' } | { kind: 'park' } | { kind: 'void' };
+type Edit =
+  | { kind: 'line'; id: string }
+  | { kind: 'quantity'; id: string }
+  | { kind: 'order' }
+  | { kind: 'park' }
+  | { kind: 'void' };
 
 /** Frame "Jual — Sheet keranjang — Ponsel". */
 export function CartSheet({
@@ -81,9 +89,28 @@ export function CartSheet({
       </T>
     </Pressable>
   );
-  const line = edit?.kind === 'line' ? cart.lines.find((l) => l.id === edit.id) : undefined;
+  const line =
+    edit?.kind === 'line' || edit?.kind === 'quantity'
+      ? cart.lines.find((l) => l.id === edit.id)
+      : undefined;
   let form: React.ReactNode = null;
-  if (edit?.kind === 'line' && line)
+  if (edit?.kind === 'quantity' && line)
+    form = (
+      <QuantityForm
+        name={line.name}
+        unit={line.unitCode}
+        fractional={line.fractional ?? false}
+        discounted={Number(line.discount.value) > 0}
+        initial={quantityLabel(line.quantity, 6)}
+        priceOf={sale.linePrice(line)}
+        busy={reg.busy}
+        onSubmit={(quantity) => {
+          sale.setQuantity(line.id, quantity);
+          setEdit(null);
+        }}
+      />
+    );
+  else if (edit?.kind === 'line' && line)
     form = (
       <>
         <T size={16} weight={700}>
@@ -371,9 +398,9 @@ export function CartSheet({
                         accessibilityLabel={`${tr('Kurangi', 'Decrease')} ${l.name}`}
                         disabled={reg.busy}
                         onPress={() => {
-                          const next = Number(l.quantity) - 1;
-                          if (next <= 0) sale.dispatch({ type: 'remove', id: l.id });
-                          else sale.setQuantity(l.id, String(next));
+                          const next = subtractQuantity(l.quantity, '1');
+                          if (Number(next) <= 0) sale.dispatch({ type: 'remove', id: l.id });
+                          else sale.setQuantity(l.id, next);
                         }}
                         style={{
                           width: 48,
@@ -384,15 +411,25 @@ export function CartSheet({
                       >
                         <Icon as={Minus} size={18} color="action.primary" />
                       </Pressable>
-                      <T size={16} weight={700} style={{ minWidth: 32, textAlign: 'center' }}>
-                        {l.quantity}
-                      </T>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${tr('Ubah jumlah', 'Edit quantity')} ${l.name}`}
+                        disabled={reg.busy}
+                        onPress={() => {
+                          begin({ kind: 'quantity', id: l.id });
+                        }}
+                        style={{ minWidth: 48, height: 48, justifyContent: 'center' }}
+                      >
+                        <T size={16} weight={700} style={{ textAlign: 'center' }}>
+                          {quantityLabel(l.quantity)}
+                        </T>
+                      </Pressable>
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel={`${tr('Tambah', 'Increase')} ${l.name}`}
                         disabled={reg.busy}
                         onPress={() => {
-                          sale.setQuantity(l.id, String(Number(l.quantity) + 1));
+                          sale.setQuantity(l.id, incrementQuantity(l.quantity));
                         }}
                         style={{
                           width: 48,
@@ -415,7 +452,7 @@ export function CartSheet({
                 icon={PackagePlus}
                 tint="status.warning.soft"
                 color="status.warning"
-                text={`${sale.shortage.name}: ${tr('stok Toko kurang', 'store stock short by')} ${sale.shortage.quantity}`}
+                text={`${sale.shortage.name}: ${tr('stok Toko kurang', 'store stock short by')} ${quantityLabel(sale.shortage.quantity)}`}
               />
               <Button
                 label={tr('Minta dari Gudang', 'Request from warehouse')}

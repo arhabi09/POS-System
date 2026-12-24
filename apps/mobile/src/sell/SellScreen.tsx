@@ -13,7 +13,9 @@ import { money } from '../ui/format';
 import { catalogView, findBarcode, type Tile } from '../sales/catalog';
 import { jakartaDate, type Register } from '../sales/register';
 import type { Sale } from '../sales/sale';
+import { quantityLabel } from '../sales/quantity';
 import { CartSheet } from './CartSheet';
+import { QuantityForm } from './QuantityForm';
 
 const tints: [Color, Color][] = [
   ['accent.soft', 'accent'],
@@ -46,6 +48,7 @@ export function SellScreen({
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [units, setUnits] = useState<Tile | null>(null);
+  const [weighed, setWeighed] = useState<Offer | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [parkedOpen, setParkedOpen] = useState(false);
   const items = reg.catalog?.items ?? [];
@@ -61,9 +64,14 @@ export function SellScreen({
       }),
     [reg.catalog, category, query, outlet, date],
   );
+  /** Satuan pecahan meminta jumlah dulu; satuan utuh langsung bertambah satu. */
+  const choose = (offer: Offer) => {
+    if (offer.fractional) setWeighed(offer);
+    else sale.add(offer);
+  };
   const pick = (tile: Tile) => {
     if (tile.offers.length > 1) setUnits(tile);
-    else if (tile.offers[0]) sale.add(tile.offers[0]);
+    else if (tile.offers[0]) choose(tile.offers[0]);
   };
   /** Tambahkan satuan yang barcode-nya persis cocok; false bila kode tidak dikenal. */
   const addCode = (code: string) => {
@@ -75,9 +83,10 @@ export function SellScreen({
       outlet,
       date,
     }).tiles[0]?.offers[hit.unit];
-    if (offer) sale.add(offer);
+    if (offer) choose(offer);
     return true;
   };
+  const weighedLine = weighed ? sale.lineOf(weighed) : undefined;
   const count = sale.cart.lines.length;
   const chip = (key: string | null, label: string) => {
     const on = category === key;
@@ -124,7 +133,9 @@ export function SellScreen({
         }}
       >
         <T size={11} weight={600} color={color}>
-          {tile.tone === 'out' ? tr('Habis di Toko', 'Out in store') : `Toko ${String(tile.stock)}`}
+          {tile.tone === 'out'
+            ? tr('Habis di Toko', 'Out in store')
+            : `Toko ${quantityLabel(String(tile.stock))}`}
         </T>
       </View>
     );
@@ -337,10 +348,35 @@ export function SellScreen({
           value=""
           onSelect={(id) => {
             const offer = units?.offers.find((o) => o.unitId === id);
-            if (offer) sale.add(offer);
             setUnits(null);
+            if (offer) choose(offer);
           }}
         />
+      </Sheet>
+      <Sheet
+        open={!!weighed}
+        onClose={() => {
+          setWeighed(null);
+        }}
+        title={tr('Isi jumlah', 'Enter quantity')}
+      >
+        {weighed && (
+          <QuantityForm
+            name={
+              weighed.variant === 'Default' ? weighed.name : `${weighed.name} · ${weighed.variant}`
+            }
+            unit={weighed.unit}
+            fractional
+            initial={weighedLine ? quantityLabel(weighedLine.quantity, 6) : ''}
+            discounted={Number(weighedLine?.discount.value ?? 0) > 0}
+            priceOf={weighedLine ? sale.linePrice(weighedLine) : sale.offerPrice(weighed)}
+            busy={reg.busy}
+            onSubmit={(quantity) => {
+              sale.addQuantityOf(weighed, quantity);
+              setWeighed(null);
+            }}
+          />
+        )}
       </Sheet>
       <Sheet
         open={parkedOpen}

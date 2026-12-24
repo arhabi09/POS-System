@@ -6,12 +6,18 @@ export class CatalogError extends Error {}
 function requireValid(value: unknown, message: string): asserts value {
   if (!value) throw new CatalogError(message);
 }
+/** Kode ukuran berat, volume dan panjang yang bawaannya boleh pecahan. */
+const measures = [
+  ...['KG', 'KILO', 'KILOGRAM', 'G', 'GR', 'GRAM', 'ONS'],
+  ...['L', 'LT', 'LTR', 'LITER', 'ML', 'M', 'METER', 'CM'],
+];
 export async function masters(db: EntityManager): Promise<Master> {
   const categories = await db.query<Master['categories']>(
     'SELECT id,name,parent_id parent FROM catalog.categories ORDER BY name',
   );
   const units = await db.query<Master['units']>(
-    'SELECT id,code,name FROM catalog.units ORDER BY code',
+    'SELECT id,code,name,coalesce(fractional,code=ANY($1)) fractional FROM catalog.units ORDER BY code',
+    [measures],
   );
   return { categories, units };
 }
@@ -21,11 +27,17 @@ export async function lockCatalog(db: EntityManager, tid: string) {
 export async function editMaster(
   db: EntityManager,
   tid: string,
-  input: { id?: string | undefined; name: string; code?: string; parent?: string | null },
+  input: {
+    id?: string | undefined;
+    name: string;
+    code?: string;
+    fractional?: boolean | undefined;
+    parent?: string | null;
+  },
 ) {
   await lockCatalog(db, tid);
   const { units, categories } = await masters(db);
-  const { id, name, code, parent } = input;
+  const { id, name, code, fractional, parent } = input;
   if (code) {
     const unit = units.find((u) => u.id === id);
     requireValid(!id || unit, 'Satuan tidak ditemukan.');
@@ -37,8 +49,8 @@ export async function editMaster(
       requireValid(!used.length, 'Kode satuan sudah dipakai.');
     }
     await db.query(
-      'INSERT INTO catalog.units(tenant_id,id,name,code) VALUES($1,coalesce($2::uuid,uuidv7()),$3,$4) ON CONFLICT(tenant_id,id) DO UPDATE SET code=$4,name=$3',
-      [tid, id, name, code],
+      'INSERT INTO catalog.units(tenant_id,id,name,code,fractional) VALUES($1,coalesce($2::uuid,uuidv7()),$3,$4,$5) ON CONFLICT(tenant_id,id) DO UPDATE SET code=$4,name=$3,fractional=coalesce($5,units.fractional)',
+      [tid, id, name, code, fractional ?? null],
     );
   } else {
     requireValid(!id || categories.some((c) => c.id === id), 'Kategori tidak ditemukan.');

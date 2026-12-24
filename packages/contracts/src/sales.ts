@@ -421,6 +421,7 @@ export const snapshotSchema = z.object({
           z.object({
             unit: z.uuid(),
             code: z.string(),
+            fractional: z.boolean().default(false),
             factor: z.string(),
             internal: z.string(),
             supplier: z.array(z.string()),

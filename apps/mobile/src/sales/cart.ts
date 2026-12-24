@@ -10,6 +10,8 @@ export type CartLine = {
   name: string;
   sku: string;
   unitCode: string;
+  /** Satuan ini boleh dijual pecahan. */
+  fractional?: boolean;
   factor: string;
   quantity: string;
   price: string;
@@ -19,7 +21,7 @@ export type CartLine = {
 export type Cart = { lines: CartLine[]; discount: Discount };
 export type CartAction =
   | { type: 'incidental'; line: CartLine }
-  | { type: 'add'; offer: Offer; id: string }
+  | { type: 'add'; offer: Offer; id: string; quantity?: string; price?: string }
   | { type: 'quantity'; id: string; quantity: string; price: string }
   | { type: 'discount'; id: string; discount: Discount; max: string }
   | { type: 'orderDiscount'; discount: Discount; max: string }
@@ -44,7 +46,7 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
       return { ...state, lines: [...state.lines, action.line] };
     case 'add': {
       const o = action.offer;
-      // Penambahan selalu satu unit. Perubahan jumlah memakai aksi quantity.
+      // Baris yang sudah ada bertambah satu unit. Perubahan jumlah memakai aksi quantity.
       const same = state.lines.find(
         (l) => !l.incidental && l.variant === o.variantId && l.unit === o.unitId,
       );
@@ -66,9 +68,10 @@ export function cartReducer(state: Cart, action: CartAction): Cart {
             name: o.variant === 'Default' ? o.name : `${o.name} · ${o.variant}`,
             sku: o.sku,
             unitCode: o.unit,
+            fractional: o.fractional,
             factor: o.baseQuantity,
-            quantity: '1',
-            price: o.price,
+            quantity: action.quantity ?? '1',
+            price: action.price ?? o.price,
             discount: none,
           },
         ],

@@ -1,8 +1,8 @@
 # Audit kesesuaian PRD
 
-Draft v0.6 · 23 Desember 2026
+Draft v0.7 · 24 Desember 2026
 
-Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.18](prd.md). Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
+Audit ini membandingkan kode di commit `597126f` dengan 88 kebutuhan [PRD v0.19](prd.md). Tambahan v0.19 untuk jual pecahan diperiksa pada 24 Desember 2026 setelah fiturnya dibuat. Versi 0.2 memperbarui status setelah perbaikan urutan 1, 2, 3 dan 9. Belum semua kriteria bagian 3–5 PRD lulus, sehingga [syarat pilot](prd.md#6-batas-rilis-dan-kelulusan-pilot) belum terpenuhi.
 
 ## Ringkasan
 
@@ -98,7 +98,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | ID | Status | Temuan | Tindak lanjut | Rujukan |
 |---|---|---|---|---|
 | CAT-01 | Sesuai | Pembentuk kombinasi varian, pembatasan SKU dan kuota berbasis produk tersedia. | Pertahankan contoh dua warna kali tiga ukuran. | [editor.tsx:192](../apps/web/src/catalog/editor.tsx#L192), [catalog.ts:182](../apps/api/src/accounts/catalog.ts#L182), [catalog.mjs:60](../apps/api/test/catalog.mjs#L60) |
-| CAT-02 | Perlu bukti | Label dan pencarian dua sumber barcode ada. Cetak dan pemindaian hasil impor pada alat fisik belum terbukti. | Ekspor, impor, cetak dan pindai kode bernol awal dengan scanner pilot. | [catalog.tsx:184](../apps/web/src/catalog/catalog.tsx#L184), [sheet.ts:81](../apps/web/src/catalog/sheet.ts#L81), [catalog.mjs:64](../apps/api/test/catalog.mjs#L64) |
+| CAT-02 | Perlu bukti | Label, pencarian dua sumber barcode dan izin pecahan per satuan ada. Cetak dan pemindaian hasil impor pada alat fisik belum terbukti. | Ekspor, impor, cetak dan pindai kode bernol awal dengan scanner pilot. | [catalog.tsx:184](../apps/web/src/catalog/catalog.tsx#L184), [sheet.ts:81](../apps/web/src/catalog/sheet.ts#L81), [catalog.mjs:64](../apps/api/test/catalog.mjs#L64) |
 | CAT-03 | Sesuai | Ada penguncian tipe dan satuan setelah varian dipakai, penonaktifan serta pencarian berdasarkan riwayat. | Pertahankan uji struk lama sesudah penggantian produk. | [catalog.mjs:76](../apps/api/test/catalog.mjs#L76), [catalog.ts](../packages/backend/catalog/src/catalog.ts) |
 | CAT-04 | Sesuai | Paket diekspansi menjadi bahan dan komponen. Uji mencakup pengiriman pembayaran berulang serta jejak biaya. | Retur paket diuji pada POS-06. | [kitchen-stock.ts:41](../apps/api/src/accounts/kitchen-stock.ts#L41), [kitchen.mjs:175](../apps/api/test/kitchen.mjs#L175) |
 
@@ -107,7 +107,7 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | ID | Status | Temuan | Tindak lanjut | Rujukan |
 |---|---|---|---|---|
 | POS-01 | Sesuai | Kas seharusnya tampil setelah hitungan disimpan, dan hitung ulang tercatat di alasan. Rekap memuat tunai, QRIS, lainnya, kasbon, void dan refund. Pembayaran meja dan biaya dari dashboard ikut dihitung, termasuk saat offline setelah data server pernah diambil. | Uji di ponsel dan tablet asli. Biaya dari dashboard yang belum sempat diambil perangkat baru terhitung setelah online. | [recap.ts](../packages/backend/sales/src/infrastructure/recap.ts), [useCount.ts](../apps/mobile/src/shift/useCount.ts), [logic.test.ts](../apps/mobile/src/shift/logic.test.ts), [closing.mjs](../apps/api/test/closing.mjs), [kitchen.mjs](../apps/api/test/kitchen.mjs) |
-| POS-02 | Sesuai | Ada kode kamera, input scanner, konversi dus, kuantitas dan penghitungan kembali harga grosir. | Uji scanner fisik bersama NFR-06. | [catalog.mjs:64](../apps/api/test/catalog.mjs#L64), [sales.mjs:77](../apps/api/test/sales.mjs#L77), [sale.ts:99](../apps/mobile/src/sales/sale.ts#L99) |
+| POS-02 | Sesuai | Ada kode kamera, input scanner, konversi dus, jumlah desimal, isian nominal dan penghitungan kembali harga grosir. | Uji scanner fisik bersama NFR-06. | [catalog.mjs:64](../apps/api/test/catalog.mjs#L64), [sales.mjs:77](../apps/api/test/sales.mjs#L77), [weighed.mjs](../apps/api/test/weighed.mjs), [sale.ts:99](../apps/mobile/src/sales/sale.ts#L99) |
 | POS-03 | Sesuai | Diskon transaksi per baris dibatasi nilai barisnya. Sisa pembulatan jatuh ke baris terakhir yang masih bernilai, sehingga baris gratis tetap nol. | Pertahankan uji acak alokasi. | [cart.ts](../packages/business-logic/src/cart.ts), [cart.test.ts](../packages/business-logic/src/cart.test.ts), [rounding.mjs](../apps/api/test/rounding.mjs) |
 | POS-04 | Belum lengkap | Kontrak mengenal EDC dan wallet. Kasir hanya menawarkan tunai, QRIS, transfer, tempo dan kasbon. Transfer menyaring channel transfer saja. Campuran QRIS dan tunai tersedia. | Sediakan konfigurasi serta pembayaran EDC dan dompet digital, termasuk kombinasi, verifikasi dan kembalian. | [PayScreen.tsx:32](../apps/mobile/src/sell/PayScreen.tsx#L32), [Transfer.tsx:35](../apps/mobile/src/sell/Transfer.tsx#L35), [commands.ts:26](../packages/backend/payment/src/domain/commands.ts#L26), [Qris.tsx:666](../apps/web/src/settings/Qris.tsx#L666) |
 | POS-05 | Perlu bukti | Cetak, antrean, cetak ulang dan berbagi sistem tersedia. Simulasi belum membuktikan keluaran kertas dan WhatsApp. | Cabut dan sambung ulang kedua printer. Hitung nomor struk serta transaksi di server. | [thermal.test.ts:19](../apps/mobile/src/thermal.test.ts#L19), [PayScreen.tsx](../apps/mobile/src/sell/PayScreen.tsx), [History.tsx:144](../apps/mobile/src/more/History.tsx#L144) |
@@ -228,3 +228,4 @@ D-01, D-02, D-04, D-05, D-06 dan D-07 masih memerlukan [keputusan atau konfirmas
 | 0.4 | 23 Desember 2026 | Perbarui status POS-06 dan temuan ACC-08 setelah perbaikan retur racikan dan paket. |
 | 0.5 | 23 Desember 2026 | Perbarui status INV-05 setelah perbaikan penerimaan mundur dan koreksi HPP. |
 | 0.6 | 23 Desember 2026 | Perbarui status POS-03 dan NFR-05 setelah perbaikan pembulatan jual dan retur. |
+| 0.7 | 24 Desember 2026 | Samakan acuan dengan PRD v0.19 dan catat bukti jual pecahan pada CAT-02 dan POS-02. |

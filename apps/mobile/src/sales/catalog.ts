@@ -44,6 +44,7 @@ export function catalogView(
       baseUnit: item.units[0]?.code ?? u.code,
       unitId: u.unit,
       variantId: item.variantId,
+      fractional: u.fractional ?? false,
       ...quote(u, { quantity: '1', outlet: filter.outlet, group: 'all' }, filter.date),
     }));
     if (!offers.length) continue;
