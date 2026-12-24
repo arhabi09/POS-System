@@ -19,6 +19,7 @@ import { Promotions1797836407000, Receivables1797562826000 } from '@pos/backend-
 import { CashControls1797562825000 } from '@pos/backend-cash-management';
 import {
   Overpayments1797836406000,
+  OwnerPinReset1798124400001,
   Cancelled1797836408000,
   Merchant1797836402000,
   PaymentOperations1797836401000,
@@ -49,7 +50,11 @@ import {
 } from '@pos/backend-inventory';
 import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization';
 import { Registers1797562807000, Workspaces1797562802000 } from '@pos/backend-core';
-import { Devices1797562808000, Accounts1797562801000 } from '@pos/backend-identity';
+import {
+  AccountSecurity1798124400000,
+  Devices1797562808000,
+  Accounts1797562801000,
+} from '@pos/backend-identity';
 import { Foundation1797557400000 } from '@pos/backend-shared-kernel/database';
 import { DataSource } from 'typeorm';
 import { installJobsSchema } from './jobs/install-schema.js';
@@ -130,6 +135,8 @@ export async function migrate(
       RefundMovements1798030000001,
       RefundParts1798040000000,
       FractionalUnits1798050000000,
+      AccountSecurity1798124400000,
+      OwnerPinReset1798124400001,
     ],
   });
   await db.initialize();

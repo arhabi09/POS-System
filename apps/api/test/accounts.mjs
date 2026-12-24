@@ -1,3 +1,4 @@
+import { securityTests } from './security.mjs';
 import { billingTests } from './billing.mjs';
 import { reportTests } from './reports.mjs';
 import { kitchenTests } from './kitchen.mjs';
@@ -26,6 +27,9 @@ const env = loadEnv({
   BILLING_CONFIRMATION_TOKEN: randomUUID(),
   NODE_ENV: 'test',
   LOG_LEVEL: 'error',
+  TRUST_PROXY: '127.0.0.1',
+  RATE_LIMIT_PER_IP: '1000000',
+  RATE_LIMIT_PER_SESSION: '1000000',
 });
 const emails = new Map();
 const app = await createApp(env, {
@@ -66,6 +70,7 @@ const business = {
   plan: 'Starter',
 };
 try {
+  await securityTests({ app, call, register, emails, password, business });
   const email = randomUUID() + '@example.com';
   await call('identity/otp', { email });
   const attempt = { email, name: 'Pemilik', password, otp: '000000' };

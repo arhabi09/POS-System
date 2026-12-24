@@ -16,7 +16,13 @@ type Row = {
   refresh_hash: string;
   issued_at: Date;
 };
-export type Actor = { db: EntityManager; uid: string; sid: string; context: AccountContext };
+export type Actor = {
+  db: EntityManager;
+  uid: string;
+  sid: string;
+  context: AccountContext;
+  security: Security;
+};
 export async function audit(
   db: EntityManager,
   event: string,
@@ -29,7 +35,7 @@ export async function audit(
     [event, uid, tid, subject],
   );
 }
-async function user(db: EntityManager, uid: string) {
+export async function selectUser(db: EntityManager, uid: string) {
   await db.query("SELECT set_config('app.user_id',$1,true)", [uid]);
 }
 async function state(db: EntityManager, uid: string, tid: string | null): Promise<AccountContext> {
@@ -110,7 +116,7 @@ export class Sessions {
     const sid = randomUUID();
     const token = this.security.refresh(uid, sid, 0);
     const session = await this.transaction(async (db) => {
-      await user(db, uid);
+      await selectUser(db, uid);
       await db.query(
         'INSERT INTO identity.user_sessions(id,user_id,refresh_hash) VALUES($1,$2,$3)',
         [sid, uid, hash(token)],
@@ -128,7 +134,7 @@ export class Sessions {
     return session;
   }
   async locked(db: EntityManager, uid: string, sid: string) {
-    await user(db, uid);
+    await selectUser(db, uid);
     const [session] = await db.query<Row[]>(
       `SELECT id,workspace_id,generation,refresh_hash,issued_at FROM identity.user_sessions
  WHERE id=$1 AND revoked_at IS NULL AND expires_at>now() FOR UPDATE`,
@@ -144,7 +150,7 @@ export class Sessions {
       if (row.workspace_id !== tid) throw new UnauthorizedException();
       const context = await state(db, uid, tid);
       if ((context.active?.mid ?? null) !== mid) throw new UnauthorizedException();
-      return work({ db, uid, sid, context });
+      return work({ db, uid, sid, context, security: this.security });
     });
   }
   async refresh(req: FastifyRequest, reply: FastifyReply) {
@@ -185,12 +191,13 @@ export class Sessions {
   async logout(req: FastifyRequest, reply: FastifyReply, all: boolean) {
     const { uid, sid } = this.security.readCookie(req);
     await this.transaction(async (db) => {
-      await user(db, uid);
+      await selectUser(db, uid);
       if (all) await this.locked(db, uid, sid);
       await db.query(
         'UPDATE identity.user_sessions SET revoked_at=now() WHERE (id=$1 OR $2) AND revoked_at IS NULL',
         [sid, all],
       );
+      if (all) await db.query('DELETE FROM identity.trusted_devices');
       await audit(db, all ? 'logout.all' : 'logout', uid);
     });
     this.security.cookies(reply, sid, '');

@@ -8,3 +8,4 @@ export * from './domain/qris.js';
 export { Cancelled1797836408000 } from './migrations/20261221180000-cancelled.js';
 export { Merchant1797836402000 } from './migrations/20261221120000-merchant.js';
 export { Overpayments1797836406000 } from './migrations/20261221190000-overpayments.js';
+export { OwnerPinReset1798124400001 } from './migrations/20261224150001-owner-pin-reset.js';

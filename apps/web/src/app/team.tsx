@@ -1,9 +1,10 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
-import { ChevronRight, Mail, UserPlus } from 'lucide-react';
+import { ChevronRight, KeyRound, Mail, UserPlus } from 'lucide-react';
 import { z } from 'zod';
-import { teamSchema, type Team as Members } from '@pos/contracts';
+import { teamSchema, weakPin, type Team as Members } from '@pos/contracts';
 import { Alert, Avatar, Button, Field, Select, cx } from '../ui/kit';
 import { Badge, Modal, Table } from '../ui/dialog';
+import { PinField } from '../settings/Security';
 import { useApp } from './session';
 
 const ROLES = ['Admin', 'Kasir', 'Gudang', 'Akuntan'];
@@ -344,6 +345,16 @@ export function Team() {
               setMember(undefined);
             }}
           />
+          {member.pin && (
+            <CashierPin
+              id={member.id}
+              pin={member.pin}
+              onSaved={(next) => {
+                setTeam(next);
+                setMember(undefined);
+              }}
+            />
+          )}
         </Modal>
       )}
     </>
@@ -454,5 +465,89 @@ function Access({
         <Button busy={busy}>{tr('Simpan perubahan', 'Save changes')}</Button>
       </div>
     </form>
+  );
+}
+
+/** Kartu "PIN kasir & persetujuan" pada "Staf · Detail anggota". Hanya pemilik yang dapat mengganti. */
+function CashierPin({
+  id,
+  pin: state,
+  onSaved,
+}: {
+  id: string;
+  pin: NonNullable<Member['pin']>;
+  onSaved: (next: z.infer<typeof teamResult>) => void;
+}) {
+  const { tr, api, run, busy, setNotice, prefs, session } = useApp();
+  const [open, setOpen] = useState(false);
+  const [pin, setPin] = useState('');
+  const weak = pin.length === 6 && weakPin(pin);
+  const row = 'flex items-center justify-between gap-3 text-sm';
+  const key = 'font-medium text-[var(--pos-text-secondary)]';
+  return (
+    <section className="grid gap-3 rounded-[var(--pos-radius-lg)] border border-[var(--pos-border-default)] p-5">
+      <h3 className="text-base font-bold">{tr('PIN kasir & persetujuan', 'Cashier PIN')}</h3>
+      <div className={row}>
+        <span className={key}>{tr('Kode karyawan', 'Employee code')}</span>
+        <span className="font-semibold">{state.code}</span>
+      </div>
+      <div className={row}>
+        <span className={key}>{tr('PIN dibuat', 'PIN set on')}</span>
+        <span className="font-semibold">
+          {state.changed
+            ? new Date(state.changed).toLocaleDateString(
+                prefs.locale === 'id' ? 'id-ID' : 'en-GB',
+                { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' },
+              )
+            : '—'}
+        </span>
+      </div>
+      <div className={row}>
+        <span className={key}>{tr('Gagal berturut-turut', 'Failed in a row')}</span>
+        <span className="flex items-center gap-2 font-semibold">
+          {state.locked && <Badge tone="danger" label={tr('Terkunci', 'Locked')} />}
+          {state.failures}
+        </span>
+      </div>
+      {!session?.active?.is_owner ? (
+        <p className="text-xs text-[var(--pos-text-muted)]">
+          {tr('Hanya pemilik yang dapat mengganti PIN.', 'Only the owner can change the PIN.')}
+        </p>
+      ) : !open ? (
+        <Button
+          type="button"
+          tone="secondary"
+          block
+          icon={KeyRound}
+          onClick={() => {
+            setOpen(true);
+          }}
+        >
+          Reset PIN
+        </Button>
+      ) : (
+        <form
+          className="grid gap-3"
+          onSubmit={(e: SubmitEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            run(async () => {
+              onSaved(teamResult.parse(await api('team/pin', { id, pin })));
+              setNotice(tr('PIN kasir diganti.', 'Cashier PIN changed.'));
+            });
+          }}
+        >
+          <PinField value={pin} onChange={setPin} weak={weak} />
+          <Button icon={KeyRound} busy={busy} disabled={!/^\d{6}$/.test(pin) || weak}>
+            {tr('Simpan PIN', 'Save PIN')}
+          </Button>
+        </form>
+      )}
+      <p className="text-xs text-[var(--pos-text-muted)]">
+        {tr(
+          'Sampaikan PIN baru langsung ke kasir. Perangkat yang sedang offline masih menerima PIN lama sampai 24 jam.',
+          'Tell the cashier the new PIN in person. A device that is offline still accepts the old PIN for up to 24 hours.',
+        )}
+      </p>
+    </section>
   );
 }

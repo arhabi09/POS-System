@@ -1,6 +1,6 @@
 # TDD 06 — Autentikasi
 
-Aktif v1.2 · 18 Desember 2026
+Aktif v1.3 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
 
@@ -8,7 +8,21 @@ Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku t
 
 Dashboard mendukung pendaftaran email dengan OTP, login kata sandi, rotasi sesi, daftar perangkat, pencabutan sesi dan logout. API memisahkan audience `pos-onboarding` dan `pos-tenant`. Access token berlaku 15 menit. Cookie refresh memuat ID akun dan sesi, nomor generasi dan MAC. Server menyimpan hash, menerima generasi sebelumnya selama 10 detik untuk permintaan bersamaan dan mencabut sesi bila mendeteksi pemakaian ulang di luar toleransi. Sesi berakhir setelah 30 hari.
 
-Redis menyimpan batas percobaan dan digest OTP. Tiap operasi terautentikasi memeriksa sesi di PostgreSQL dengan `app.user_id` lokal transaksi. Implementasi awal belum memakai denylist Redis. Production memerlukan `AUTH_PRIVATE_KEY` (Ed25519 PKCS#8 DER dalam base64), `AUTH_SECRET` acak minimal 32 karakter, `SMTP_URL` dan `SMTP_FROM`. Semua replika harus memakai kunci yang sama. Rotasi JWKS, login Google atau nomor HP, MFA, pemulihan kata sandi, sesi superadmin dan persetujuan supervisor masih berupa rancangan.
+Redis menyimpan batas percobaan dan digest OTP. Tiap operasi terautentikasi memeriksa sesi di PostgreSQL dengan `app.user_id` lokal transaksi. Implementasi awal belum memakai denylist Redis. Production memerlukan `AUTH_PRIVATE_KEY` (Ed25519 PKCS#8 DER dalam base64), `AUTH_SECRET` acak minimal 32 karakter, `SMTP_URL`, `SMTP_FROM`, `MFA_ENCRYPTION_KEY` dan `TRUST_PROXY`. Semua replika harus memakai kunci yang sama. Rotasi JWKS, login Google atau nomor HP, sesi superadmin dan persetujuan supervisor masih berupa rancangan.
+
+## Kata sandi dan verifikasi dua langkah
+
+- Pemulihan memakai kode enam digit lewat email yang berlaku 10 menit. Kode pemulihan dan kode verifikasi pendaftaran tidak dapat saling dipakai. Pemulihan mengakhiri semua sesi dan menghapus perangkat tepercaya, tetapi tidak mematikan verifikasi dua langkah.
+- Mengganti kata sandi memerlukan kata sandi lama. Sesi yang dipakai tetap berjalan dan sesi lain berakhir. Lima kata sandi lama yang salah menunda percobaan selama 10 menit.
+- Verifikasi dua langkah bersifat opsional sesuai [domain 02](../database/02-auth.md#identitas-dan-login). Pengaktifan memerlukan kata sandi dan satu kode autentikator, lalu menampilkan sepuluh kode pemulihan sekali. Mematikannya memerlukan kata sandi serta kode autentikator atau kode pemulihan.
+- Setelah kata sandi benar, server menerbitkan tiket acak lima menit, bukan sesi. Lima kode salah menghanguskan tiket. Satu akun dibatasi sepuluh percobaan per jam. Satu kode autentikator tidak dapat dipakai dua kali.
+- Pengguna web dapat mempercayai peramban selama 30 hari melalui cookie `__Host-pos-trust`. Database hanya menyimpan hash token. Aplikasi kasir selalu meminta langkah kedua.
+- Rahasia autentikator dienkripsi AES-256-GCM dengan `MFA_ENCRYPTION_KEY`, 32 byte dalam hex, dan terikat ke ID akun. Simpan kunci ini tetap. Bila hilang, kode autentikator dan kode pemulihan tidak dapat diperiksa.
+- Pemilik mendapat email saat kata sandi atau verifikasi dua langkah berubah.
+
+## Alamat klien
+
+Batas percobaan memerlukan alamat pengunjung yang benar. `TRUST_PROXY` berisi IP atau CIDR proxy HTTPS di depan API, atau `none` bila tidak ada proxy. Production menolak mulai tanpa nilai ini. `X-Forwarded-For` hanya dibaca dari alamat tersebut. Jangan mengisi rentang yang dapat dijangkau pengunjung.
 
 ## Implementasi kasir Android
 
@@ -86,7 +100,7 @@ Private key tidak pernah meninggalkan perangkat. Perangkat yang dicabut tidak da
 
 ## PIN kasir
 
-Saat online, server memverifikasi hash Argon2id di `employee_pins`. Lima kegagalan mengunci PIN selama 15 menit. Status penguncian disimpan di database.
+Saat online, server memverifikasi hash Argon2id di `employee_pins`. Lima kegagalan mengunci PIN selama 15 menit. Status penguncian disimpan di database. PIN baru yang berulang atau berurutan ditolak, sedangkan PIN lama tetap berlaku. Hanya pemilik yang dapat mengganti PIN kasir. Penggantian membuka kunci dan mengakhiri sesi kasir. Perangkat yang sedang offline masih menerima PIN lama sampai paketnya habis dalam 24 jam.
 
 Saat offline, perangkat memakai paket verifikasi offline.
 
@@ -135,3 +149,4 @@ Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key 
 | 1.0 | 17 Desember 2026 | Setujui dokumen. |
 | 1.1 | 18 Desember 2026 | Bedakan cakupan dashboard awal dan rancangan lanjutan. |
 | 1.2 | 18 Desember 2026 | Catat sesi pengelola, registrasi terminal dan batas PIN Android. |
+| 1.3 | 24 Desember 2026 | Catat pemulihan dan perubahan kata sandi, verifikasi dua langkah, reset PIN dan proxy tepercaya. |

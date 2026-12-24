@@ -1,4 +1,5 @@
 import { IncentiveSettings } from '../settings/Incentive';
+import { SecuritySettings } from '../settings/Security';
 import { QrisSettings } from '../settings/Qris';
 import { useEffect, useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -160,9 +161,13 @@ export function TeamPage() {
 }
 
 export function SettingsPage() {
-  const { tr } = useApp();
+  const { tr, error, notice } = useApp();
   return (
     <>
+      <div className="pointer-events-none sticky top-28 z-20 lg:top-20 [&>p]:mb-4 [&>p]:shadow-[var(--pos-shadow-lg)]">
+        <Alert text={error} />
+        <Alert text={notice} tone="success" />
+      </div>
       <PageTitle
         title={tr('Pengaturan', 'Settings')}
         sub={tr('Outlet, kasir, tampilan dan keamanan', 'Outlets, checkout, display and security')}
@@ -174,6 +179,7 @@ export function SettingsPage() {
         <QrisSettings />
         <IncentiveSettings />
         <Display />
+        <SecuritySettings />
         <Sessions />
       </div>
     </>

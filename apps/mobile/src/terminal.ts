@@ -37,6 +37,16 @@ export type Owner = {
     permissions: string[];
   };
 };
+/** Jawaban login saat verifikasi dua langkah aktif: belum ada sesi, hanya tiket lima menit. */
+export type Challenge = { mfa: true; ticket: string };
+/** Isi langkah kedua: enam digit berarti autentikator, selain itu kode pemulihan. */
+export const factor = (value: string) => {
+  const text = value.trim();
+  return /^\d{6}$/.test(text) ? { code: text } : { recovery: text };
+};
+/** Tiket masih dapat dipakai selama server menyebut sisa percobaan. */
+export const retryable = (err: unknown) =>
+  !(err instanceof Denied) || err.status !== 401 || /Sisa [1-9]/.test(err.message);
 export type Device = { did: string; oid: string; name: string };
 export type Cashier = {
   name: string;

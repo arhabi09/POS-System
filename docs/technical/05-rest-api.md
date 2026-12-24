@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.16 · 24 Desember 2026
+Aktif v1.17 · 24 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -114,7 +114,8 @@ Data milik tenant lain dijawab 404 agar keberadaannya tidak terungkap.
 
 | Item | Nilai awal |
 |---|---|
-| Rate limit | Per token dan per IP melalui Redis. Login dan OTP memakai batas lebih ketat. |
+| Rate limit | 1.200 per menit per IP dan 300 per menit per token melalui Redis, diatur dengan `RATE_LIMIT_PER_IP` dan `RATE_LIMIT_PER_SESSION`. IPv6 dihitung per blok /64. Bila Redis mati, batas umum ini dilewati agar kasir tetap berjalan. Login dan OTP memakai batas lebih ketat yang tidak dilewati. |
+| Undangan staf | 10 per 10 menit dan 50 per hari per pengirim, 5 per hari per email tujuan |
 | Ukuran body | Maksimum 1 MB. Batas batch sinkronisasi dirinci di TDD 10. |
 | Unggah berkas | Signed URL langsung ke penyimpanan, dirinci di TDD 14 |
 | Timeout | 30 detik. Operasi lebih lama dijadikan job asinkron. |
@@ -129,6 +130,26 @@ Data milik tenant lain dijawab 404 agar keberadaannya tidak terungkap.
 - Setiap respons error memiliki `error.code` yang terdaftar dan `requestId`.
 - Perubahan kontrak yang tidak kompatibel membuat CI gagal.
 
+## Keamanan akun
+
+Semua jalur memakai awalan `/v1/`. Perilaku dan masa berlaku ada di [TDD 06](06-authentication.md#kata-sandi-dan-verifikasi-dua-langkah).
+
+| Endpoint | Isi | Hasil |
+|---|---|---|
+| `POST identity/login` | `email`, `password` | Sesi, atau `{ mfa: true, ticket }` bila langkah kedua diperlukan |
+| `POST identity/mfa/verify` | `ticket`, `code` atau `recovery`, `trust` | Sesi |
+| `POST identity/password/forgot` | `email` | Selalu berhasil agar email terdaftar tidak dapat ditebak |
+| `POST identity/password/reset` | `email`, `otp`, `password` | Semua sesi berakhir |
+| `POST identity/password` | `current`, `password` | Sesi lain berakhir |
+| `GET identity/security` | — | Status verifikasi dua langkah dan sisa kode pemulihan |
+| `POST identity/mfa/setup` | `password` | Rahasia dan URI autentikator |
+| `POST identity/mfa/enable` | `code` | Sepuluh kode pemulihan, tampil sekali |
+| `POST identity/mfa/disable` | `password`, `code` atau `recovery` | Verifikasi dua langkah mati |
+| `POST team/pin` | `id`, `pin` | Pemilik mengganti PIN kasir. Sesi kasir tersebut berakhir. |
+| `POST payments/{outlet}/pin` | `otp`, `pin`, `replace` | PIN Owner dibuat. `replace: true` diperlukan untuk mengganti PIN yang sudah ada. |
+
+Kata sandi atau kode yang salah pada endpoint terautentikasi dijawab 403, bukan 401, agar klien tidak menganggap sesinya berakhir.
+
 ## Pembayaran dan pelanggan
 
 Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uang dikirim sebagai string rupiah bulat. Klien mempertahankan ID operasi yang sama saat mengulang perintah.
@@ -138,7 +159,7 @@ Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uan
 | `GET/POST customers/:outlet` | Cari dengan `q`, buat pelanggan, ubah limit atau arsipkan. Saldo mencakup seluruh usaha dan rincian faktur dibatasi ke outlet. |
 | `GET/POST identity/cashier/customers` | Cari atau buat pelanggan dari kasir. Kirim profil lokal sebelum penjualan terkait. |
 | `POST identity/cashier/collections` | Terima tunai untuk satu pelanggan dan daftar pasangan order serta amount. |
-| `POST payments/:outlet/preview` dan `/pin` | Periksa payload QRIS dan atur PIN pembayaran pertama dengan OTP email Owner. |
+| `POST payments/:outlet/preview` dan `/pin` | Periksa payload QRIS dan atur PIN pembayaran dengan OTP email Owner. |
 | `GET/POST sales/:outlet/promotions` | Owner membaca atau mengganti promo per varian dan satuan. Perubahan membuat versi baru. |
 | `GET cash/:outlet/assigned` | Kasir membaca laci yang ditugaskan dan pengajuannya sendiri untuk tanggal yang dipilih. |
 | `GET cash/:outlet/closings/:id/:format` | Unduh rekap tetap sebagai berkas biner PDF atau XLSX tanpa pembungkus JSON. |
@@ -233,3 +254,4 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 | 1.14 | 23 Desember 2026 | Tambahkan nominal yang sudah diretur pada pencarian struk. |
 | 1.15 | 24 Desember 2026 | Tambahkan `fractional` pada satuan, harga dan snapshot kasir. |
 | 1.16 | 24 Desember 2026 | Tambahkan jenis usaha pada profil dan `fnb` pada status kasir. |
+| 1.17 | 24 Desember 2026 | Tambahkan endpoint kata sandi, verifikasi dua langkah, reset PIN dan angka batas request. |

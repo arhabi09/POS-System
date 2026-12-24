@@ -26,6 +26,7 @@ import { SalesPage } from './sales/Sales';
 import { OrderPage } from './sales/Detail';
 import { DevicesPage } from './devices/Devices';
 import { ChooseBusiness, Invite, Register, RETURN_TO, SignIn, Verify } from './auth/pages';
+import { ForgotPassword } from './auth/recovery';
 import { Wizard } from './onboarding/Wizard';
 
 function Root() {
@@ -71,6 +72,7 @@ const soon = NAV.filter((n) => n.module).map((n) =>
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/masuk', component: SignIn }),
+    createRoute({ getParentRoute: () => root, path: '/lupa-sandi', component: ForgotPassword }),
     createRoute({ getParentRoute: () => root, path: '/daftar', component: Register }),
     createRoute({ getParentRoute: () => root, path: '/verifikasi', component: Verify }),
     createRoute({ getParentRoute: () => root, path: '/pilih-usaha', component: ChooseBusiness }),

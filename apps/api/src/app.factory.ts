@@ -9,6 +9,7 @@ import { Logger } from 'nestjs-pino';
 
 import { AppModule, type AppModuleOptions } from './app.module.js';
 import type { ApiEnv } from './config/env.js';
+import { securityHeaders } from './http/security-headers.js';
 import { assignRequestIds, requestIdHook } from './http/request-id.js';
 
 export const BODY_LIMIT_BYTES = 1024 * 1024;
@@ -28,9 +29,12 @@ export async function createApp(
     bodyLimit: BODY_LIMIT_BYTES,
     // Selalu buat id sendiri; header request-id dari klien tidak dipercaya.
     requestIdHeader: false,
+    // Hanya proxy yang terdaftar boleh menentukan alamat klien lewat X-Forwarded-For.
+    trustProxy: env.TRUST_PROXY?.length ? env.TRUST_PROXY : false,
     genReqId: (raw: IncomingMessage) => assignRequestIds(raw),
   });
   adapter.getInstance().addHook('onRequest', requestIdHook);
+  adapter.getInstance().addHook('onRequest', securityHeaders(env.NODE_ENV === 'production'));
 
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule.forRoot({ ...options, env }),
