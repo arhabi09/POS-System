@@ -1,7 +1,7 @@
 import { submitStock } from './inventory.js';
 import { inventory, type Operator } from '@pos/backend-inventory';
 import { stockAction } from '@pos/contracts';
-import { offers } from './catalog.js';
+import { offers, createRetailItem } from './catalog.js';
 import {
   Body,
   Controller,
@@ -290,6 +290,18 @@ export class Terminals {
       );
       await audit(db, 'cashier.locked', null, tid, mid);
       return { ok: true };
+    });
+  }
+  @Post('cashier/catalog/retail')
+  async retail(@Req() req: FastifyRequest, @Body() body: unknown) {
+    return this.withCashier(req, async (db, profile, _oid, user) => {
+      if (
+        !profile.permissions.includes('products.read') ||
+        !profile.permissions.includes('products.create') ||
+        !(await subscription(db))?.enabled
+      )
+        throw new ForbiddenException();
+      return createRetailItem(db, user.tid, user.mid, body);
     });
   }
   @Post('cashier/catalog')

@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.21 · 29 Desember 2026
+Aktif v1.22 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -157,6 +157,7 @@ Seluruh jalur memakai awalan `/v1`. ID outlet diperiksa terhadap sesi. Angka uan
 | Jalur | Perilaku |
 |---|---|
 | `GET/POST customers/:outlet` | Cari dengan `q`, buat pelanggan, ubah limit atau arsipkan. Saldo mencakup seluruh usaha dan rincian faktur dibatasi ke outlet. |
+| `POST identity/cashier/catalog/retail` | POS-02. Sesi terminal aktif, usaha retail, langganan aktif, izin `products.read` dan `products.create`. Kirim hanya `barcode` (1–80 karakter ASCII cetak tanpa spasi atau koma), `name` dan `price` (teks angka positif). Buat produk standar satu varian PCS, SKU otomatis, stok nol. Balas 201 dengan `id`, 400 bila input salah atau PCS belum ada, 403 bila akses ditolak, 409 bila bentrok atau kuota habis. |
 | `GET/POST identity/cashier/customers` | Cari atau buat pelanggan dari kasir. Kirim profil lokal sebelum penjualan terkait. |
 | `POST identity/cashier/collections` | Terima tunai untuk satu pelanggan dan daftar pasangan order serta amount. |
 | `POST payments/:outlet/preview` dan `/pin` | Periksa payload QRIS dan atur PIN pembayaran dengan OTP email Owner. |
@@ -265,3 +266,4 @@ Jalur `/v1/platform/*` khusus satu pemilik platform. Tanpa konfigurasi pemilik, 
 | 1.19 | 29 Desember 2026 | Perjelas respons langganan, kuota berkas dan pembatasan Free. |
 | 1.20 | 29 Desember 2026 | Tegaskan pembatasan seluruh API konsol. |
 | 1.21 | 29 Desember 2026 | Rujuk API operasi CMS dan penerimaan telemetri klien. |
+| 1.22 | 29 Desember 2026 | Tambahkan kontrak pembuatan produk retail dari terminal. |

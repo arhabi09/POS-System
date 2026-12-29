@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { SnapshotItem } from '@pos/business-logic';
-import { catalogView } from './catalog';
+import { catalogView, findBarcode } from './catalog';
 
 const unit = (code: string, price: string, factor = '1', internal = '') => ({
   unit: `u-${code}`,
@@ -72,4 +72,14 @@ it('menemukan barcode internal dan pemasok', async () => {
   expect(findBarcode(withSupplier, ' 899001 ')).toMatchObject({ unit: 0 });
   expect(findBarcode(withSupplier, '')).toBeUndefined();
   expect(catalogView(withSupplier, [], { ...base, query: '8991002' }).tiles).toHaveLength(1);
+});
+
+it('mengenali kemasan pemasok per satuan dari snapshot offline tanpa membuang nol awal', () => {
+  const pack = item('susu', 'Susu', 'Minuman', [
+    unit('PCS', '1000'),
+    { ...unit('DUS', '11000', '12'), supplier: ['000123', 'BOX-1'] },
+  ]);
+  for (const code of ['000123', ' BOX-1 '])
+    expect(findBarcode([pack], code)).toEqual({ item: pack, unit: 1 });
+  expect(findBarcode([pack], '123')).toBeUndefined();
 });

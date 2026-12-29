@@ -395,6 +395,51 @@ try {
   await call('identity/cashier/lock', {}, replacement, 201, deviceHeader);
   await call('identity/cashier', undefined, replacement, 401, deviceHeader);
   const { data: renewed } = await unlock({ ...(await proof()), code: 'K02' });
+  const retail = (data, status = 201) =>
+    call('identity/cashier/catalog/retail', data, renewed, status, deviceHeader);
+  const box = { name: 'Susu kotak', price: '6500', barcode: '00078942' };
+  const secondCashier = roster.members.find((m) => m.pin?.code === 'K02');
+  const accessRetail = (allowed) =>
+    call(
+      'team/access',
+      {
+        id: secondCashier.id,
+        roles: ['Kasir'],
+        allowed,
+        denied: [],
+        outlets: [oid],
+        status: 'active',
+      },
+      active,
+    );
+  await accessRetail(['products.create']);
+  await retail(box, 403);
+  const profileType = (businessType) =>
+    call('workspace/profile', { name: active.active.name, businessType }, active);
+  await profileType('retail');
+  await accessRetail([]);
+  await retail(box, 403);
+  await accessRetail(['products.create']);
+  await retail({ ...box, price: '0' }, 400);
+  await retail({ ...box, barcode: 'A,B' }, 400);
+  await retail({ ...box, tenantId: other.active.id }, 400);
+  await retail({ ...box, barcode: '0000123' }, 409);
+  const { data: created } = await retail(box);
+  await retail(box, 409);
+  const history = (await call('catalog/history/' + created.id, undefined, active)).data;
+  assert.equal(history[0].actor, secondCashier.display_name);
+  const matched = (
+    await call(
+      'identity/cashier/catalog',
+      { query: box.barcode, quantity: '1' },
+      renewed,
+      201,
+      deviceHeader,
+    )
+  ).data;
+  assert.equal(matched[0].name, box.name);
+  assert.equal(matched[0].unit, 'PCS');
+  await profileType('hybrid');
   await call('identity/devices/revoke', { did }, active);
   await call('identity/cashier', undefined, renewed, 401, deviceHeader);
   await call('identity/cashier', undefined, replacement, 401, deviceHeader);

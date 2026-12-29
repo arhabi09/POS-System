@@ -1,3 +1,4 @@
+import { UnknownBarcode } from './UnknownBarcode';
 import { Kitchen } from './Kitchen';
 import { CheckoutTools } from './CheckoutTools';
 import { useMemo, useState } from 'react';
@@ -45,6 +46,7 @@ export function SellScreen({
   permissionPrompt: (open: boolean) => void;
 }) {
   const { c, tr } = useUi();
+  const [missing, setMissing] = useState('');
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [units, setUnits] = useState<Tile | null>(null);
@@ -85,6 +87,13 @@ export function SellScreen({
     }).tiles[0]?.offers[hit.unit];
     if (offer) choose(offer);
     return true;
+  };
+  const scanned = (raw: string) => {
+    const code = raw.trim();
+    setMissing('');
+    if (!code || addCode(code)) return;
+    if (reg.server?.retail) setMissing(code);
+    else reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
   };
   const weighedLine = weighed ? sale.lineOf(weighed) : undefined;
   const count = sale.cart.lines.length;
@@ -142,6 +151,18 @@ export function SellScreen({
   };
   return (
     <View style={{ flex: 1 }}>
+      {missing && (
+        <UnknownBarcode
+          key={missing}
+          code={missing}
+          reg={reg}
+          close={() => {
+            setMissing('');
+          }}
+          retry={scanned}
+          permissionPrompt={permissionPrompt}
+        />
+      )}
       <FlatList
         data={view.tiles}
         numColumns={2}
@@ -177,9 +198,18 @@ export function SellScreen({
                   autoCorrect={false}
                   placeholder={tr('Cari produk atau pindai barcode', 'Search or scan a barcode')}
                   placeholderTextColor={c['text.muted']}
-                  onSubmitEditing={() => {
+                  onSubmitEditing={({ nativeEvent }) => {
+                    const code = nativeEvent.text.trim();
                     // Pemindai USB mengetik barcode lalu Enter: tambahkan langsung bila barcode persis.
-                    if (addCode(query)) setQuery('');
+                    if (code && addCode(code)) setQuery('');
+                    else if (
+                      reg.server?.retail &&
+                      code &&
+                      (!view.tiles.length || /^\d+$/.test(code))
+                    ) {
+                      setMissing(code);
+                      setQuery('');
+                    }
                   }}
                   style={{ flex: 1, fontFamily: font[400], fontSize: 16, color: c['text.primary'] }}
                 />
@@ -187,10 +217,7 @@ export function SellScreen({
               <ScanButton
                 permissionPrompt={permissionPrompt}
                 onDenied={reg.setMessage}
-                onCode={(code) => {
-                  if (!addCode(code))
-                    reg.setMessage(tr('Barcode tidak ditemukan.', 'Barcode not found.'));
-                }}
+                onCode={scanned}
               />
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>

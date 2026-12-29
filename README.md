@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.50 · 29 Desember 2026
+Aktif v0.51 · 29 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -103,6 +103,13 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 6. Di dashboard **Penjualan**, pilih **Lihat status** untuk melihat perangkat, **Muat** pada bagian **Perlu ditinjau** untuk menandai penjualan bertanda, dan atur kebijakan saat stok Toko kurang di pengaturan kasir.
 7. Di tab **Kas & shift**, catat kas masuk atau keluar, isi hitungan per pecahan, lihat selisih, lalu tutup shift. Dashboard menampilkan shift dan transaksi beserta tanda tinjau. Rincian ada di [domain penjualan](docs/database/07-sales.md#implementasi-awal).
 
+
+## Pindai barcode retail
+
+1. Gunakan usaha bertipe **Retail**. Di **Katalog → Satuan**, siapkan kode `PCS` untuk pembuatan cepat dari kasir.
+2. Buka **Katalog → Produk → Pindai barcode**. Izinkan kamera di HTTPS atau localhost, gunakan pemindai yang mengirim Enter, atau ketik kode. Untuk satu dus, pindai di baris satuan DUS setelah mengatur konversinya.
+3. Jika produk baru, lengkapi nama dan harga lalu simpan. Untuk kode terdaftar, gunakan **Tambah stok** bila berizin. Masukkan jumlah dan biaya per satuan dasar, misalnya 12 PCS untuk satu dus isi 12.
+4. Di kasir, pindai produk untuk menjualnya. Jika belum dikenal, kasir online berizin dapat menambah produk per PCS. Catat barang masuk di dashboard dan sinkronkan sebelum menjual.
 
 ## Dokumen
 
@@ -244,3 +251,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.48 | 29 Desember 2026 | Tambahkan petunjuk aktivasi Free oleh pemilik platform. |
 | 0.49 | 29 Desember 2026 | Perjelas aktivasi CMS pemilik tunggal. |
 | 0.50 | 29 Desember 2026 | Tautkan panduan operasi dan batas log pemilik platform. |
+| 0.51 | 29 Desember 2026 | Tambahkan panduan uji pindai kemasan retail. |

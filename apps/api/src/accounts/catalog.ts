@@ -17,7 +17,14 @@ import {
 import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
-import { productSchema, quoteSchema, categorySchema, unitSchema, type Offer } from '@pos/contracts';
+import {
+  retailItemInput,
+  productSchema,
+  quoteSchema,
+  categorySchema,
+  unitSchema,
+  type Offer,
+} from '@pos/contracts';
 import {
   masters,
   products,
@@ -105,6 +112,59 @@ export async function offers(db: EntityManager, body: unknown, outlets: string[]
     }
   }
   return exact.length ? exact : hits;
+}
+/** Kasir hanya boleh membuat barang eceran tanpa mutasi stok. */
+export async function createRetailItem(db: EntityManager, tid: string, mid: string, body: unknown) {
+  const input = parse(retailItemInput, body);
+  const [tenant] = await db.query<{ business_type: string }[]>(
+    'SELECT business_type FROM core.tenants WHERE id=$1 FOR SHARE',
+    [tid],
+  );
+  if (tenant?.business_type !== 'retail') throw new ForbiddenException();
+  await lockCatalog(db, tid);
+  const [count] = await db.query<{ n: number }[]>('SELECT count(*)::int n FROM catalog.products');
+  if ((count?.n ?? 0) >= (await quota(db, 'products')))
+    throw new ConflictException('Kuota produk tercapai.');
+  const master = await masters(db);
+  const pcs = master.units.find((u) => u.code === 'PCS');
+  if (!pcs) throw new BadRequestException('Buat satuan PCS di dashboard terlebih dahulu.');
+  const product = parse(productSchema, {
+    name: input.name,
+    category: null,
+    description: '',
+    type: 'standard',
+    version: 0,
+    active: true,
+    tracked: true,
+    sellable: true,
+    purchasable: true,
+    ingredient: false,
+    variants: [
+      {
+        name: 'Default',
+        active: true,
+        sku: '',
+        units: [
+          {
+            unit: pcs.id,
+            factor: '1',
+            internal: '',
+            supplier: [input.barcode],
+            price: input.price,
+            rules: [],
+          },
+        ],
+      },
+    ],
+  });
+  await db.query("SELECT set_config('app.audit_device','Android',true)");
+  const id = await mutation(() =>
+    saveProduct(db, tid, product, master, (variant, pack) =>
+      savePrices(db, tid, { member: mid }, variant, pack, 'Produk retail dari kasir'),
+    ),
+  );
+  await audit(db, 'product.created', null, tid, id);
+  return { id };
 }
 @Controller('catalog')
 export class CatalogController {
@@ -223,7 +283,7 @@ export class CatalogController {
             location: line.location,
             cost: line.cost,
             kind: 'opening',
-            reason: 'Impor stok awal Excel',
+            reason: fields.reason === 'Impor Excel' ? 'Impor stok awal Excel' : 'Stok awal produk',
           };
         });
         await submitStock(

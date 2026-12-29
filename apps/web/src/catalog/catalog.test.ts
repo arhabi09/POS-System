@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { type Catalog, packSchema } from '@pos/contracts';
-import { blankProduct, combinations, variantsFrom } from './model';
+import { barcodeHit, duplicateBarcode, blankProduct, combinations, variantsFrom } from './model';
 import { preview, rows } from './sheet';
 
 const id = '019b475d-6311-7226-94a1-78a7c6e843b2';
@@ -84,4 +84,19 @@ it('memvalidasi stok pada satuan dasar sebelum impor Excel', () => {
       '2 · Periksa jumlah stok dan HPP per unit',
     ]),
   );
+});
+
+it('memilih satuan yang tepat dan mencegah duplikat lintas varian dan produk', () => {
+  const { p, v, u } = fixture();
+  p.id = id;
+  v.units.push({ ...u, internal: 'BOX', supplier: ['001234'], factor: '12' });
+  expect(barcodeHit([p], ' 001234 ')?.pack.factor).toBe('12');
+  expect(barcodeHit([p], '1234')).toBeUndefined();
+  expect(duplicateBarcode([p], p)).toBeUndefined();
+  const other = fixture().p;
+  expect(duplicateBarcode([p], other)).toBe('P001');
+  const box = v.units[1];
+  if (!box) throw Error();
+  box.supplier = ['000123'];
+  expect(duplicateBarcode([], p)).toBe('000123');
 });

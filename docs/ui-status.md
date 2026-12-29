@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.30 · 29 Desember 2026
+Draft v0.31 · 29 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -9,6 +9,8 @@ Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber des
 Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 sebagian, ❌ belum dibangun. Kolom **UI**: ✅ sesuai frame, ⚠️ ada tetapi belum sesuai desain, ❌ belum ada layar.
 
 ## Dashboard web
+
+Pada frame Katalog · Produk dan Form produk, toko retail mendapat tombol **Pindai barcode**. Dialog memakai komponen bersama untuk kamera, input USB/manual, hasil cocok dan stok masuk. Form menampilkan kode per satuan dan stok awal opsional. Kontrol tambahan ini belum punya frame khusus di Pencil.
 
 | Halaman desain | Frame | Fitur | UI | Catatan dan acuan kode |
 |---|---|---|---|---|
@@ -55,6 +57,8 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ✅ | Cabut perangkat dan tutup paksa memakai dialog `Confirm`; keluar dari semua perangkat memakai konfirmasi peramban |
 
 ## Kasir Android
+
+Pada Jual — Katalog + cart bar (ponsel), pemindai kamera dan kolom pencarian menerima barcode. Sheet tambahan untuk kode asing dan tambah produk retail memakai komponen kasir yang ada. Desain tablet masih memakai tata letak bersama. Uji kamera dan pemindai USB fisik masih diperlukan.
 
 Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya punya satu tata letak untuk semua ukuran. Kasir tidak memakai bottom nav; navigasi layar lain lewat ikon menu ☰ di Top bar. Desain tidak menggambar isi menu ☰ untuk ponsel, sehingga panel kanan berisi layar Lainnya, shift dan pengaturan (`apps/mobile/src/ui/overlays.tsx`).
 
@@ -158,3 +162,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.28 | 24 Desember 2026 | Catat layar konsol platform yang belum memiliki frame. |
 | 0.29 | 29 Desember 2026 | Catat pilihan paket publik, tampilan Free dan konfirmasi CMS. |
 | 0.30 | 29 Desember 2026 | Petakan halaman operasi CMS ke komponen dashboard dan navigasi ponsel. |
+| 0.31 | 29 Desember 2026 | Catat tambahan kontrol pemindai retail dan status kode belum dikenal. |

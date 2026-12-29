@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.24 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.25 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -52,7 +52,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
 | CAT-01 | Kelola produk dan varian | Produk sederhana mendapat varian default. Dua warna dan tiga ukuran menghasilkan enam SKU unik dan memakai satu kuota produk. Tolak SKU manual duplikat dalam usaha yang sama. |
-| CAT-02 | Kelola barcode dan satuan | Buat dan cetak label internal. Pindai kode supplier dan kode internal untuk satuan yang sama. Ekspor dan impor Excel mempertahankan nol di depan barcode. Setiap satuan menandai apakah boleh dijual pecahan. Satuan berat, volume dan panjang seperti KG, L dan M boleh secara bawaan, sedangkan PCS dan DUS tidak. |
+| CAT-02 | Kelola barcode dan satuan | Untuk usaha retail, pindai kemasan dengan kamera, pemindai USB atau ketik kode saat menambah produk. Cari kode persis di katalog usaha sendiri. Jika sudah ada, tampilkan produk, varian dan satuan serta tawarkan stok masuk sesuai izin, tanpa membuat duplikat. Jika baru, isi barcode pemasok pada satuan terpilih dan pertahankan data yang sudah diketik. Pengguna melengkapi nama, kategori bila perlu, satuan dan harga. Pemilik dapat mencatat jumlah dan biaya awal untuk produk satu varian yang dilacak stoknya. Tidak ada pencarian data produk lintas usaha. Buat dan cetak label internal. Pindai kode supplier dan kode internal untuk satuan yang sama. Ekspor dan impor Excel mempertahankan nol di depan barcode. Setiap satuan menandai apakah boleh dijual pecahan. Satuan berat, volume dan panjang seperti KG, L dan M boleh secara bawaan, sedangkan PCS dan DUS tidak. |
 | CAT-03 | Pertahankan histori | Setelah transaksi pertama, tolak perubahan tipe produk dan satuan dasar varian terkait. Produk pengganti dapat dijual dan struk lama tetap dapat ditelusuri setelah produk asal dinonaktifkan. |
 | CAT-04 | Jual paket | Penjualan paket mengurangi komponen dan bahan resep tepat sekali. HPP paket sama dengan total HPP komponen. Lihat [contoh uji katalog](database/04-catalog.md#batas-domain-dan-uji-integrasi). |
 
@@ -61,7 +61,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
 | POS-01 | Buka dan tutup shift | Kasir mengisi kas awal dan mencatat kas masuk atau keluar dengan alasan. Saat tutup, minta hitungan fisik per pecahan terlebih dahulu, lalu tampilkan kas seharusnya, jumlah fisik, selisih, void, refund dan total per metode. Pembayaran nontunai tidak menambah laci. |
-| POS-02 | Jual barang per varian dan satuan | Cari nama, kategori atau pindai barcode kamera maupun scanner. Satu dus isi 12 mengurangi 12 unit varian yang tepat. Harga grosir berlaku saat ambang tercapai dan kembali normal jika jumlah dikurangi. Untuk satuan pecahan, kasir mengetik jumlah seperti 0,5 atau nominal. Beras Rp15.000 per kg sebanyak 0,5 kg berharga Rp7.500, dan pembelian Rp10.000 tetap berjumlah tepat Rp10.000. Aplikasi kasir menolak pecahan pada satuan yang tidak mengizinkannya. |
+| POS-02 | Jual barang per varian dan satuan | Cari nama, kategori atau pindai barcode kamera maupun scanner. Pada usaha retail, jika kode tidak ditemukan, tawarkan pindai ulang atau batal. Kasir online dengan izin baca dan tambah produk juga dapat menyimpan produk baru dengan nama dan harga positif per PCS bila satuan itu tersedia. Stok mulai dari nol. Pertahankan keranjang dan tunggu pemindaian berikutnya. Saat offline, gunakan katalog lokal dan jangan antrekan pembuatan produk. Satu dus isi 12 mengurangi 12 unit varian yang tepat. Harga grosir berlaku saat ambang tercapai dan kembali normal jika jumlah dikurangi. Untuk satuan pecahan, kasir mengetik jumlah seperti 0,5 atau nominal. Beras Rp15.000 per kg sebanyak 0,5 kg berharga Rp7.500, dan pembelian Rp10.000 tetap berjumlah tepat Rp10.000. Aplikasi kasir menolak pecahan pada satuan yang tidak mengizinkannya. |
 | POS-03 | Hitung keranjang | Tampilkan subtotal, diskon item lalu diskon transaksi, biaya layanan, pajak terkonfigurasi dan total. Alokasikan diskon transaksi secara proporsional ke baris untuk retur. Tolak total negatif. |
 | POS-04 | Terima pembayaran | Dukung tunai, QRIS dinamis dari QRIS milik merchant ([PAY-08](#pembayaran-dan-kas)), EDC, transfer, dompet digital dan kombinasi. Tagihan Rp100.000 dengan QRIS terkonfirmasi Rp60.000 dan uang tunai Rp50.000 menghasilkan kembalian Rp10.000. Pembayaran kurang tetap terbuka kecuali dijadikan piutang. |
 | POS-05 | Serahkan struk | Setelah transaksi tersimpan, kasir dapat mencetak 58/80 mm atau membagikan struk lewat WhatsApp. Jika printer gagal, cetak ulang dengan nomor sama tanpa mengulang penjualan. |
@@ -261,3 +261,4 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.22 | 29 Desember 2026 | Tetapkan empat paket publik, kuota ruang dan akses Free khusus pemilik platform (OPS-07). |
 | 0.23 | 29 Desember 2026 | Batasi seluruh konsol ke satu pemilik platform dalam OPS-01. |
 | 0.24 | 29 Desember 2026 | Tambahkan pengelolaan akun, pendapatan SaaS, operasi dan privasi log dalam OPS-08 sampai OPS-14. |
+| 0.25 | 29 Desember 2026 | Rinci pemindaian kemasan retail di katalog (CAT-02) dan kasir (POS-02). |
