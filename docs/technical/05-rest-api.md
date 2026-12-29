@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.19 · 29 Desember 2026
+Aktif v1.20 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -234,7 +234,7 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 
 ## Konsol platform
 
-Jalur `/v1/platform/*` khusus akun pengelola. Daftar endpoint, header dan aturannya ada di [TDD 23](23-platform-console.md#api).
+Jalur `/v1/platform/*` khusus satu pemilik platform. Tanpa konfigurasi pemilik, seluruh jalur ini mengembalikan 404. Daftar endpoint, header dan aturannya ada di [TDD 23](23-platform-console.md#api).
 
 ## Riwayat perubahan
 
@@ -261,3 +261,4 @@ Jalur `/v1/platform/*` khusus akun pengelola. Daftar endpoint, header dan aturan
 | 1.17 | 24 Desember 2026 | Tambahkan endpoint kata sandi, verifikasi dua langkah, reset PIN dan angka batas request. |
 | 1.18 | 24 Desember 2026 | Tautkan endpoint konsol platform. |
 | 1.19 | 29 Desember 2026 | Perjelas respons langganan, kuota berkas dan pembatasan Free. |
+| 1.20 | 29 Desember 2026 | Tegaskan pembatasan seluruh API konsol. |

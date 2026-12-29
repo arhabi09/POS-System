@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.22 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.23 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -155,11 +155,11 @@ Gunakan [kamus KPI](database/12-reporting.md) dan [katalog laporan](database/rep
 
 ### Konsol pengelola platform
 
-Konsol ini alat kerja tim pengelola aplikasi, bukan bagian dari dashboard toko dan bukan syarat kelulusan pilot. Konsol hanya memakai bahasa Indonesia. Rancangannya ada di [TDD 23](technical/23-platform-console.md).
+Konsol ini alat kerja pribadi pemilik platform, bukan bagian dari dashboard toko dan bukan syarat kelulusan pilot. Konsol hanya memakai bahasa Indonesia. Rancangannya ada di [TDD 23](technical/23-platform-console.md).
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| OPS-01 | Batasi akses konsol | Hanya akun pengelola yang dapat masuk, dengan kata sandi dan autentikator. Akun toko ditolak di konsol dan akun pengelola ditolak di dashboard toko. Sesi berakhir setelah 30 menit diam atau 8 jam. |
+| OPS-01 | Batasi akses konsol | Hanya satu akun pemilik platform dapat masuk dengan kata sandi dan autentikator. Tolak pembuatan akun kedua. Jika identitas pemilik belum ditetapkan, tutup seluruh API konsol. Setelah identitas berganti, tolak tiket verifikasi dan sesi dari identitas sebelumnya. Akun toko ditolak di konsol dan akun pengelola ditolak di dashboard toko. Sesi berakhir setelah 30 menit diam atau 8 jam. |
 | OPS-02 | Lihat kondisi sekaligus | Ringkasan menampilkan jumlah toko, status langganan, kondisi perangkat dan daftar hal yang perlu ditindak, dari yang paling mendesak. Setiap baris membuka halaman terkait. |
 | OPS-03 | Pantau toko dan langganan | Cari toko dan saring menurut status langganan. Detail menampilkan paket, jatuh tempo, pemakaian kuota, tagihan terbuka, waktu aktif terakhir dan kontak pemilik. |
 | OPS-04 | Pantau perangkat kasir | Tampilkan kondisi, waktu lapor, transaksi tertunda atau gagal kirim, konflik dan versi aplikasi. Perangkat yang tidak melapor lebih dari 24 jam ditandai. |
@@ -252,3 +252,4 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.20 | 24 Desember 2026 | Tegaskan pada SaaS-01 bahwa F&B hanya tampil untuk usaha F&B atau campuran dan jenis usaha dapat diganti. |
 | 0.21 | 24 Desember 2026 | Tambahkan konsol pengelola platform OPS-01 sampai OPS-06 serta keputusan terbuka D-08. |
 | 0.22 | 29 Desember 2026 | Tetapkan empat paket publik, kuota ruang dan akses Free khusus pemilik platform (OPS-07). |
+| 0.23 | 29 Desember 2026 | Batasi seluruh konsol ke satu pemilik platform dalam OPS-01. |

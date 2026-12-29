@@ -7,14 +7,13 @@ import type { ApiEnv } from '../config/env.js';
 import { ERROR_SINK } from '../http/app-exception.filter.js';
 import { REDIS } from '../infrastructure/redis.module.js';
 import {
-  FREE_ADMIN,
   CONSOLE_SECURITY,
   CONSOLE_VERSION,
   ConsoleAccess,
   ConsoleController,
 } from './console.controller.js';
 import { errorSink } from './error-sink.js';
-import { ALLOWED, allowlist } from './guard.js';
+import { CMS_OWNER, ALLOWED, allowlist } from './guard.js';
 
 /** Konsol pemantauan platform. Global agar filter HTTP dapat memakai pencatat error. */
 @Module({})
@@ -26,7 +25,7 @@ export class ConsoleModule {
       global: true,
       controllers: [ConsoleAccess, ConsoleController],
       providers: [
-        { provide: FREE_ADMIN, useValue: env.FREE_PLAN_ADMIN_ID ?? null },
+        { provide: CMS_OWNER, useValue: env.CMS_OWNER_ID ?? null },
         { provide: ALLOWED, useValue: allowlist(env.ADMIN_ALLOWED_IPS) },
         { provide: CONSOLE_VERSION, useValue: env.APP_VERSION },
         {

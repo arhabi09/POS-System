@@ -47,10 +47,9 @@ import {
 import { parse, type Security } from '../accounts/security.js';
 import { audit } from '../accounts/sessions.js';
 import { REDIS } from '../infrastructure/redis.module.js';
-import { ConsoleGate, ConsoleSession, readToken, viewer, writeToken } from './guard.js';
+import { CMS_OWNER, ConsoleGate, ConsoleSession, readToken, viewer, writeToken } from './guard.js';
 import { serverHealth } from './server.js';
 
-export const FREE_ADMIN = Symbol('free-admin');
 export const CONSOLE_SECURITY = Symbol('platform-security');
 export const CONSOLE_VERSION = Symbol('platform-version');
 const DAY = 86_400_000;
@@ -71,6 +70,7 @@ const has = (q: string, ...values: string[]) =>
 export class ConsoleAccess {
   constructor(
     @Inject(DATA_SOURCE) private readonly source: DataSource,
+    @Inject(CMS_OWNER) private readonly owner: string | null,
     @Inject(CONSOLE_SECURITY) private readonly security: Security,
   ) {}
   @Post('login')
@@ -86,7 +86,7 @@ export class ConsoleAccess {
     // Kata sandi awal yang belum dipakai memasang autentikator hanya berlaku tiga hari.
     const stale =
       !!admin && !admin.mfa_confirmed_at && Date.now() - +admin.password_issued_at > 3 * DAY;
-    if (!known || !admin || stale) {
+    if (!known || !admin || admin.id !== this.owner || stale) {
       await this.security.loginResult(key, false);
       await audit(db, 'platform.login_failed', admin?.id ?? null);
       throw new UnauthorizedException('Email atau kata sandi salah.');
@@ -109,7 +109,7 @@ export class ConsoleAccess {
     const { uid, left } = await this.security.attempt(ticket, 'platform');
     await ensureConnected(this.source);
     const db = this.source.manager;
-    const admin = await findAdmin(db, { id: uid });
+    const admin = uid === this.owner ? await findAdmin(db, { id: uid }) : undefined;
     const step = admin?.mfa_secret
       ? matchTotp(this.security.openSecret(uid, admin.mfa_secret), code, Number(admin.last_step))
       : null;
@@ -144,7 +144,7 @@ export class ConsoleAccess {
 export class ConsoleController {
   constructor(
     @Inject(DATA_SOURCE) private readonly source: DataSource,
-    @Inject(FREE_ADMIN) private readonly freeAdmin: string | null,
+    @Inject(CMS_OWNER) private readonly owner: string | null,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(CONSOLE_VERSION) private readonly version: string,
   ) {}
@@ -215,12 +215,12 @@ export class ConsoleController {
     // Pembaruan otomatis layar yang sama tidak dicatat berulang.
     if (req.headers['x-pos-idle'] !== '1')
       await audit(this.source.manager, 'platform.shop_viewed', viewer(req).id, id);
-    return { ...row, devices: tills, canManageFree: viewer(req).id === this.freeAdmin };
+    return { ...row, devices: tills, canManageFree: viewer(req).id === this.owner };
   }
   @Post('shops/:id/free')
   async free(@Req() req: FastifyRequest, @Param('id') value: string, @Body() body: unknown) {
     const admin = viewer(req).id;
-    if (admin !== this.freeAdmin) throw new ForbiddenException();
+    if (admin !== this.owner) throw new ForbiddenException();
     const id = parse(z.uuid(), value);
     const { enabled } = parse(z.strictObject({ enabled: z.boolean() }), body);
     if (!(await this.read(req, id).shops()).length) throw new NotFoundException();

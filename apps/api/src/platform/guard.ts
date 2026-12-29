@@ -14,6 +14,7 @@ import type { DataSource } from 'typeorm';
 import { DATA_SOURCE, ensureConnected } from '@pos/backend-shared-kernel/database';
 import { sessionAdmin } from '@pos/backend-platform';
 
+export const CMS_OWNER = Symbol('cms-owner');
 export const ALLOWED = Symbol('platform-allowlist');
 const cookieName = '__Host-pos-admin';
 const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i;
@@ -54,10 +55,13 @@ export function writeToken(reply: FastifyReply, token: string) {
  */
 @Injectable()
 export class ConsoleGate implements CanActivate {
-  constructor(@Inject(ALLOWED) private readonly allowed: (ip: string) => boolean) {}
+  constructor(
+    @Inject(CMS_OWNER) private readonly owner: string | null,
+    @Inject(ALLOWED) private readonly allowed: (ip: string) => boolean,
+  ) {}
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<FastifyRequest>();
-    if (!this.allowed(req.ip)) throw new NotFoundException();
+    if (!this.owner || !this.allowed(req.ip)) throw new NotFoundException();
     if (req.headers['x-pos-console'] !== '1') throw new ForbiddenException();
     return true;
   }
@@ -73,14 +77,17 @@ export function viewer(req: FastifyRequest): Viewer {
 /** Sesi pengelola wajib. Pembaruan otomatis layar tidak memperpanjang batas diam 30 menit. */
 @Injectable()
 export class ConsoleSession implements CanActivate {
-  constructor(@Inject(DATA_SOURCE) private readonly source: DataSource) {}
+  constructor(
+    @Inject(CMS_OWNER) private readonly owner: string | null,
+    @Inject(DATA_SOURCE) private readonly source: DataSource,
+  ) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<FastifyRequest>();
     const token = readToken(req);
     if (!token) throw new UnauthorizedException();
     await ensureConnected(this.source);
     const id = await sessionAdmin(this.source.manager, token, req.headers['x-pos-idle'] !== '1');
-    if (!id) throw new UnauthorizedException('Sesi berakhir. Masuk ulang.');
+    if (!id || id !== this.owner) throw new UnauthorizedException('Sesi berakhir. Masuk ulang.');
     viewers.set(req, { id, token });
     return true;
   }

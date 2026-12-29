@@ -6,7 +6,7 @@ const [first = '', second = ''] = process.argv.slice(2);
 if (first === '--id') {
   const id = await adminId(url, second);
   if (!id) throw new Error('Pengelola aktif tidak ditemukan.');
-  process.stdout.write('FREE_PLAN_ADMIN_ID=' + id + '\n');
+  process.stdout.write('CMS_OWNER_ID=' + id + '\n');
 } else if (first === '--off') {
   if (!(await disableAdmin(url, second))) throw new Error('Pengelola tidak ditemukan.');
   process.stdout.write('Akses pengelola dimatikan.\n');

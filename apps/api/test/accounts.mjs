@@ -26,7 +26,7 @@ process.env.QRIS_STORAGE_KEY = randomUUID().replaceAll('-', '') + randomUUID().r
 process.env.QRIS_ENABLED_PROFILES = 'ID.TEST.WWW';
 const env = loadEnv({
   ...process.env,
-  FREE_PLAN_ADMIN_ID: randomUUID(),
+  CMS_OWNER_ID: randomUUID(),
   BILLING_CONFIRMATION_TOKEN: randomUUID(),
   NODE_ENV: 'test',
   LOG_LEVEL: 'error',

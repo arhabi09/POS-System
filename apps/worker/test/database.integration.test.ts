@@ -120,6 +120,7 @@ describe('Fondasi PostgreSQL', () => {
   it('menerbitkan dan mematikan akun pengelola platform hanya lewat migrator', async () => {
     await expect(issueAdmin(url, 'bukan-email', 'Rani')).rejects.toThrow(/Gunakan/);
     const first = await issueAdmin(url, 'Rani@Example.com', 'Rani');
+    await expect(issueAdmin(url, 'lain@example.com', 'Lain')).rejects.toThrow(/akun kedua/);
     await owner.query("UPDATE platform.admins SET mfa_confirmed_at=now(),mfa_secret='x'");
     await owner.query(
       "INSERT INTO platform.sessions(admin_id,token_hash) SELECT id,'t' FROM platform.admins",
@@ -135,6 +136,7 @@ describe('Fondasi PostgreSQL', () => {
     ).resolves.toEqual([{ email: 'rani@example.com', mfa_confirmed_at: null, revoked: true }]);
     await expect(disableAdmin(url, 'rani@example.com')).resolves.toBe(true);
     await expect(adminId(url, 'rani@example.com')).resolves.toBeUndefined();
+    await expect(issueAdmin(url, 'lain@example.com', 'Lain')).rejects.toThrow(/akun kedua/);
     await expect(disableAdmin(url, 'lain@example.com')).resolves.toBe(false);
     await expect(app.query('DELETE FROM platform.admins')).rejects.toThrow(/permission denied/);
   });

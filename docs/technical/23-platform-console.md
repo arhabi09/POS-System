@@ -1,8 +1,8 @@
 # TDD 23 — Konsol pemantauan platform
 
-Draft v0.2 · 29 Desember 2026
+Draft v0.3 · 29 Desember 2026
 
-Dokumen ini menjabarkan kebutuhan [OPS-01 sampai OPS-07](../prd.md#konsol-pengelola-platform). Konsol dipakai tim pengelola untuk memantau aplikasi, bukan oleh pemilik toko. Aturan dasar superadmin tetap di [TDD 04](04-multi-tenancy.md#akses-superadmin) dan [TDD 06](06-authentication.md#superadmin).
+Dokumen ini menjabarkan kebutuhan [OPS-01 sampai OPS-07](../prd.md#konsol-pengelola-platform). Hanya pemilik platform yang dapat memakai konsol. Aturan dasar superadmin tetap di [TDD 04](04-multi-tenancy.md#akses-superadmin) dan [TDD 06](06-authentication.md#superadmin).
 
 ## Batas
 
@@ -12,11 +12,13 @@ Dokumen ini menjabarkan kebutuhan [OPS-01 sampai OPS-07](../prd.md#konsol-pengel
 
 ## Akses Free
 
-1. Ambil UUID akun konsol pemilik melalui `pnpm admin:id <email>`. Perintah ini membaca akun aktif tanpa menerbitkan ulang kata sandi atau mereset autentikator.
-2. Pasang satu UUID tersebut sebagai `FREE_PLAN_ADMIN_ID` pada lingkungan API dan mulai ulang API. Tanpa variabel ini tidak ada pengelola yang bisa mengubah Free. Menghapusnya tidak mencabut akses toko yang sudah diberikan.
+Satu identitas mengatur seluruh konsol, termasuk pemberian dan pencabutan Free.
+
+1. Pada instalasi baru, [buat akun pertama](#masuk-dan-sesi). Ambil UUID akun konsol pemilik melalui `pnpm admin:id <email>`. Perintah ini membaca akun aktif tanpa menerbitkan ulang kata sandi atau mereset autentikator.
+2. Pasang UUID sebagai `CMS_OWNER_ID` di lingkungan API dan mulai ulang API. Ganti konfigurasi lama `FREE_PLAN_ADMIN_ID` jika ada. Tanpa `CMS_OWNER_ID`, seluruh API konsol mengembalikan 404. Menghapusnya tidak mencabut akses toko yang sudah diberikan.
 3. Masuk dengan autentikator, buka **Toko**, pilih usaha dan konfirmasi **Berikan Free** atau **Cabut Free**. Periksa nama usaha sebelum menyetujui.
 
-Server membandingkan UUID sesi dengan konfigurasi. Detail mengembalikan `canManageFree` tanpa membuka UUID pemilik. API memeriksa sesi dan cakupan toko, memilih tenant dalam transaksi, mengunci langganan dan memeriksa [syarat Free](../database/03-subscription.md#paket-dan-harga). Perubahan dan kedua jejak audit harus berhasil bersama. Akun lain mendapat 403. Perubahan yang sudah kedaluwarsa atau bertentangan dengan tagihan mendapat 422.
+Server membandingkan UUID sesi dengan konfigurasi. Detail mengembalikan `canManageFree` tanpa membuka UUID pemilik. API memeriksa sesi dan cakupan toko, memilih tenant dalam transaksi, mengunci langganan dan memeriksa [syarat Free](../database/03-subscription.md#paket-dan-harga). Perubahan dan kedua jejak audit harus berhasil bersama. Sesi milik akun lain mendapat 401. Perubahan yang sudah kedaluwarsa atau bertentangan dengan tagihan mendapat 422.
 
 ## Susunan
 
@@ -55,12 +57,14 @@ Penjagaan ini menahan kebocoran karena query yang keliru atau celah injeksi. Pro
 
 ## Masuk dan sesi
 
-1. Akun hanya dibuat dari server dengan `pnpm admin:issue <email> "<nama>"`. Perintah memakai `MIGRATOR_DATABASE_URL`, mencetak kata sandi acak sekali, melepas autentikator lama dan mengakhiri semua sesi akun itu. Di server production yang sudah dibangun, jalankan `node dist/admin.cli.js <email> "<nama>"` dari `apps/worker`.
+1. Akun pertama hanya dibuat dari server dengan `pnpm admin:issue <email> "<nama>"`. Penerbitan mengunci tabel akun dan menolak email berbeda sekalipun pemilik dinonaktifkan. Menjalankan ulang untuk email pemilik mereset akses. Perintah memakai `MIGRATOR_DATABASE_URL`, mencetak kata sandi acak sekali, melepas autentikator lama dan mengakhiri semua sesi akun itu. Di server production yang sudah dibangun, jalankan `node dist/admin.cli.js <email> "<nama>"` dari `apps/worker`.
 2. `pnpm admin:issue --off <email>` mematikan akses. Riwayat akun tetap tersimpan.
 3. Login pertama wajib memasang autentikator. Kata sandi awal yang tidak dipakai dalam tiga hari hangus.
 4. Login berikutnya memerlukan kata sandi dan kode enam digit. Satu kode hanya berlaku sekali. Tidak ada kode pemulihan. Autentikator yang hilang diganti lewat perintah nomor 1.
 5. Sesi disimpan di cookie `__Host-pos-admin` dengan `HttpOnly`, `Secure` dan `SameSite=Strict`. Sesi berakhir setelah 30 menit tanpa aktivitas atau 8 jam sejak masuk.
 6. Layar memperbarui data tiap menit selama tab terlihat. Pembaruan tanpa aktivitas pengguna mengirim `X-Pos-Idle: 1` dan tidak memperpanjang sesi.
+
+Periksa UUID pemilik sebelum menerbitkan tiket, saat verifikasi autentikator dan saat memvalidasi sesi. Halaman masuk dapat dimuat tanpa sesi. Lindungi akses server, konfigurasi dan akun migrator karena pihak yang menguasainya dapat mengubah pemilik atau menerbitkan ulang kredensial.
 
 Tiket, hitungan gagal dan tabel pengelola terpisah dari akun usaha. Token usaha ditolak di `/v1/platform/*`, dan sesi pengelola ditolak di jalur lain.
 
@@ -120,3 +124,4 @@ Pencatatan berjalan setelah respons dan dibatasi lima sekaligus. Bila database m
 |---|---|---|
 | 0.1 | 24 Desember 2026 | Tetapkan batas, data, akses, API dan keterbatasan konsol pemantauan platform. |
 | 0.2 | 29 Desember 2026 | Tambahkan otorisasi satu pengelola, konfigurasi dan audit Free. |
+| 0.3 | 29 Desember 2026 | Ganti izin Free terpisah dengan satu identitas pemilik untuk seluruh CMS dan cegah akun kedua. |

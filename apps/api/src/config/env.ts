@@ -33,8 +33,12 @@ const envSchema = z.object({
    * Tanpa ini setiap pengunjung di belakang proxy terbaca sebagai satu alamat.
    */
   TRUST_PROXY: networks,
+  /** Konsol ditutup bila UUID pemilik belum dipasang. */
+  CMS_OWNER_ID: z
+    .uuid()
+    .transform((id) => id.toLowerCase())
+    .optional(),
   /** Alamat yang boleh membuka konsol platform. Kosong berarti tidak dibatasi alamat. */
-  FREE_PLAN_ADMIN_ID: z.uuid().optional(),
   ADMIN_ALLOWED_IPS: networks,
   /** Kunci AES-256 untuk rahasia autentikator, 32 byte dalam hex. */
   MFA_ENCRYPTION_KEY: z

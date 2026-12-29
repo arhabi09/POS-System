@@ -16,7 +16,7 @@ const decode = (text) => {
 };
 const now = () => Math.floor(Date.now() / 30000);
 
-/** Konsol platform: OPS-01 sampai OPS-06. Akun dibuat langsung oleh migrator seperti perintah CLI. */
+/** Konsol platform: OPS-01 sampai OPS-07. Akun dibuat langsung oleh migrator seperti perintah CLI. */
 export async function platformTests({ app, env, owner, freeTenant, password: ownerPassword }) {
   const migrator = new DataSource({ type: 'postgres', url: env.MIGRATOR_DATABASE_URL });
   await migrator.initialize();
@@ -25,7 +25,7 @@ export async function platformTests({ app, env, owner, freeTenant, password: own
   const password = randomUUID();
   const [{ id: admin }] = await migrator.query(
     'INSERT INTO platform.admins(email,name,password_hash,id) VALUES($1,$2,$3,$4) RETURNING id',
-    [email, 'Pengelola', await hashPassword(password), env.FREE_PLAN_ADMIN_ID],
+    [email, 'Pengelola', await hashPassword(password), env.CMS_OWNER_ID],
   );
   const call = async (
     url,
@@ -234,7 +234,7 @@ export async function platformTests({ app, env, owner, freeTenant, password: own
           HealthModule.register(env),
           ConsoleModule.register({
             ...env,
-            FREE_PLAN_ADMIN_ID: randomUUID(),
+            CMS_OWNER_ID: randomUUID(),
             ADMIN_ALLOWED_IPS: ['203.0.113.0/24'],
           }),
         ],
@@ -242,21 +242,33 @@ export async function platformTests({ app, env, owner, freeTenant, password: own
     );
     await limited.init();
     try {
-      await call(path + '/free', {
-        cookie: last,
-        body: { enabled: true },
-        headers: { 'x-forwarded-for': '203.0.113.9' },
-        on: limited,
-        status: 403,
-      });
+      const headers = { 'x-forwarded-for': '203.0.113.9' };
       await call('me', { cookie: last, status: 404, on: limited });
-      await call('me', {
-        cookie: last,
-        on: limited,
-        headers: { 'x-forwarded-for': '203.0.113.9' },
+      // Sesi, kata sandi dan tiket sah milik UUID lama ditolak setelah konfigurasi berganti.
+      const denied = { cookie: last, on: limited, headers, status: 401 };
+      for (const route of ['me', 'overview', 'shops', path, 'devices', 'server'])
+        await call(route, denied);
+      await call(path + '/free', { ...denied, body: { enabled: true } });
+      await call('login', { ...denied, body: { email, password } });
+      const pending = await call('login', { body: { email, password } });
+      await migrator.query('UPDATE platform.admins SET last_step=0 WHERE id=$1', [admin]);
+      await call('verify', {
+        ...denied,
+        body: { ticket: pending.data.ticket, code: totpAt(secret, now()) },
       });
     } finally {
       await limited.close();
+    }
+    const unset = { ...env, CMS_OWNER_ID: undefined };
+    const closed = await createApp(unset, {
+      extraImports: [HealthModule.register(unset), ConsoleModule.register(unset)],
+    });
+    await closed.init();
+    try {
+      await call('login', { body: { email, password }, on: closed, status: 404 });
+      await call('me', { cookie: last, on: closed, status: 404 });
+    } finally {
+      await closed.close();
     }
     // Tiket diputus di tengah: Redis menolak perintah karena tipe kunci berbeda.
     const { createHash } = await import('node:crypto');

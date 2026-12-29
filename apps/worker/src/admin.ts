@@ -15,6 +15,13 @@ export async function issueAdmin(url: string, email: string, name: string): Prom
   await db.connect();
   try {
     await db.query('BEGIN');
+    // Dua penerbitan pertama yang bersamaan tidak boleh membuat dua pemilik.
+    await db.query('LOCK TABLE platform.admins IN SHARE ROW EXCLUSIVE MODE');
+    const existing = await db.query('SELECT 1 FROM platform.admins WHERE email<>$1 LIMIT 1', [
+      address,
+    ]);
+    if (existing.rowCount)
+      throw new Error('Konsol sudah memiliki pemilik. Pembuatan akun kedua ditolak.');
     const { rows } = await db.query<{ id: string }>(
       `INSERT INTO platform.admins(email,name,password_hash) VALUES($1,$2,$3) ON CONFLICT(email) DO UPDATE SET
  name=excluded.name,password_hash=excluded.password_hash,password_issued_at=now(),mfa_secret=NULL,mfa_confirmed_at=NULL,
@@ -32,6 +39,9 @@ export async function issueAdmin(url: string, email: string, name: string): Prom
     );
     await db.query('COMMIT');
     return password;
+  } catch (error) {
+    await db.query('ROLLBACK');
+    throw error;
   } finally {
     await db.end();
   }
