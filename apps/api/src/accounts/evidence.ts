@@ -3,9 +3,16 @@ import type { FastifyRequest } from 'fastify';
 import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
 import { uploadEvidence, completeEvidence, evidenceInput } from '@pos/backend-file-storage';
+import { reserveUpload } from '@pos/backend-subscription';
 import { scope } from './sales.js';
 import { parse } from './security.js';
 import { Sessions } from './sessions.js';
+
+async function upload(db: EntityManager, tid: string, mid: string, body: unknown) {
+  const data = parse(evidenceInput, body);
+  await reserveUpload(db, data.size);
+  return uploadEvidence(db, tid, mid, data);
+}
 
 function check(grants: readonly string[]) {
   if (
@@ -51,15 +58,11 @@ export class EvidenceController {
 
   @Post('files/uploads')
   upload(@Req() req: FastifyRequest, @Body() body: unknown) {
-    return this.run(req, false, (db, tid, mid) =>
-      uploadEvidence(db, tid, mid, parse(evidenceInput, body)),
-    );
+    return this.run(req, false, (db, tid, mid) => upload(db, tid, mid, body));
   }
   @Post('identity/cashier/files/uploads')
   cashierUpload(@Req() req: FastifyRequest, @Body() body: unknown) {
-    return this.run(req, true, (db, tid, mid) =>
-      uploadEvidence(db, tid, mid, parse(evidenceInput, body)),
-    );
+    return this.run(req, true, (db, tid, mid) => upload(db, tid, mid, body));
   }
   @Post('files/:id/complete')
   complete(@Req() req: FastifyRequest, @Param('id') id: string) {

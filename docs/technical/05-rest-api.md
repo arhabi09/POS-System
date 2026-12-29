@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.18 · 24 Desember 2026
+Aktif v1.21 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -210,7 +210,7 @@ Gunakan awalan `/v1/purchasing/:outlet`. Akses memerlukan izin melihat pemasok d
 
 ## Langganan modul 8
 
-- `POST /v1/billing` khusus Owner aktif. [Kontrak](../../packages/contracts/src/billing.ts) menerima `view`, `order` dengan paket, siklus, add-on dan satu voucher opsional, `renew` dengan `enabled`, atau `void` dengan ID tagihan terbuka. Respons memuat status, pemakaian, kuota, pengingat, paket berikutnya dan riwayat tagihan.
+- `POST /v1/billing` khusus Owner aktif. [Kontrak](../../packages/contracts/src/billing.ts) menerima `view`, `order` dengan paket, siklus, add-on dan satu voucher opsional, `renew` dengan `enabled`, atau `void` dengan ID tagihan terbuka. Respons memuat status, pemakaian, kuota, pengingat, paket berikutnya dan riwayat tagihan. `storageBytes` menunjukkan pemakaian ruang. Saat `free=true`, `choice.plan` menunjukkan Lite sebagai acuan kuota. Abaikan tanggal asal untuk masa berlaku Free. Hanya `view` yang diizinkan.
 - `GET /v1/billing/:id/pdf` mengunduh invoice milik usaha aktif berdasarkan nilai saat terbit.
 - `POST /v1/billing/confirm` khusus layanan platform tepercaya melalui TLS. Gunakan Bearer `BILLING_CONFIRMATION_TOKEN` minimal 32 karakter. Endpoint dinonaktifkan jika token kosong. Layanan memverifikasi pembayaran di penyedia sebelum meneruskan tenant, invoice, event, transaction, amount, currency IDR dan paid. Server memeriksa tagihan dan nominal, lalu mencatat hasil secara idempoten. Jangan simpan token di aplikasi klien. Gateway komersial belum terhubung.
 - Saat akses jual dibatasi, respons login kasir memuat `syncOnly` tanpa paket PIN. Perangkat mengirim antrean lama dan kembali ke layar PIN. Lihat [aturan akses](../database/03-subscription.md#implementasi-modul-8).
@@ -234,7 +234,9 @@ Owner menggunakan `POST /v1/audit` dengan [kontrak audit](../../packages/contrac
 
 ## Konsol platform
 
-Jalur `/v1/platform/*` khusus akun pengelola. Daftar endpoint, header dan aturannya ada di [TDD 23](23-platform-console.md#api).
+Pemilik membaca indikator dan daftar operasi serta mengonfirmasi perubahan lewat [kontrak operasi](../../packages/contracts/src/operations.ts). Jalur terpisah `POST /v1/telemetry` menerima [kategori error klien](17-observability.md#telemetri-klien) dengan batas 30 laporan per menit per alamat IP. Jalur ini tidak dapat membaca data.
+
+Jalur `/v1/platform/*` khusus satu pemilik platform. Tanpa konfigurasi pemilik, seluruh jalur ini mengembalikan 404. Daftar endpoint, header dan aturannya ada di [TDD 23](23-platform-console.md#api).
 
 ## Riwayat perubahan
 
@@ -260,3 +262,6 @@ Jalur `/v1/platform/*` khusus akun pengelola. Daftar endpoint, header dan aturan
 | 1.16 | 24 Desember 2026 | Tambahkan jenis usaha pada profil dan `fnb` pada status kasir. |
 | 1.17 | 24 Desember 2026 | Tambahkan endpoint kata sandi, verifikasi dua langkah, reset PIN dan angka batas request. |
 | 1.18 | 24 Desember 2026 | Tautkan endpoint konsol platform. |
+| 1.19 | 29 Desember 2026 | Perjelas respons langganan, kuota berkas dan pembatasan Free. |
+| 1.20 | 29 Desember 2026 | Tegaskan pembatasan seluruh API konsol. |
+| 1.21 | 29 Desember 2026 | Rujuk API operasi CMS dan penerimaan telemetri klien. |

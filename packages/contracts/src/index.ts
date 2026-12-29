@@ -17,3 +17,4 @@ export * from './reports';
 export * from './billing';
 export * from './audit';
 export * from './platform';
+export * from './operations';

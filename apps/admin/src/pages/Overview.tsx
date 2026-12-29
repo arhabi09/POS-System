@@ -1,3 +1,4 @@
+import { Business } from './Operations';
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, CircleAlert, CircleCheck, TriangleAlert } from 'lucide-react';
@@ -63,6 +64,7 @@ export function OverviewPage() {
   const down = data?.services.filter((s) => !s.up) ?? [];
   return (
     <Page title="Ringkasan" live={live}>
+      <Business />
       {data && (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

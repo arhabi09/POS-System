@@ -54,7 +54,10 @@ export async function shops(db: EntityManager, token: string, only: string | nul
   if (!price) throw new Error('Harga paket belum tersedia.');
   const rows = await db.query<ShopRow[]>('SELECT * FROM platform.shops($1,$2)', [token, only]);
   return rows.map((row): { shop: PlatformShop; owner: Contact } => {
-    const max = limits({ plan: row.plan, months: 1, addons: row.packs }, price.body);
+    const free = row.subscription_status === 'free';
+    const max = free
+      ? price.body.limits.Lite
+      : limits({ plan: row.plan, months: 1, addons: row.packs }, price.body);
     const usage = (key: keyof Checkout['addons']) => ({ used: row[key], limit: max[key] });
     return {
       owner: { name: row.owner_name, email: row.owner_email },
@@ -63,13 +66,15 @@ export async function shops(db: EntityManager, token: string, only: string | nul
         name: row.name,
         businessType: row.business_type,
         createdAt: row.created_at.toISOString(),
-        plan: row.plan,
-        state: status(
-          row.subscription_status === 'trialing',
-          row.subscription_status === 'cancelled',
-          +row.deadline,
-          now,
-        ),
+        plan: free ? 'Free' : row.plan,
+        state: free
+          ? 'active'
+          : status(
+              row.subscription_status === 'trialing',
+              row.subscription_status === 'cancelled',
+              +row.deadline,
+              now,
+            ),
         deadline: row.deadline.toISOString(),
         usage: {
           outlets: usage('outlets'),

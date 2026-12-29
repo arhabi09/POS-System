@@ -1,3 +1,4 @@
+import { observeFaults } from '@pos/ui-web';
 import { KitchenPage } from './fnb/Kitchen';
 import { BooksPage } from './books/Books';
 import { PurchasesPage } from './purchasing/Purchases';
@@ -111,4 +112,5 @@ declare module '@tanstack/react-router' {
   }
 }
 const container = document.getElementById('root');
-if (container) createRoot(container).render(<RouterProvider router={router} />);
+if (container)
+  createRoot(container, observeFaults('web')).render(<RouterProvider router={router} />);

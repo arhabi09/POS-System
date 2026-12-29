@@ -24,7 +24,7 @@ import {
   Merchant1797836402000,
   PaymentOperations1797836401000,
 } from '@pos/backend-payment';
-import { PlatformConsole1798146000000 } from '@pos/backend-platform';
+import { Operations1798534800000, PlatformConsole1798146000000 } from '@pos/backend-platform';
 import { FractionalUnits1798050000000, Catalog1797562809000 } from '@pos/backend-catalog';
 import { Prices1797562810000 } from '@pos/backend-pricing';
 import {
@@ -42,7 +42,11 @@ import {
   StockJournal1797562812000,
   AccountsTemplate1797562806000,
 } from '@pos/backend-accounting';
-import { Billing1797987600000, Trials1797562805000 } from '@pos/backend-subscription';
+import {
+  PublicPlans1798502400000,
+  Billing1797987600000,
+  Trials1797562805000,
+} from '@pos/backend-subscription';
 import {
   CostAdjustments1798030000000,
   SaleStock1797562818000,
@@ -139,6 +143,8 @@ export async function migrate(
       AccountSecurity1798124400000,
       OwnerPinReset1798124400001,
       PlatformConsole1798146000000,
+      PublicPlans1798502400000,
+      Operations1798534800000,
     ],
   });
   await db.initialize();

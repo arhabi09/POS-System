@@ -39,11 +39,17 @@ async function readSubscription(db: EntityManager, lock: boolean) {
   );
   if (!row) return undefined;
   row.pricing.monthly.Enterprise = row.contract;
+  const free = row.status === 'free';
+  if (free) {
+    row.plan = 'Lite';
+    row.packs = { outlets: 0, staff: 0, devices: 0, products: 0 };
+  }
   const trial = row.status === 'trialing';
-  const state = status(trial, row.status === 'cancelled', +row.deadline, +row.at);
+  const state = free ? 'active' : status(trial, row.status === 'cancelled', +row.deadline, +row.at);
   const choice = { plan: row.plan, months: row.months, addons: row.packs };
   return {
     ...row,
+    free,
     started: trial ? new Date(+row.deadline - 14 * 86400000) : row.started,
     choice,
     state,

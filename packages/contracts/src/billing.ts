@@ -1,5 +1,5 @@
 import { z } from 'zod';
-export const plans = ['Starter', 'Business', 'Enterprise'] as const;
+export const plans = ['Lite', 'Starter', 'Business', 'Enterprise'] as const;
 export const resources = ['outlets', 'staff', 'devices', 'products'] as const;
 export const cycles = [1, 3, 6, 12] as const;
 const n = z.int().min(0).max(100);
@@ -50,7 +50,10 @@ export type Invoice = {
   paid: string | null;
   reference: string | null;
 };
+export const storageMB = { Lite: 250, Starter: 1000, Business: 5000, Enterprise: null } as const;
 export type Billing = {
+  free: boolean;
+  storageBytes: number;
   choice: Checkout;
   status: string;
   auto: boolean;

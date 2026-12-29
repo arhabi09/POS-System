@@ -1,3 +1,4 @@
+import { observeFaults } from '@pos/ui-web';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -15,6 +16,8 @@ import './style.css';
 import { platformDevice, shopStates, type PlatformDevice, type PlatformShop } from '@pos/contracts';
 import { ThemeStyles } from '@pos/ui-web';
 import { z } from 'zod';
+import { sections } from '@pos/contracts';
+import { Operations } from './pages/Operations';
 import { SignIn } from './SignIn';
 import { Empty, Shell } from './Shell';
 import { ConsoleProvider, useConsole } from './session';
@@ -79,9 +82,23 @@ const devices = createRoute({
   validateSearch: z.object({ kondisi: platformDevice.shape.health.optional().catch(undefined) }),
   component: DevicesRoute,
 });
+const operations = createRoute({
+  getParentRoute: () => root,
+  path: '/ops/$section',
+  validateSearch: z.object({ shop: z.uuid().optional().catch(undefined) }),
+  component: OpsRoute,
+});
+function OpsRoute() {
+  const { section: key }: { section?: string } = useParams({ strict: false });
+  const { shop }: { shop?: string | undefined } = useSearch({ strict: false });
+  const choice = z.enum(sections).safeParse(key);
+  if (!choice.success) return <Empty text="Halaman tidak ditemukan." />;
+  return <Operations key={choice.data + (shop ?? '')} section={choice.data} shop={shop} />;
+}
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: OverviewPage }),
+    operations,
     shops,
     shop,
     devices,
@@ -94,4 +111,5 @@ declare module '@tanstack/react-router' {
   }
 }
 const container = document.getElementById('root');
-if (container) createRoot(container).render(<RouterProvider router={router} />);
+if (container)
+  createRoot(container, observeFaults('cms')).render(<RouterProvider router={router} />);

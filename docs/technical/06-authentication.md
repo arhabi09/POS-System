@@ -1,6 +1,6 @@
 # TDD 06 — Autentikasi
 
-Aktif v1.4 · 24 Desember 2026
+Aktif v1.5 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
 
@@ -122,6 +122,8 @@ Risiko yang diterima: PIN enam digit dapat ditebak jika database perangkat berha
 
 ## Superadmin
 
+Identitas pemilik tunggal wajib cocok pada pemeriksaan kata sandi, penukaran tiket TOTP dan setiap permintaan bersesi. Lihat [konfigurasi konsol](23-platform-console.md#akses-free).
+
 - Login memakai email, kata sandi dan TOTP wajib. Passkey WebAuthn direncanakan menyusul sebagai metode utama.
 - Sesi berakhir setelah 30 menit tidak aktif dan paling lama 8 jam.
 - Akses dapat dibatasi ke allowlist IP atau VPN.
@@ -151,3 +153,4 @@ Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key 
 | 1.2 | 18 Desember 2026 | Catat sesi pengelola, registrasi terminal dan batas PIN Android. |
 | 1.3 | 24 Desember 2026 | Catat pemulihan dan perubahan kata sandi, verifikasi dua langkah, reset PIN dan proxy tepercaya. |
 | 1.4 | 24 Desember 2026 | Catat autentikasi superadmin yang diterapkan untuk konsol platform. |
+| 1.5 | 29 Desember 2026 | Ikat sesi dan proses masuk konsol ke akun pemilik. |

@@ -24,6 +24,7 @@
     "db:migrate": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker db migrate",
     "db:rollback": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker db rollback",
     "db:seed": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker db seed",
+    "admin:id": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker run admin --id",
     "admin:issue": "pnpm turbo run build --filter=@pos/worker... && pnpm --filter @pos/worker run admin",
     "dev:admin": "turbo run dev --filter=@pos/admin",
     "prepare": "husky",

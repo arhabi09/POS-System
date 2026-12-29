@@ -1,3 +1,4 @@
+import { plans } from './billing';
 import { z } from 'zod';
 export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 export const loginSchema = z.strictObject({
@@ -55,7 +56,7 @@ export const workspaceSchema = z.strictObject({
   name: z.string().trim().min(1).max(120),
   outlet: z.string().trim().min(1).max(120),
   businessType: z.enum(businessTypes),
-  plan: z.enum(['Starter', 'Business', 'Enterprise']),
+  plan: z.enum(plans),
 });
 export const businessProfileSchema = z.strictObject({
   name: workspaceSchema.shape.name,

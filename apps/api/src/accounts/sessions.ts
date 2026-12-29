@@ -56,7 +56,7 @@ async function state(db: EntityManager, uid: string, tid: string | null): Promis
     ? 'Langganan berakhir · Penjualan baru dinonaktifkan'
     : sub.state === 'past_due'
       ? 'Masa tenggang · Segera lunasi tagihan'
-      : !sub.prepaid && [1, 3, 7].includes(days)
+      : !sub.free && !sub.prepaid && [1, 3, 7].includes(days)
         ? 'Langganan berakhir dalam ' + String(days) + ' hari'
         : '';
   const { mid, is_owner, is_primary_owner, roles, outlets, outletNames } = grants;
@@ -71,7 +71,7 @@ async function state(db: EntityManager, uid: string, tid: string | null): Promis
       roles,
       outlets,
       outletNames,
-      plan: sub.plan,
+      plan: sub.free ? 'Free' : sub.plan,
       ...(is_owner && billingNotice ? { billingNotice } : {}),
       outletCapacity: sub.limits.outlets,
       business_type:

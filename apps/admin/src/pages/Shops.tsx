@@ -1,21 +1,26 @@
+import { labels } from '../labels';
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { platformShopDetail, platformShops, shopStates, type PlatformShop } from '@pos/contracts';
-import { Badge, Card, Table } from '@pos/ui-web';
+import { z } from 'zod';
+import { request } from '../api';
+import { Confirm, Button, Badge, Card, Table } from '@pos/ui-web';
 import { ago, businessText, date, number, stateText } from '../format';
 import { Chips, Empty, Page, Pager, Section } from '../Shell';
 import { useLive } from '../session';
 import { DeviceTable, SearchBox, Stat, queryOf } from '../parts';
 
 const deadline = (shop: PlatformShop) =>
-  ({
-    trialing: 'Uji coba sampai ',
-    active: 'Aktif sampai ',
-    cancelled: 'Berhenti ',
-    past_due: 'Jatuh tempo ',
-    suspended: 'Jatuh tempo ',
-    expired: 'Berakhir ',
-  })[shop.state] + date(shop.deadline);
+  shop.plan === 'Free'
+    ? 'Sampai dicabut'
+    : {
+        trialing: 'Uji coba sampai ',
+        active: 'Aktif sampai ',
+        cancelled: 'Berhenti ',
+        past_due: 'Jatuh tempo ',
+        suspended: 'Jatuh tempo ',
+        expired: 'Berakhir ',
+      }[shop.state] + date(shop.deadline);
 
 export function ShopsPage({ state }: { state: PlatformShop['state'] | undefined }) {
   const navigate = useNavigate();
@@ -115,6 +120,28 @@ export function ShopPage({ id }: { id: string }) {
   const live = useLive('shops/' + encodeURIComponent(id), platformShopDetail);
   const data = live.data;
   const shop = data?.shop;
+  const [target, setTarget] = useState<{ id: string; enabled: boolean }>();
+  const [saving, save] = useState(false);
+  const [error, fail] = useState('');
+  async function change() {
+    if (!shop || !data.canManageFree || saving || target?.id !== shop.id) return;
+    const { enabled } = target;
+    save(true);
+    fail('');
+    try {
+      await request(
+        'shops/' + encodeURIComponent(shop.id) + '/free',
+        z.object({ enabled: z.boolean() }),
+        { enabled },
+      );
+      live.reload();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'Perubahan gagal.');
+    } finally {
+      setTarget(undefined);
+      save(false);
+    }
+  }
   return (
     <>
       <Link to="/toko" className="text-sm font-semibold text-[var(--pos-action-primary)]">
@@ -134,10 +161,62 @@ export function ShopPage({ id }: { id: string }) {
       >
         {data && shop && (
           <>
+            {data.canManageFree && (
+              <Card>
+                <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                  <div>
+                    <strong>Akses Free</strong>
+                    <p className="text-sm text-[var(--pos-text-muted)]">
+                      {shop.invoiceSince
+                        ? 'Selesaikan tagihan terbuka dahulu.'
+                        : shop.plan !== 'Free' &&
+                            ['active', 'cancelled', 'past_due'].includes(shop.state)
+                          ? 'Tunggu hingga masa berbayar dan tenggang selesai.'
+                          : 'Kuota Lite tanpa tagihan sampai dicabut.'}
+                    </p>
+                  </div>
+                  <Button
+                    tone="secondary"
+                    disabled={
+                      saving ||
+                      live.loading ||
+                      !!shop.invoiceSince ||
+                      (shop.plan !== 'Free' &&
+                        !['trialing', 'expired', 'suspended'].includes(shop.state))
+                    }
+                    onClick={() => {
+                      setTarget({ id: shop.id, enabled: shop.plan !== 'Free' });
+                    }}
+                  >
+                    {shop.plan === 'Free' ? 'Cabut Free' : 'Berikan Free'}
+                  </Button>
+                  <Confirm
+                    open={target?.id === shop.id}
+                    title={target?.enabled ? 'Berikan Free?' : 'Cabut Free?'}
+                    body={
+                      target?.enabled
+                        ? shop.name + ' akan memakai kuota Lite tanpa tagihan sampai akses dicabut.'
+                        : shop.name +
+                          ' kembali ke masa berlaku paket asal. Jika sudah berakhir, penjualan baru akan dibatasi.'
+                    }
+                    action={target?.enabled ? 'Berikan Free' : 'Cabut Free'}
+                    danger={!target?.enabled}
+                    busy={saving}
+                    onCancel={() => {
+                      setTarget(undefined);
+                    }}
+                    onConfirm={() => {
+                      void change();
+                    }}
+                  />
+                  {error && <p role="alert">{error}</p>}
+                </div>
+              </Card>
+            )}
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <Stat
                 label="Langganan sampai"
-                value={date(shop.deadline)}
+                value={shop.plan === 'Free' ? 'Sampai dicabut' : date(shop.deadline)}
                 sub={
                   shop.invoiceSince
                     ? `Ada tagihan terbuka sejak ${date(shop.invoiceSince)}`
@@ -187,6 +266,32 @@ export function ShopPage({ id }: { id: string }) {
                 </Card>
               </Section>
             </div>
+            <Section title="Data platform">
+              <div className="flex flex-wrap gap-3">
+                {(
+                  [
+                    'staff',
+                    'subscriptions',
+                    'billing',
+                    'storage',
+                    'activity',
+                    'security',
+                    'sync',
+                    'audit',
+                  ] as const
+                ).map((section) => (
+                  <Link
+                    key={section}
+                    className="rounded-[var(--pos-radius-md)] bg-[var(--pos-action-secondary)] px-3 py-2 text-sm font-semibold text-[var(--pos-action-primary)]"
+                    to="/ops/$section"
+                    params={{ section }}
+                    search={{ shop: id }}
+                  >
+                    {labels[section]}
+                  </Link>
+                ))}
+              </div>
+            </Section>
             <Section title="Perangkat kasir">
               {data.devices.length ? (
                 <DeviceTable devices={data.devices} now={live.at} />

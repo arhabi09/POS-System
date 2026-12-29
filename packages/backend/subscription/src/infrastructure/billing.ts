@@ -3,6 +3,7 @@ import type { EntityManager } from 'typeorm';
 
 import {
   plans,
+  storageMB,
   resources,
   type Billing,
   type Invoice,
@@ -107,7 +108,7 @@ async function cancel(db: EntityManager, i: Invoice) {
     await db.query('UPDATE subscription.promos SET used=used-1 WHERE code=$1', [i.voucher]);
 }
 export async function remind(db: EntityManager, s: Sub) {
-  if (s.prepaid || s.state === 'cancelled' || s.status === 'cancelled') return;
+  if (s.free || s.prepaid || s.state === 'cancelled' || s.status === 'cancelled') return;
   const days = Math.ceil((+s.deadline - +s.at) / 86400000);
   if ([7, 3, 1].includes(days))
     await db.query('INSERT INTO subscription.reminders VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [
@@ -131,6 +132,7 @@ export async function billing(
 ): Promise<Billing> {
   const s = await subscription(db, true);
   check(s, 'Langganan tidak ditemukan.');
+  check(!s.free || c.type === 'view', 'Paket Free dikelola oleh pemilik platform.');
   let open = (await invoices(db)).find((i) => i.status === 'open');
   if (open?.kind === 'upgrade' && s.at >= s.deadline) {
     await cancel(db, open);
@@ -198,6 +200,8 @@ export async function billing(
   );
   return {
     used,
+    free: fresh.free,
+    storageBytes: await storageUsed(db),
     limits: fresh.limits,
     choice: fresh.choice,
     status: fresh.state,
@@ -207,7 +211,10 @@ export async function billing(
     next: fresh.upcoming,
     pricing: fresh.pricing,
     invoices: await invoices(db),
-    reminders: (fresh.prepaid || fresh.status === 'cancelled' || fresh.at >= fresh.deadline
+    reminders: (fresh.free ||
+    fresh.prepaid ||
+    fresh.status === 'cancelled' ||
+    fresh.at >= fresh.deadline
       ? []
       : reminders.slice(0, 1)
     ).map((r) => 'H-' + String(r.days) + ' · Masa berlaku paket segera berakhir.'),
@@ -285,4 +292,52 @@ export async function invoicePdf(db: EntityManager, id: string) {
     });
   });
   return Buffer.from(await pdf.save());
+}
+
+async function storageUsed(db: EntityManager) {
+  const [row] = await db.query<{ bytes: string }[]>(
+    "SELECT coalesce(sum(size),0) bytes FROM file_storage.files WHERE status IN ('ready','pending')",
+  );
+  return Number(row?.bytes ?? 0);
+}
+// Serialisasikan reservasi sampai baris pending tersimpan di transaksi pemanggil.
+export async function reserveUpload(db: EntityManager, bytes: number) {
+  const s = await subscription(db, true);
+  check(s?.enabled, 'Langganan tidak aktif.');
+  // Tutup reservasi lama sebelum memakai kembali ruangnya. Complete juga mengunci baris file.
+  await db.query(
+    "UPDATE file_storage.files SET status='rejected' WHERE status='pending' AND created_at<=now()-interval '24 hours'",
+  );
+  const max = storageMB[s.plan];
+  check(
+    max === null || (await storageUsed(db)) + bytes <= max * 1000000,
+    'Kuota penyimpanan paket habis.',
+  );
+}
+export async function changeFree(db: EntityManager, enabled: boolean, admin: string) {
+  const s = await subscription(db, true);
+  check(s, 'Langganan tidak ditemukan.');
+  check(s.free !== enabled, 'Status Free sudah berubah. Muat ulang detail toko.');
+  if (enabled) {
+    check(
+      !s.prepaid &&
+        !s.upcoming &&
+        (s.state === 'trialing' || s.state === 'expired' || s.state === 'suspended'),
+      'Masa berbayar atau tenggang belum selesai.',
+    );
+    check(
+      !(await db.query<unknown[]>("SELECT 1 FROM subscription.invoices WHERE status='open'"))
+        .length,
+      'Selesaikan atau batalkan tagihan terbuka dahulu.',
+    );
+  }
+  await db.query(
+    `UPDATE subscription.subscriptions SET automatic=false,status=CASE WHEN $1 THEN 'free' WHEN ends IS NULL THEN 'trialing' ELSE 'cancelled' END`,
+    [enabled],
+  );
+  await db.query('INSERT INTO subscription.events(tenant_id,event,body) VALUES($1,$2,$3)', [
+    s.tenant_id,
+    randomUUID(),
+    { admin, action: enabled ? 'grant_free' : 'revoke_free', plan: s.plan },
+  ]);
 }

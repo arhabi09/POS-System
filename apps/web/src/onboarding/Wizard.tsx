@@ -15,7 +15,7 @@ import {
   Store,
   TabletSmartphone,
 } from 'lucide-react';
-import { salesDaySchema, type SalesDay } from '@pos/contracts';
+import { plans, salesDaySchema, type SalesDay } from '@pos/contracts';
 import { z } from 'zod';
 import { toSession, useApp } from '../app/session';
 import { Alert, Button, Card, Field, Select, Soon, cx } from '../ui/kit';
@@ -330,7 +330,7 @@ function OutletStep({ draft, onChange }: { draft: Draft; onChange: (d: Draft) =>
           onChange({ ...draft, plan: e.target.value });
         }}
       >
-        {['Starter', 'Business', 'Enterprise'].map((p) => (
+        {plans.map((p) => (
           <option key={p}>{p}</option>
         ))}
       </Select>

@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.21 · 24 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.24 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -43,8 +43,8 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | SaaS-03 | Kelola langganan | Owner melihat tagihan, jatuh tempo dan riwayat bayar. Pembayaran terkonfirmasi mengaktifkan paket sekali meski konfirmasi diterima ulang. Tagihan aplikasi tidak masuk omzet toko. |
 | SaaS-04 | Tangani keterlambatan | Setelah pengingat H-7, H-3 dan H-1 serta masa tenggang 7 hari, blokir penjualan baru saat status diketahui perangkat. Izinkan sinkronisasi struk lama dan ekspor Owner. Setelah perpanjangan, akses kembali tanpa kehilangan data. |
 | SaaS-05 | Impor data awal | Pratinjau impor Excel menandai barcode ganda dan satuan tidak valid per baris. Pengguna dapat memperbaiki berkas sebelum konfirmasi. Impor stok awal hanya membukukan persediaan sekali. |
-| SaaS-06 | Pilih paket | Uji tiga paket dan siklus 1, 3, 6 atau 12 bulan. Trial 14 hari tanpa pembayaran berakhir dengan akses terbatas. Owner dapat mengaktifkan perpanjangan otomatis atau membatalkannya tanpa kehilangan sisa periode berbayar. |
-| SaaS-07 | Ubah paket dan kuota | Upgrade aktif setelah pembayaran prorata. Downgrade berlaku periode berikutnya. Simpan data yang melebihi batas, cegah penambahan terkait dan pulihkan kapasitas saat add-on aktif. |
+| SaaS-06 | Pilih paket | Uji empat [paket publik dan harganya](database/03-subscription.md#paket-dan-harga) dengan siklus 1, 3, 6 atau 12 bulan. Tolak Free saat daftar maupun pesan. Trial 14 hari tanpa pembayaran berakhir dengan akses terbatas. Owner dapat mengaktifkan perpanjangan otomatis atau membatalkannya tanpa kehilangan sisa periode berbayar. |
+| SaaS-07 | Ubah paket dan kuota | Upgrade aktif setelah pembayaran prorata. Downgrade berlaku periode berikutnya. Simpan data yang melebihi batas, cegah penambahan terkait dan pulihkan kapasitas saat add-on aktif. Hitung lampiran yang sudah tersimpan dan reservasi unggah aktif. Tolak tambahan yang melampaui batas termasuk dua permintaan bersamaan. |
 | SaaS-08 | Kelola promo dan invoice | Terapkan voucher sesuai syarat dan tolak penggunaan melebihi batas. Owner dapat mengunduh PDF dengan rincian biaya dan diskon yang tetap sama setelah konfigurasi harga berubah. |
 
 ### Produk dan katalog
@@ -155,16 +155,24 @@ Gunakan [kamus KPI](database/12-reporting.md) dan [katalog laporan](database/rep
 
 ### Konsol pengelola platform
 
-Konsol ini alat kerja tim pengelola aplikasi, bukan bagian dari dashboard toko dan bukan syarat kelulusan pilot. Konsol hanya memakai bahasa Indonesia. Rancangannya ada di [TDD 23](technical/23-platform-console.md).
+Konsol ini alat kerja pribadi pemilik platform, bukan bagian dari dashboard toko dan bukan syarat kelulusan pilot. Konsol hanya memakai bahasa Indonesia. Rancangannya ada di [TDD 23](technical/23-platform-console.md).
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| OPS-01 | Batasi akses konsol | Hanya akun pengelola yang dapat masuk, dengan kata sandi dan autentikator. Akun toko ditolak di konsol dan akun pengelola ditolak di dashboard toko. Sesi berakhir setelah 30 menit diam atau 8 jam. |
+| OPS-01 | Batasi akses konsol | Hanya satu akun pemilik platform dapat masuk dengan kata sandi dan autentikator. Tolak pembuatan akun kedua. Jika identitas pemilik belum ditetapkan, tutup seluruh API konsol. Setelah identitas berganti, tolak tiket verifikasi dan sesi dari identitas sebelumnya. Akun toko ditolak di konsol dan akun pengelola ditolak di dashboard toko. Sesi berakhir setelah 30 menit diam atau 8 jam. |
 | OPS-02 | Lihat kondisi sekaligus | Ringkasan menampilkan jumlah toko, status langganan, kondisi perangkat dan daftar hal yang perlu ditindak, dari yang paling mendesak. Setiap baris membuka halaman terkait. |
 | OPS-03 | Pantau toko dan langganan | Cari toko dan saring menurut status langganan. Detail menampilkan paket, jatuh tempo, pemakaian kuota, tagihan terbuka, waktu aktif terakhir dan kontak pemilik. |
 | OPS-04 | Pantau perangkat kasir | Tampilkan kondisi, waktu lapor, transaksi tertunda atau gagal kirim, konflik dan versi aplikasi. Perangkat yang tidak melapor lebih dari 24 jam ditandai. |
 | OPS-05 | Pantau server | Tampilkan status API, database, Redis dan worker, pemakaian memori, disk dan prosesor, ukuran database, error server serta pekerjaan latar yang gagal. |
-| OPS-06 | Jaga rahasia toko | Konsol hanya membaca dan tidak menampilkan omzet, struk, barang, stok, harga, laba atau pelanggan toko. Setiap login dan pembukaan detail toko tercatat. |
+| OPS-06 | Jaga rahasia toko | Konsol tidak menampilkan omzet, struk, barang, stok, harga jual, HPP, pembukuan, laba atau pelanggan toko. Setiap login dan pembukaan detail toko tercatat. |
+| OPS-07 | Beri dan cabut Free | Hanya satu akun pemilik platform dapat mengonfirmasi perubahan di detail toko. Catat pelaku, waktu, tindakan dan usaha. Tolak pengelola lain dan akun toko. Free aktif dengan batas Lite sampai dicabut, tanpa invoice, pengingat atau perpanjangan. Tolak jika ada tagihan terbuka, masa berbayar, tenggang atau periode lunas berikutnya. Setelah dicabut, lanjutkan sisa trial asli atau batasi usaha yang sudah berakhir. |
+| OPS-08 | Pantau pertumbuhan | Tampilkan seluruh akun, toko baru per hari selama 30 hari, akses aktif, trial, Free, berbayar dan berhenti. Pisahkan estimasi pendapatan berulang bulanan dari tagihan aplikasi yang lunas bulan ini. |
+| OPS-09 | Kelola pengguna | Temukan juga akun tanpa toko dan staf lokal. Tampilkan keanggotaan, peran, izin, sesi dan login terakhir bila ada. Konfirmasi penangguhan, pemulihan dan pencabutan sesi akun lintas toko. Jelaskan batas untuk PIN dan perangkat offline. |
+| OPS-10 | Kelola langganan | Periksa tagihan aplikasi dan referensi pembayaran. Konfirmasi dana setelah verifikasi manual. Tolak nominal atau usaha yang salah dan cegah pembayaran ganda. Atur harga kontrak Enterprise. Buat dan hentikan voucher dengan batas paket, periode dan kuota. |
+| OPS-11 | Telusuri aktivitas | Cari riwayat aktivitas, keamanan dan tindakan pemilik menurut waktu dan identitas yang tersedia. Catat perubahan konsol bersama pelaku dan waktunya. Sembunyikan isi transaksi, kredensial dan data pelanggan. |
+| OPS-12 | Telusuri gangguan | Sediakan daftar permintaan API dengan ID, pola rute, status dan durasi. Tampilkan ringkasan error server, laporan web dan kasir, pekerjaan gagal serta konflik sinkronisasi. Sediakan pencarian dan rentang tanggal. Jangan tampilkan isi permintaan, pesan mentah atau isi pekerjaan. |
+| OPS-13 | Pantau kapasitas | Bandingkan penggunaan penyimpanan tiap toko dengan kuota tanpa membuka berkas. Tampilkan riwayat memori, disk, beban dan ukuran database. |
+| OPS-14 | Atur log | Pemilik dapat mengatur retensi permintaan, laporan klien dan metrik selama 1–90 hari serta menghentikan penerimaan laporan klien. Perubahan retensi ini tidak menghapus audit dan log keamanan. |
 
 ## 4. Persyaratan lintas modul
 
@@ -216,7 +224,7 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 | ID | Usulan sementara | Perlu diputuskan |
 |---|---|---|
 | D-01 | Satu outlet dengan dua lokasi sejak MVP | Validasi mode campuran pada pilot |
-| D-02 | [Paket per usaha dan add-on](database/03-subscription.md) | Harga publik, gateway, cakupan trial dan tinjauan retensi 180 hari |
+| D-02 | [Paket per usaha dan add-on](database/03-subscription.md) | Harga add-on, gateway, cakupan trial dan tinjauan retensi 180 hari |
 | D-04 | QRIS dinamis dari QRIS merchant dengan konfirmasi manual (PAY-08) dan konfigurasi pajak per usaha | Kebutuhan PKP, dasar pengenaan, pembulatan serta peninjauan standar laporan oleh akuntan |
 | D-05 | Uji perangkat pilot sesuai NFR-01, NFR-03 dan NFR-06 | Model perangkat, tim, pengguna pilot dan jadwal rilis |
 | D-06 | QRIS statis merchant diubah menjadi dinamis di perangkat | Konfirmasi ke acquirer bahwa konversi ini diterima, masa berlaku QR, serta perlu tidaknya kode unik nominal untuk memudahkan pencocokan dan perlakuan akuntansinya |
@@ -250,3 +258,6 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.19 | 24 Desember 2026 | Tambahkan izin jual pecahan per satuan pada CAT-02 serta isian jumlah desimal dan nominal pada POS-02. |
 | 0.20 | 24 Desember 2026 | Tegaskan pada SaaS-01 bahwa F&B hanya tampil untuk usaha F&B atau campuran dan jenis usaha dapat diganti. |
 | 0.21 | 24 Desember 2026 | Tambahkan konsol pengelola platform OPS-01 sampai OPS-06 serta keputusan terbuka D-08. |
+| 0.22 | 29 Desember 2026 | Tetapkan empat paket publik, kuota ruang dan akses Free khusus pemilik platform (OPS-07). |
+| 0.23 | 29 Desember 2026 | Batasi seluruh konsol ke satu pemilik platform dalam OPS-01. |
+| 0.24 | 29 Desember 2026 | Tambahkan pengelolaan akun, pendapatan SaaS, operasi dan privasi log dalam OPS-08 sampai OPS-14. |

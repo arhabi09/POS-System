@@ -1,5 +1,6 @@
 import { requireNativeModule } from 'expo';
 interface Vault {
+  lastCrash?(): Promise<string | null>;
   printers(bt: boolean): Promise<{ id: string; name: string }[]>;
   paper(): Promise<string | null>;
   setPaper(input: string): Promise<void>;
