@@ -277,6 +277,8 @@ export const salesState = z.object({
   lastReceipt: z.number().int().nonnegative(),
   /** Tampilkan meja dan pesanan F&B. Bawaan untuk state yang tersimpan sebelum field ini ada. */
   fnb: z.boolean().default(true),
+  retail: z.boolean().optional(),
+  canCreateRetailItem: z.boolean().optional(),
   settings: salesSettingsSchema,
 });
 /**

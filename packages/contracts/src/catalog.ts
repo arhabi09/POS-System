@@ -141,3 +141,11 @@ export const offerSchema = z.object({
   fractional: z.boolean().default(false),
 });
 export type Offer = z.infer<typeof offerSchema>;
+
+// Barcode pemasok tetap teks. Koma memisahkan beberapa kode di editor dan Excel.
+export const retailBarcode = barcode.refine((code) => !code.includes(','));
+export const retailItemInput = z.strictObject({
+  barcode: retailBarcode,
+  name: z.string().trim().min(1).max(255),
+  price: amount.refine((value) => Number(value) > 0),
+});

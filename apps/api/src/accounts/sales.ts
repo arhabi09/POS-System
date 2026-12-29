@@ -233,7 +233,16 @@ export class SalesController {
       );
       // Tagihan yang telanjur terbuka tetap harus dapat dilunasi dari kasir.
       const fnb = sellsFood(tenant?.type ?? '') || (await openBills(db, ctx.oid));
-      return { ...(await salesState(db, ctx)), fnb };
+      const retail = tenant?.type === 'retail';
+      return {
+        ...(await salesState(db, ctx)),
+        fnb,
+        retail,
+        canCreateRetailItem:
+          retail &&
+          ctx.permissions.includes('products.read') &&
+          ctx.permissions.includes('products.create'),
+      };
     });
   }
 

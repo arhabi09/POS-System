@@ -1,6 +1,6 @@
 # 04 — Produk dan katalog
 
-Draft v0.4 · 24 Desember 2026
+Draft v0.5 · 29 Desember 2026
 
 Katalog mengelola identitas barang dan menu, varian, satuan, barcode, harga jual dan paket. Gunakan [konvensi database](conventions.md) dan kriteria penerimaan CAT-01 hingga CAT-04, POS-02 serta SaaS-05 di [PRD](../prd.md).
 
@@ -14,6 +14,10 @@ Katalog mengelola identitas barang dan menu, varian, satuan, barcode, harga jual
 - Rancangan 17 tabel di bawah tetap menjadi acuan pengembangan lanjutan. Merek, foto, atribut terpisah, pemasok, komponen paket, resep, stok, HPP dan transaksi belum ditangani oleh formulir ini. Katalog dibaca online. Pengiriman event sinkronisasi belum aktif.
 
 ## Identitas dan histori
+
+Untuk CAT-02, simpan kode kemasan sebagai teks pada satuan varian. Pertahankan nol awal. Kode pemasok dan internal berbagi ruang keunikan dalam satu usaha. Periksa ulang di server saat menyimpan, termasuk ketika dua terminal memindai kode yang sama.
+
+Setiap baris `pricing.product_price_histories` memiliki tepat satu pelaku, yaitu `changed_by` untuk akun web atau `changed_member` untuk keanggotaan kasir. Kunci asing gabungan memastikan keanggotaan berasal dari usaha yang sama. Pemicu `audit.price_change` mencatat anggota dan perangkat. Migrasi balik ditolak bila ada baris milik kasir tanpa akun web agar riwayat tidak kehilangan pelaku.
 
 Setiap produk induk memiliki minimal satu varian, termasuk satu varian default untuk produk tanpa pilihan. Baris transaksi selalu mereferensikan `product_variant_id`. Produk dan varian memakai UUID v7. SKU varian dapat dibuat otomatis atau manual dan unik per tenant.
 
@@ -112,3 +116,4 @@ Owner mengonfirmasi produk baru dan saldo awal outlet terpilih dalam satu transa
 | 0.2 | 18 Desember 2026 | Catat skema awal, kuota, prioritas harga, histori dan batas impor. |
 | 0.3 | 22 Desember 2026 | Catat impor saldo awal Toko dan Gudang pada produk baru. |
 | 0.4 | 24 Desember 2026 | Tambahkan izin jual pecahan pada satuan. |
+| 0.5 | 29 Desember 2026 | Catat keunikan kode kemasan dan pelaku harga dari terminal. |

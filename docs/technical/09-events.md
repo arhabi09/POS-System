@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.9 · 29 Desember 2026
+Aktif v1.10 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -99,6 +99,8 @@ Event yang sudah diteruskan dan `processed_events` disimpan 30 hari. Job `dead` 
 
 ## Katalog event
 
+Untuk POS-02, `GET identity/cashier/sales` menyertakan penanda opsional `retail` dan `canCreateRetailItem`. Klien lama atau snapshot tanpa penanda tetap bisa menjual produk yang dikenal. [Pembuatan produk retail](05-rest-api.md) berjalan langsung saat online, di luar antrean transaksi. Simpan produk, harga dan [riwayat pelaku](../database/04-catalog.md#identitas-dan-histori) dalam satu transaksi. Kasir memuat ulang snapshot sesudah penyimpanan. Tidak ada event integrasi baru.
+
 Baris penjualan dapat menyertakan ID versi `promotion` atau deskripsi `incidental`. Server memeriksa promo menurut tanggal bisnis shift, varian dan satuan. Promo lama ditandai untuk tinjauan. Untuk QRIS campuran, bagian digital sama dengan total dikurangi tunai diterima ditambah kembalian.
 
 Pada modul 3, outbox kasir memperluas [sales.order.completed](../../packages/contracts/src/sales.ts) dengan objek opsional `credit`. Nilai `tempo` dan `kasbon` membawa pelanggan dan tanggal jatuh tempo. Nilai `digital` membawa satu laporan QRIS atau transfer. `payment` tetap mewakili bagian tunai. Penjualan, piutang, laporan, jurnal dan kunci sinkronisasi disimpan bersama. Modul customer, payment, cash-management dan file-storage memakai kontrak langsung tanpa event integrasi baru.
@@ -194,3 +196,4 @@ Trigger PostgreSQL menambahkan [audit harga dan refund](../database/11-audit-syn
 | 1.7 | 22 Desember 2026 | Catat batas transaksi audit dan peringatan pilot. |
 | 1.8 | 29 Desember 2026 | Catat audit perubahan Free tanpa event integrasi. |
 | 1.9 | 29 Desember 2026 | Catat audit perintah konsol dan idempotensi konfirmasi manual. |
+| 1.10 | 29 Desember 2026 | Jelaskan sinkronisasi produk retail dan pencatatan pelaku harga. |

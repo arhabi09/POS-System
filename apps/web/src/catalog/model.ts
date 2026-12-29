@@ -76,3 +76,29 @@ export function validate(product: Product) {
   }
   return '';
 }
+
+export function barcodeHit(products: Product[], code: string) {
+  const key = code.trim();
+  if (!key) return;
+  for (const product of products)
+    for (const variant of product.variants)
+      for (const pack of variant.units) {
+        if (pack.internal.trim() === key || pack.supplier.some((s) => s.trim() === key))
+          return { product, variant, pack };
+      }
+}
+export function duplicateBarcode(products: Product[], draft: Product) {
+  const used = new Set<string>();
+  for (const p of products)
+    if (!draft.id || p.id !== draft.id)
+      for (const v of p.variants)
+        for (const u of v.units)
+          for (const code of [u.internal, ...u.supplier]) used.add(code.trim());
+  for (const v of draft.variants)
+    for (const u of v.units)
+      for (const code of [u.internal, ...u.supplier]) {
+        if (!code.trim()) continue;
+        if (used.has(code.trim())) return code.trim();
+        used.add(code.trim());
+      }
+}

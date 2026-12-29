@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { Promotions } from './Promotions';
 import { useState, useRef, useEffect } from 'react';
 import {
@@ -23,6 +24,9 @@ import {
 } from '@pos/contracts';
 import JsBarcode from 'jsbarcode';
 import { z } from 'zod';
+import { Scan } from './Scan';
+import { Modal, Field, Button, Alert } from '@pos/ui-web';
+import { barcodeHit } from './model';
 import { Editor } from './editor';
 import { byUnit, blankProduct, rupiah, type Active, type Translate } from './model';
 import { read, download, type preview } from './sheet';
@@ -82,6 +86,37 @@ export function CatalogScreen({
   const [notice, say] = useState('');
   const canAdd = active.permissions.includes('products.create'),
     canEdit = active.permissions.includes('products.update');
+  const retail = active.business_type === 'retail';
+  const [matched, match] = useState<ReturnType<typeof barcodeHit>>();
+  const [adding, addStock] = useState(false);
+  const [requestId, identify] = useState('');
+  const outletName = active.outletNames[active.outlets.indexOf(outlet)] ?? '';
+  function scanned(code: string) {
+    const hit = barcodeHit(data.products, code);
+    if (hit) {
+      identify(crypto.randomUUID());
+      addStock(false);
+      match(hit);
+      return;
+    }
+    if (!canAdd) {
+      say(
+        tr('Produk belum terdaftar. Hubungi pengelola.', 'Unknown product. Contact your manager.'),
+      );
+      return;
+    }
+    const unit = data.units.find((u) => u.code === 'PCS') ?? data.units[0];
+    if (!unit) {
+      change('units');
+      say(tr('Tambahkan satuan pertama, misalnya PCS.', 'Add your first unit, e.g. PCS.'));
+      return;
+    }
+    const product = blankProduct(unit.id);
+    const pack = product.variants[0]?.units[0];
+    if (pack) pack.supplier = [code];
+    change('products');
+    start(product);
+  }
   const categories = tab === 'categories';
   const list = categories ? data.categories : data.units;
   const current = list.find((x) => x.id === chosen);
@@ -146,6 +181,97 @@ export function CatalogScreen({
         </button>
         <span>{tr('Master produk', 'Product catalog')}</span>
       </div>
+      {matched &&
+        createPortal(
+          <Modal
+            open
+            title={tr('Barcode sudah terdaftar', 'Barcode already registered')}
+            onClose={() => {
+              if (!busy) match(undefined);
+            }}
+          >
+            <strong>
+              {matched.product.name} · {matched.variant.name}
+            </strong>
+            <p>
+              {matched.variant.sku} · {byUnit(data, matched.pack.unit)} ·{' '}
+              {rupiah(matched.pack.price)}
+            </p>
+            <Alert text={error} />
+            {!edit && !adding && canEdit && (
+              <Button
+                tone="secondary"
+                onClick={() => {
+                  start(matched.product);
+                  match(undefined);
+                }}
+              >
+                {tr('Buka produk', 'Open product')}
+              </Button>
+            )}
+            {matched.product.active &&
+              matched.variant.active &&
+              matched.product.tracked &&
+              outlet &&
+              ['inventory.read', 'inventory.adjust', 'products.view_cost'].every((code) =>
+                active.permissions.includes(code),
+              ) &&
+              (adding ? (
+                <form
+                  className="grid gap-3"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    const action = {
+                      kind: 'in',
+                      location: 'store',
+                      variant: matched.variant.id,
+                      requestId,
+                      quantity: f.get('quantity'),
+                      cost: f.get('cost'),
+                      reason: 'Stok masuk dari pemindaian barcode',
+                    };
+                    run(async () => {
+                      await api('inventory', { outlet, actions: [action] });
+                      match(undefined);
+                      say(tr('Stok toko ditambahkan.', 'Store stock added.'));
+                    });
+                  }}
+                >
+                  <p>
+                    {outletName} · {tr('Stok Toko dalam satuan dasar', 'Store stock in base units')}{' '}
+                    ({byUnit(data, matched.variant.units[0]?.unit)})
+                  </p>
+                  <Field
+                    name="quantity"
+                    required
+                    label={tr('Jumlah masuk', 'Quantity received')}
+                    type="number"
+                    min="0.000001"
+                    step="any"
+                  />
+                  <Field
+                    name="cost"
+                    required
+                    label={tr('Biaya per satuan dasar (Rp)', 'Cost per base unit (Rp)')}
+                    type="number"
+                    min={0}
+                    step="any"
+                  />
+                  <Button busy={busy}>{tr('Simpan stok masuk', 'Save stock receipt')}</Button>
+                </form>
+              ) : (
+                <Button
+                  onClick={() => {
+                    addStock(true);
+                  }}
+                >
+                  {tr('Tambah stok', 'Add stock')}
+                </Button>
+              ))}
+          </Modal>,
+          document.body,
+        )}
       <fieldset disabled={busy}>
         {error && <p role="alert">{error}</p>}
         {notice && <p role="status">{notice}</p>}
@@ -155,11 +281,13 @@ export function CatalogScreen({
             active={active}
             tr={tr}
             initial={edit}
+            onExisting={scanned}
+            outletName={outletName}
             close={() => {
               change('products');
             }}
-            save={(p, r) => {
-              save([p], r);
+            save={(p, r, lines) => {
+              save([p], r, lines);
             }}
           />
         ) : label ? (
@@ -299,6 +427,7 @@ export function CatalogScreen({
             ) : tab === 'products' ? (
               <div className="cat-card">
                 <div className="cat-row">
+                  {retail && <Scan tr={tr} read={scanned} />}
                   <Search size={18} />
                   <input
                     aria-label={tr('Cari produk', 'Search products')}

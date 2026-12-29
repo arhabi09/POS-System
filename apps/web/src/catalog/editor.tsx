@@ -1,3 +1,6 @@
+import { Scan } from './Scan';
+import { barcodeHit, duplicateBarcode } from './model';
+import { type preview } from './sheet';
 import { useState } from 'react';
 import type { Catalog, Product, Variant, Pack, PriceRule } from '@pos/contracts';
 import { productTypes, groupNames } from '@pos/contracts';
@@ -16,16 +19,23 @@ type Props = {
   data: Catalog;
   active: Active;
   tr: Translate;
+  onExisting: (code: string) => void;
   initial: Product;
   close: () => void;
-  save: (p: Product, reason: string) => void;
+  outletName: string;
+  save: (p: Product, reason: string, lines?: ReturnType<typeof preview>['opening']) => void;
 };
-export function Editor({ data, active, tr, initial, close, save }: Props) {
+export function Editor({ data, active, tr, initial, onExisting, outletName, close, save }: Props) {
   const [p, set] = useState(initial);
   const [reason, why] = useState('');
   const [axes, options] = useState('');
   const [error, fail] = useState('');
   const [index, select] = useState(0);
+  const retail = active.business_type === 'retail';
+  const [quantity, qty] = useState(''),
+    [cost, price] = useState('');
+  const opening =
+    retail && active.is_owner && !!outletName && !p.id && p.tracked && p.variants.length === 1;
   const v = p.variants[index];
   if (!v) return null;
   const patch = (values: Partial<Product>) => {
@@ -36,6 +46,28 @@ export function Editor({ data, active, tr, initial, close, save }: Props) {
   };
   const pack = (i: number, values: Partial<Pack>) => {
     change({ units: v.units.map((x, j) => (i === j ? { ...x, ...values } : x)) });
+  };
+  const assign = (i: number, code: string) => {
+    const unit = v.units[i];
+    if (!unit) return;
+    const hit = barcodeHit([p], code);
+    if (hit) {
+      fail(
+        tr('Barcode sudah digunakan', 'Barcode already used') +
+          ' · ' +
+          hit.variant.name +
+          ' · ' +
+          byUnit(data, hit.pack.unit),
+      );
+      return;
+    }
+    fail('');
+    const existing = barcodeHit(data.products, code);
+    if (existing && existing.product.id !== p.id) {
+      onExisting(code);
+      return;
+    }
+    pack(i, { supplier: [...unit.supplier.filter((x) => x.trim()), code] });
   };
   const names = combinations(axes);
   const physical = !['service', 'bundle', 'composite'].includes(p.type);
@@ -63,6 +95,18 @@ export function Editor({ data, active, tr, initial, close, save }: Props) {
           fail(msg);
           return;
         }
+        const duplicate = duplicateBarcode(data.products, p);
+        if (duplicate) {
+          fail(tr('Barcode sudah digunakan', 'Barcode already used') + ' · ' + duplicate);
+          return;
+        }
+        if (opening && quantity) {
+          const sku = v.sku.trim() || 'SKU-' + crypto.randomUUID().slice(0, 12).toUpperCase();
+          save({ ...p, variants: [{ ...v, sku }] }, 'Produk baru', [
+            { sku, quantity, cost, location: 'store' },
+          ]);
+          return;
+        }
         save(p, reason || 'Produk baru');
       }}
     >
@@ -73,6 +117,21 @@ export function Editor({ data, active, tr, initial, close, save }: Props) {
         </button>
         <h1>{p.id ? tr('Ubah produk', 'Edit product') : tr('Produk baru', 'New product')}</h1>
       </div>
+      {retail && !p.id && (
+        <div className="cat-row">
+          <Scan
+            tr={tr}
+            read={(code) => {
+              assign(0, code);
+            }}
+          />
+          <span>
+            {tr('Barcode satuan dasar', 'Base unit barcode')} ·{' '}
+            {v.units[0]?.supplier.join(', ') || '—'}
+          </span>
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
       <div className="cat-card cat-grid">
         <label>
           {tr('Nama produk', 'Product name')}
@@ -350,11 +409,23 @@ export function Editor({ data, active, tr, initial, close, save }: Props) {
                   {tr('Barcode pemasok (pisahkan koma)', 'Supplier codes (comma separated)')}
                   <input
                     value={u.supplier.join(',')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.preventDefault();
+                    }}
                     onChange={(e) => {
                       pack(i, { supplier: e.target.value ? e.target.value.split(',') : [] });
                     }}
                   />
                 </label>
+                {retail && (
+                  <Scan
+                    tr={tr}
+                    unit={byUnit(data, u.unit)}
+                    read={(code) => {
+                      assign(i, code);
+                    }}
+                  />
+                )}
               </div>
               {u.rules.map((r, j) => (
                 <div key={j} className="cat-grid tier">
@@ -466,6 +537,41 @@ export function Editor({ data, active, tr, initial, close, save }: Props) {
           {tr('Tambah satuan', 'Add unit')}
         </button>
       </div>
+      {opening && (
+        <div className="cat-card">
+          <h2>
+            {tr('Stok awal Toko (opsional)', 'Opening store stock (optional)')} · {outletName}
+          </h2>
+          <div className="cat-grid">
+            <label>
+              {tr('Jumlah awal', 'Opening quantity')} ({byUnit(data, v.units[0]?.unit)})
+              <input
+                type="number"
+                min="0.000001"
+                step="any"
+                required={!!cost}
+                value={quantity}
+                onChange={(e) => {
+                  qty(e.target.value);
+                }}
+              />
+            </label>
+            <label>
+              {tr('Harga beli per satuan dasar (Rp)', 'Cost per base unit (Rp)')}
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required={!!quantity}
+                value={cost}
+                onChange={(e) => {
+                  price(e.target.value);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+      )}
       {p.id && (
         <label>
           {tr('Alasan perubahan', 'Reason for change')}

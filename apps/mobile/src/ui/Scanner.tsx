@@ -3,7 +3,7 @@ import { Pressable } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { radius } from '@pos/design-tokens';
 import { Camera } from 'lucide-react-native';
-import { Icon } from './kit';
+import { Button, Icon } from './kit';
 import { Sheet } from './overlays';
 import { useUi } from './theme';
 
@@ -15,11 +15,13 @@ export function ScanButton({
   onCode,
   onDenied,
   permissionPrompt,
+  label,
   size = 52,
 }: {
   onCode: (code: string) => void;
   onDenied: (message: string) => void;
   permissionPrompt: (open: boolean) => void;
+  label?: string;
   size?: number;
 }) {
   const { c, tr } = useUi();
@@ -44,21 +46,25 @@ export function ScanButton({
   };
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={tr('Pindai dengan kamera', 'Scan with camera')}
-        onPress={start}
-        style={{
-          width: size,
-          height: size,
-          borderRadius: radius.md,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: c['action.secondary'],
-        }}
-      >
-        <Icon as={Camera} size={22} color="action.primary" />
-      </Pressable>
+      {label ? (
+        <Button label={label} tone="secondary" icon={Camera} onPress={start} />
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tr('Pindai dengan kamera', 'Scan with camera')}
+          onPress={start}
+          style={{
+            width: size,
+            height: size,
+            borderRadius: radius.md,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: c['action.secondary'],
+          }}
+        >
+          <Icon as={Camera} size={22} color="action.primary" />
+        </Pressable>
+      )}
       <Sheet
         open={open}
         onClose={() => {
