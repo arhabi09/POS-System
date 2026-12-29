@@ -5,6 +5,7 @@ import { reportTests } from './reports.mjs';
 import { kitchenTests } from './kitchen.mjs';
 import { bookTests } from './books.mjs';
 import { purchaseTests } from './purchasing.mjs';
+import { receivingTests } from './receiving.mjs';
 import { paymentTests } from './payments.mjs';
 import { reviewTests } from './review.mjs';
 import { offlineTests } from './offline.mjs';
@@ -57,7 +58,11 @@ async function call(url, body, session, status = body ? 201 : 200, headers = {})
     payload: body,
     headers: { ...headers, ...(session ? { authorization: 'Bearer ' + session.accessToken } : {}) },
   });
-  assert.equal(res.statusCode, status, url + ' status ' + String(res.statusCode));
+  assert.equal(
+    res.statusCode,
+    status,
+    url + ' status ' + String(res.statusCode) + ' ' + res.body.slice(0, 200),
+  );
   return { data: res.json().data, error: res.json(), cookies: res.cookies };
 }
 async function register() {
@@ -399,12 +404,12 @@ try {
     call('identity/cashier/catalog/retail', data, renewed, status, deviceHeader);
   const box = { name: 'Susu kotak', price: '6500', barcode: '00078942' };
   const secondCashier = roster.members.find((m) => m.pin?.code === 'K02');
-  const accessRetail = (allowed) =>
+  const accessRetail = (allowed, roles = ['Kasir']) =>
     call(
       'team/access',
       {
         id: secondCashier.id,
-        roles: ['Kasir'],
+        roles,
         allowed,
         denied: [],
         outlets: [oid],
@@ -439,6 +444,17 @@ try {
   ).data;
   assert.equal(matched[0].name, box.name);
   assert.equal(matched[0].unit, 'PCS');
+  await receivingTests({
+    call,
+    owner: active,
+    clerk: renewed,
+    header: deviceHeader,
+    access: accessRetail,
+    app,
+    mid: secondCashier.id,
+    did,
+    code: box.barcode,
+  });
   await profileType('hybrid');
   await call('identity/devices/revoke', { did }, active);
   await call('identity/cashier', undefined, renewed, 401, deviceHeader);

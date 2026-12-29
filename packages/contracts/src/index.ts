@@ -11,6 +11,7 @@ export { healthResponseSchema, type HealthResponse } from './health';
 export * from './account';
 export * from './catalog';
 export * from './inventory';
+export * from './purchasing';
 export * from './sales';
 export * from './fnb';
 export * from './reports';

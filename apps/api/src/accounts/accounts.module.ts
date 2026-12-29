@@ -5,6 +5,7 @@ import { ReportsController } from './reports.js';
 import { KitchenController } from './kitchen.js';
 import { BooksController } from './books.js';
 import { PurchasingController } from './purchasing.js';
+import { ReceivingController } from './receiving.js';
 import { ExtrasController } from './extras.js';
 import { EvidenceController } from './evidence.js';
 import { PaymentsController } from './payments.js';
@@ -254,6 +255,7 @@ export class AccountsModule {
         PaymentsController,
         CashController,
         PurchasingController,
+        ReceivingController,
         BooksController,
         ActivityController,
         BillingController,

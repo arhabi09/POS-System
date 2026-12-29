@@ -1,6 +1,6 @@
 # Pedoman modul authorization
 
-Draft v0.9 · 22 Desember 2026
+Draft v0.10 · 29 Desember 2026
 
 ## Tanggung jawab
 
@@ -16,7 +16,7 @@ Kasir menerima `inventory.read`, `inventory.request` dan `inventory.receive_stor
 
 ## Batas modul
 
-Batasi delegasi `suppliers.pay` ke Admin atau Akuntan dan `purchasing.approve` ke Admin. Kenaikan harga di atas ambang dikonfirmasi Owner.
+Batasi delegasi `suppliers.pay` ke Admin atau Akuntan dan `purchasing.approve` ke Admin. Kenaikan harga di atas ambang dikonfirmasi Owner. `purchasing.terminal` hanya diberikan sebagai izin individual dan membuka Barang masuk di aplikasi kasir.
 
 Periksa izin `sales.incidental` saat menjual jasa insidental, termasuk saat sinkronisasi.
 
@@ -39,3 +39,4 @@ Izin individual modul 3 meliputi credit.approve, customers.limit, cash.close, pa
 | 0.7 | 21 Desember 2026 | Perbarui kontrak modul 3. |
 | 0.8 | 21 Desember 2026 | Tambahkan izin khusus jasa insidental. |
 | 0.9 | 22 Desember 2026 | Catat kontrak dan batas akses pembelian. |
+| 0.10 | 29 Desember 2026 | Tambahkan izin barang masuk di aplikasi kasir. |

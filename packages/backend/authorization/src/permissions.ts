@@ -69,6 +69,8 @@ export const permissionCodes = Array.from(
     'bank.reconcile',
     'suppliers.pay',
     'purchasing.approve',
+    // Barang masuk di aplikasi kasir, termasuk melihat harga beli di layar itu.
+    'purchasing.terminal',
     'shifts.close_others',
   ]),
 );

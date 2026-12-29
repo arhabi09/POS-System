@@ -20,6 +20,7 @@ function check(grants: readonly string[]) {
       [
         'purchasing.create',
         'purchasing.receive',
+        'purchasing.terminal',
         'suppliers.pay',
         'payments.receive',
         'payments.verify',

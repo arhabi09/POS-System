@@ -9,6 +9,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
+import type { EntityManager } from 'typeorm';
 import { z } from 'zod';
 import {
   command,
@@ -36,6 +37,52 @@ function buyer(actor: Actor, outlet: string): Buyer {
   permit(user, 'suppliers.read');
   permit(user, 'products.view_cost');
   return user;
+}
+/** Bukukan perintah pembelian beserta stok, jurnal dan koreksi HPP dalam satu transaksi. */
+export async function savePurchase(db: EntityManager, a: Buyer, body: unknown) {
+  const [row] = await db.query<{ date: string }[]>(
+    'SELECT (now() AT TIME ZONE timezone)::date::text date FROM core.tenants WHERE id=$1',
+    [a.tid],
+  );
+  if (!row) throw new ForbiddenException();
+  const c = parse(command, body);
+  const received = 'received' in c ? c.received : undefined;
+  const date = received ?? row.date;
+  if (date > row.date)
+    throw new DomainError('PURCHASE_INVALID', 'Tanggal terima tidak boleh setelah hari ini.');
+  const past = date < row.date;
+  if (past) await assertOpenSince(db, a.tid, date);
+  const seeds: Seed[] = [];
+  const result = await executePurchase(db, a, c, date, {
+    file: (id) => assertEvidence(db, a.tid, a.mid, id, 'purchasing'),
+    journal: (source, kind, lines) => postEventJournal(db, a.tid, source, date, kind, lines, a.oid),
+    stock: async (action) => {
+      // The purchase journal clears the invoice/receipt accounts in this same transaction.
+      const { covered } = await applyStock(
+        db,
+        a,
+        [action],
+        (id) => markVariantUsed(db, id),
+        () => Promise.resolve(true),
+        { businessDate: date },
+      );
+      seeds.push(...(past ? [{ variant: action.variant, from: date }] : []), ...covered);
+      const [movement] = await db.query<{ amount: string }[]>(
+        'SELECT amount FROM inventory.stock_movements WHERE tenant_id=$1 AND id=$2',
+        [a.tid, action.requestId],
+      );
+      if (!movement) throw new Error('Mutasi pembelian tidak tercatat.');
+      await db.query('INSERT INTO purchasing.movement_links VALUES($1,$2,$3)', [
+        a.tid,
+        action.requestId,
+        c.id,
+      ]);
+      return movement.amount;
+    },
+  });
+  const reason = 'number' in c ? 'Penerimaan ' + c.number : 'Penerimaan barang';
+  const { count, cost } = await recostStock(db, a, seeds, reason);
+  return { ...result, corrections: { count, cogs: cost } };
 }
 @Controller('purchasing/:outlet')
 export class PurchasingController {
@@ -67,51 +114,7 @@ export class PurchasingController {
   write(@Req() req: FastifyRequest, @Param('outlet') outlet: string, @Body() body: unknown) {
     return this.sessions.authenticated(req, async (actor) => {
       const a = buyer(actor, outlet);
-      const db = actor.db;
-      const [row] = await db.query<{ date: string }[]>(
-        'SELECT (now() AT TIME ZONE timezone)::date::text date FROM core.tenants WHERE id=$1',
-        [a.tid],
-      );
-      if (!row) throw new ForbiddenException();
-      const c = parse(command, body);
-      const received = 'received' in c ? c.received : undefined;
-      const date = received ?? row.date;
-      if (date > row.date)
-        throw new DomainError('PURCHASE_INVALID', 'Tanggal terima tidak boleh setelah hari ini.');
-      const past = date < row.date;
-      if (past) await assertOpenSince(db, a.tid, date);
-      const seeds: Seed[] = [];
-      const result = await executePurchase(db, a, c, date, {
-        file: (id) => assertEvidence(db, a.tid, a.mid, id, 'purchasing'),
-        journal: (source, kind, lines) =>
-          postEventJournal(db, a.tid, source, date, kind, lines, a.oid),
-        stock: async (action) => {
-          // The purchase journal clears the invoice/receipt accounts in this same transaction.
-          const { covered } = await applyStock(
-            db,
-            a,
-            [action],
-            (id) => markVariantUsed(db, id),
-            () => Promise.resolve(true),
-            { businessDate: date },
-          );
-          seeds.push(...(past ? [{ variant: action.variant, from: date }] : []), ...covered);
-          const [movement] = await db.query<{ amount: string }[]>(
-            'SELECT amount FROM inventory.stock_movements WHERE tenant_id=$1 AND id=$2',
-            [a.tid, action.requestId],
-          );
-          if (!movement) throw new Error('Mutasi pembelian tidak tercatat.');
-          await db.query('INSERT INTO purchasing.movement_links VALUES($1,$2,$3)', [
-            a.tid,
-            action.requestId,
-            c.id,
-          ]);
-          return movement.amount;
-        },
-      });
-      const reason = 'number' in c ? 'Penerimaan ' + c.number : 'Penerimaan barang';
-      const { count, cost } = await recostStock(db, a, seeds, reason);
-      return { ...result, corrections: { count, cogs: cost } };
+      return savePurchase(actor.db, a, body);
     });
   }
 }

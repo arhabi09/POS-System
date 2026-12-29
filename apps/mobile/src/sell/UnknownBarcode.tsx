@@ -13,12 +13,15 @@ export function UnknownBarcode({
   close,
   retry,
   permissionPrompt,
+  onSaved,
 }: {
   code: string;
   reg: Register;
   close: () => void;
   retry: (code: string) => void;
   permissionPrompt: (open: boolean) => void;
+  /** Dipakai Barang masuk untuk langsung melanjutkan dengan produk baru. */
+  onSaved?: () => void;
 }) {
   const { tr } = reg;
   const [adding, edit] = useState(false);
@@ -50,13 +53,15 @@ export function UnknownBarcode({
         return;
       }
       close();
-      Alert.alert(
-        tr('Produk tersimpan', 'Product saved'),
-        tr(
-          'Isi stok di dashboard lalu pindai ulang.',
-          'Add stock on the dashboard and scan again.',
-        ),
-      );
+      if (onSaved) onSaved();
+      else
+        Alert.alert(
+          tr('Produk tersimpan', 'Product saved'),
+          tr(
+            'Isi stok lewat Barang masuk atau dashboard, lalu pindai ulang.',
+            'Add stock in Goods receipt or on the dashboard, then scan again.',
+          ),
+        );
       await reg.sync(db);
     });
   };
@@ -109,8 +114,8 @@ export function UnknownBarcode({
             />
             <Message
               text={tr(
-                'Stok awal 0 PCS. Catat barang masuk di dashboard.',
-                'Opening stock is 0 PCS. Record incoming stock on the dashboard.',
+                'Stok awal 0 PCS. Stok bertambah setelah barang masuk dicatat.',
+                'Opening stock is 0 PCS. It increases once a goods receipt is recorded.',
               )}
             />
             <Button label={tr('Simpan produk', 'Save product')} onPress={save} busy={reg.busy} />

@@ -1,6 +1,6 @@
 # TDD 05 — REST API
 
-Aktif v1.22 · 29 Desember 2026
+Aktif v1.23 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Dokumen ini menetapkan konvensi API REST yang dipakai dashboard dan kasir. Hierarki error mengacu ke [TDD 02](02-backend-architecture.md#penanganan-error). Penetapan tenant mengacu ke [TDD 04](04-multi-tenancy.md). Format angka dan waktu mengikuti [konvensi database](../database/conventions.md#presisi-dan-waktu).
 
@@ -190,6 +190,14 @@ Gunakan awalan `/v1/purchasing/:outlet`. Akses memerlukan izin melihat pemasok d
 | `POST` | Kirim [perintah pembelian](../../packages/backend/purchasing/src/domain/purchase.ts). Sertakan `ack` dari simulasi untuk konfirmasi kenaikan oleh Owner. Jenis `direct` dan `receipt` menerima `received` (`YYYY-MM-DD`) untuk tanggal terima. Tanggal di periode tertutup menghasilkan `PERIOD_LOCKED`. Respons memuat `corrections` berisi jumlah mutasi (`count`) dan perubahan HPP (`cogs`). |
 | `GET /files/:file` | URL sementara lampiran yang ditautkan ke dokumen outlet. Gunakan unggahan privat dengan `purpose=purchasing`. |
 
+Aplikasi kasir memakai `/v1/identity/cashier/purchasing` dengan sesi terminal, `X-Device-Id`, langganan aktif dan izin `purchasing.terminal`. Outlet ditentukan dari perangkat. [Skema respons](../../packages/contracts/src/purchasing.ts) dibagi dengan aplikasi.
+
+| Metode | Perilaku |
+|---|---|
+| `GET` | Pemasok aktif, satuan beli beserta barcode, sisa faktur yang belum datang dan 20 penerimaan terakhir. |
+| `POST /preview` | Simulasi yang sama dengan dashboard, tanpa posting. |
+| `POST` | Hanya jenis `direct`, `receipt` dan `supplier` baru. Jenis lain serta perubahan pemasok lama dijawab 403. `pay` memerlukan `suppliers.pay`. Kenaikan harga dan ambang nominal mengikuti aturan dashboard. Tunai mengurangi laci shift terbuka, atau 422 bila shift belum tersinkron. Pengiriman ulang ID dan isi yang sama tidak membukukan dua kali. |
+
 ## Pembukuan
 
 - `GET /v1/books/:outlet?from=YYYY-MM-DD&to=YYYY-MM-DD` memerlukan akses outlet dan `accounting.read`. Hasil mencakup jurnal, saldo, pembanding, umur tagihan, register aset, operasi dan penghambat penutupan. Opsi `format=pdf` atau `format=xlsx` membutuhkan `reports.export`.
@@ -267,3 +275,4 @@ Jalur `/v1/platform/*` khusus satu pemilik platform. Tanpa konfigurasi pemilik, 
 | 1.20 | 29 Desember 2026 | Tegaskan pembatasan seluruh API konsol. |
 | 1.21 | 29 Desember 2026 | Rujuk API operasi CMS dan penerimaan telemetri klien. |
 | 1.22 | 29 Desember 2026 | Tambahkan kontrak pembuatan produk retail dari terminal. |
+| 1.23 | 29 Desember 2026 | Tambahkan kontrak barang masuk dari terminal kasir. |

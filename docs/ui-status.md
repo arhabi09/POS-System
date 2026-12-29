@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.31 · 29 Desember 2026
+Draft v0.32 · 29 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -87,6 +87,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Lainnya | Refund & tukar | 🟡 | ✅ ponsel | `apps/mobile/src/more/RefundScreen.tsx`; Pengganti dari keranjang aktif, persetujuan supervisor dan selisih tunai online; pilihan kondisi per baris (layak jual, rusak, dikonsumsi, belum dibuat) dan pengatur jumlah belum ada di frame |
 | Lainnya | Refund — Offline | ✅ | ✅ ponsel | Coba lagi mengarahkan kasir masuk ulang online |
 | Lainnya | Stok — Cek & minta, Terima transfer | ✅ | ✅ ponsel | `apps/mobile/src/more/Stock.tsx`; daftar dari katalog lokal, detail Toko/Gudang, minta dan terima per barang di sheet |
+| Lainnya | Barang masuk | ✅ | Tanpa frame | `apps/mobile/src/more/Receive.tsx`; isi dari `Pembelian · Penerimaan barang — Desktop`, susunan dari `Stok — Terima transfer — Ponsel`. Faktur tanpa barang, pencocokan dokumen, utang dan retur tetap di dashboard |
 | Lainnya | Pusat sinkron | 🟡 | ✅ ponsel | `apps/mobile/src/more/SyncCenter.tsx`; cadangan terenkripsi dan pulihkan segera hadir |
 | Lainnya | Pengaturan — Umum | 🟡 | ✅ ponsel | `apps/mobile/src/shell/Settings.tsx`; pilih ukuran struk dan printer |
 | Lainnya | Pengaturan — Printer, laci & pemindai | 🟡 | ⚠️ | Bluetooth, USB, tes laci dan barcode di satu panel. Uji perangkat fisik tertunda |
@@ -163,3 +164,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.29 | 29 Desember 2026 | Catat pilihan paket publik, tampilan Free dan konfirmasi CMS. |
 | 0.30 | 29 Desember 2026 | Petakan halaman operasi CMS ke komponen dashboard dan navigasi ponsel. |
 | 0.31 | 29 Desember 2026 | Catat tambahan kontrol pemindai retail dan status kode belum dikenal. |
+| 0.32 | 29 Desember 2026 | Catat layar Barang masuk di kasir yang belum memiliki frame. |

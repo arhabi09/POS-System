@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.25 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.26 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -95,7 +95,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| INV-01 | Terima pembelian | Catat supplier, faktur, barang diterima, bonus, ongkir serta tunai atau tempo. Faktur yang sama dari supplier yang sama tidak bisa dibukukan dua kali. Pembelian tempo membentuk utang dan jadwal pembayaran. |
+| INV-01 | Terima pembelian | Catat supplier, faktur, barang diterima, bonus, ongkir serta tunai atau tempo. Faktur yang sama dari supplier yang sama tidak bisa dibukukan dua kali. Pembelian tempo membentuk utang dan jadwal pembayaran. Petugas dengan izin khusus dapat mencatatnya dari dashboard atau aplikasi kasir dengan hasil pembukuan yang sama. Tanpa izin itu menu di kasir tidak tampil dan server menolak. Izin ini tidak membuka harga modal di layar stok atau pembayaran pemasok. Pembayaran tunai dari kasir mengurangi isi laci shift. Jika koneksi putus saat menyimpan, kirim ulang tidak menggandakan stok, utang atau kas. |
 | INV-02 | Hitung biaya persediaan | Gunakan rata-rata bergerak per SKU per gudang. Alokasikan biaya menurut nilai bersih secara default, dengan kuantitas bila seluruh nilai nol. Dukung juga kuantitas, berat dan alokasi manual. Bonus menambah jumlah tanpa menambah harga beli. Lihat uji A. |
 | INV-03 | Telusuri dan koreksi stok | Kartu stok menampilkan saldo awal, mutasi, dokumen dan saldo akhir. Opname 18 unit terhadap catatan 20 memerlukan alasan dan persetujuan sebelum mencatat kehilangan dua unit beserta jurnalnya. |
 | INV-04 | Retur ke supplier | Hubungkan ke penerimaan asal, batasi jumlah tersisa, gunakan harga beli asal dan catat pengembalian dana, nota kredit, penggantian atau tukar barang. Selisih nilai persediaan harus dapat ditelusuri. |
@@ -262,3 +262,4 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.23 | 29 Desember 2026 | Batasi seluruh konsol ke satu pemilik platform dalam OPS-01. |
 | 0.24 | 29 Desember 2026 | Tambahkan pengelolaan akun, pendapatan SaaS, operasi dan privasi log dalam OPS-08 sampai OPS-14. |
 | 0.25 | 29 Desember 2026 | Rinci pemindaian kemasan retail di katalog (CAT-02) dan kasir (POS-02). |
+| 0.26 | 29 Desember 2026 | Tambahkan barang masuk dari aplikasi kasir dengan izin khusus (INV-01). |
