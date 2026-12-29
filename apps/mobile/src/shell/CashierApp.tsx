@@ -4,6 +4,7 @@ import {
   History as HistoryIcon,
   LogOut,
   Package,
+  PackagePlus,
   RefreshCw,
   Settings as Cog,
   ShoppingCart,
@@ -35,10 +36,20 @@ import { OfflineLock } from '../device/OfflineLock';
 import { History } from '../more/History';
 import { RefundScreen } from '../more/RefundScreen';
 import { Stock } from '../more/Stock';
+import { Receive } from '../more/Receive';
 import { SyncCenter } from '../more/SyncCenter';
 
 type Route =
-  'sell' | 'history' | 'refund' | 'stock' | 'sync' | 'cash' | 'handover' | 'close' | 'settings';
+  | 'sell'
+  | 'history'
+  | 'refund'
+  | 'stock'
+  | 'receive'
+  | 'sync'
+  | 'cash'
+  | 'handover'
+  | 'close'
+  | 'settings';
 
 /** Kerangka kasir setelah masuk: Top bar dengan menu ☰, layar Jual, shift dan Lainnya. */
 export function CashierApp({
@@ -200,6 +211,9 @@ export function CashierApp({
       icon: Package,
       disabled: !cashier.permissions.includes('inventory.read'),
     },
+    ...(cashier.permissions.includes('purchasing.terminal')
+      ? [{ key: 'receive', label: tr('Barang masuk', 'Goods receipt'), icon: PackagePlus }]
+      : []),
     {
       key: 'sync',
       label: tr('Pusat sinkron', 'Sync center'),
@@ -270,6 +284,15 @@ export function CashierApp({
           <Stock
             reg={reg}
             outlet={binding.oid}
+            permissions={cashier.permissions}
+            permissionPrompt={permissionPrompt}
+            onBack={back}
+            onDenied={onLock}
+          />
+        )}
+        {route === 'receive' && (
+          <Receive
+            reg={reg}
             permissions={cashier.permissions}
             permissionPrompt={permissionPrompt}
             onBack={back}

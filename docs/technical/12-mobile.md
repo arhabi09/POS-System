@@ -1,6 +1,6 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.15 · 24 Desember 2026
+Aktif v1.16 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
 
@@ -23,6 +23,15 @@ Pencarian saat ini memerlukan koneksi. Penyimpanan dan sinkronisasi katalog offl
 Kasir dengan `inventory.read` mengetuk hasil pencarian harga untuk membuka panel stok varian tersebut. Panel memanggil `POST /v1/identity/cashier/inventory` dengan JWT kasir dan `X-Device-Id`. Outlet ditentukan dari perangkat. Panel menampilkan stok tersedia di Toko dan Gudang, rak dan bin, tanda di bawah minimum, jumlah dalam perjalanan serta permintaan Gudang ke Toko. Harga modal tidak dikirim.
 
 Dengan `inventory.request`, kasir meminta stok dari Gudang beserta alasan atau membatalkan permintaan yang belum dikirim. Jumlah kosong memakai saran isi ulang. Dengan `inventory.receive_store`, kasir menerima kiriman sebagian atau seluruh sisa. Setiap aksi memakai UUID baru dari `uuid.v4()` milik Expo, dan aturannya mengikuti [domain 05](../database/05-inventory.md#implementasi-awal). Panel dikosongkan saat kasir dikunci. Fitur ini memerlukan koneksi.
+
+## Barang masuk di kasir
+
+Menu **Barang masuk** tampil untuk pemegang `purchasing.terminal` dan memerlukan koneksi. Kontraknya ada di [TDD 05](05-rest-api.md#pembelian).
+
+- Draf disimpan di tabel `meta` pada database SQLCipher dengan kunci per petugas karena memuat harga beli. Draf tetap ada setelah aplikasi terkunci.
+- Isi perintah beserta ID dibekukan di draf sebelum dikirim. Jika hasilnya tidak pasti, layar hanya menawarkan **Kirim ulang** dengan isi yang persis sama. Penolakan yang jelas dari server membuka draf kembali.
+- Barang dipilih dari daftar, kamera, atau kotak cari yang menerima Enter dari pemindai HID. Barcode baru di usaha retail membuka pembuatan produk, lalu produk itu langsung masuk ke draf.
+- Foto faktur dan surat jalan diambil di dalam aplikasi supaya sesi tidak terkunci, lalu diunggah sesuai [TDD 14](14-file-storage.md#alur-unggah).
 
 ## Penjualan kasir
 
@@ -142,3 +151,4 @@ Struk dan tiket disimpan dalam antrean terenkripsi per usaha sebelum dikirim. Ce
 | 1.13 | 24 Desember 2026 | Catat isian jumlah pecahan dan nominal, serta sheet yang naik di atas keyboard. |
 | 1.14 | 24 Desember 2026 | Catat tombol F&B yang mengikuti jenis usaha. |
 | 1.15 | 24 Desember 2026 | Catat langkah kedua saat pengelola masuk. |
+| 1.16 | 29 Desember 2026 | Catat barang masuk di kasir beserta draf, kirim ulang dan foto dokumen. |

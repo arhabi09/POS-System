@@ -1,6 +1,6 @@
 # 02 — Autentikasi dan otorisasi
 
-Draft v0.10 · 24 Desember 2026
+Draft v0.11 · 29 Desember 2026
 
 Dokumen ini melanjutkan [identitas dan membership](01-core.md). Desain mendukung peran kustom. Jadwal peluncurannya tetap mengikuti [fase produk](../konsep-produk.md#11-usulan-pembagian-fase).
 
@@ -60,7 +60,7 @@ Mode tampilan tidak mengubah izin. Akuntan dapat membaca dan mengekspor laporan.
 
 ### Pembelian dan supplier
 
-Owner, Admin, Gudang dan Akuntan dapat melihat supplier dan harga modal. Owner, Admin dan Gudang dapat membuat pembelian serta menerima barang supplier. Hanya Owner yang secara bawaan dapat membayar supplier atau menyetujui PO dan retur. Owner dapat mendelegasikan pembayaran kepada Admin atau Akuntan serta persetujuan PO dan retur kepada Admin. Terapkan ambang nominal yang dikonfigurasi. Kasir tidak memperoleh izin pembelian dari hak menerima kiriman internal. Lihat [domain 06](06-purchasing.md).
+Owner, Admin, Gudang dan Akuntan dapat melihat supplier dan harga modal. Owner, Admin dan Gudang dapat membuat pembelian serta menerima barang supplier. Hanya Owner yang secara bawaan dapat membayar supplier atau menyetujui PO dan retur. Owner dapat mendelegasikan pembayaran kepada Admin atau Akuntan serta persetujuan PO dan retur kepada Admin. Terapkan ambang nominal yang dikonfigurasi. Kasir tidak memperoleh izin pembelian dari hak menerima kiriman internal. Izin individual `purchasing.terminal` membuka Barang masuk di aplikasi kasir. Izin ini tidak termasuk peran bawaan selain Owner dan tidak membuka pembelian di dashboard. Lihat [domain 06](06-purchasing.md).
 
 ## Rancangan penyimpanan
 
@@ -111,3 +111,4 @@ Referensi untuk peninjauan keamanan meliputi [autentikasi OWASP](https://cheatsh
 | 0.8 | 17 Desember 2026 | Izinkan hanya Owner menyetujui aksinya sendiri dan tautkan TDD 07. |
 | 0.9 | 24 Desember 2026 | Samakan tabel verifikasi dua langkah, kode pemulihan dan perangkat tepercaya dengan implementasi. |
 | 0.10 | 24 Desember 2026 | Tautkan tabel akun dan sesi pengelola platform. |
+| 0.11 | 29 Desember 2026 | Tambahkan izin barang masuk di aplikasi kasir. |

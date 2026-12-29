@@ -157,3 +157,62 @@ export async function dashboard(db: EntityManager, a: Actor) {
     ),
   };
 }
+/** Data formulir barang masuk di kasir: tanpa saldo utang, riwayat dan kontak pemasok. */
+export async function receiving(db: EntityManager, a: Actor) {
+  const q = scoped(db, a);
+  const suppliers = await db.query<{ id: string; name: string; terms: number }[]>(
+    `SELECT id,profile->>'name' name,(profile->>'terms')::int terms FROM purchasing.suppliers
+ WHERE tenant_id=$1 AND (profile->>'active')::boolean ORDER BY profile->>'name'`,
+    [a.tid],
+  );
+  const units = await q<{
+    variant: string;
+    sku: string;
+    name: string;
+    base: string;
+    unit: string;
+    code: string;
+    factor: string;
+  }>(catalog);
+  const barcodes = await db.query<{ variant: string; unit: string; code: string }[]>(
+    'SELECT variant_id variant,unit_id unit,code FROM catalog.product_barcodes WHERE tenant_id=$1',
+    [a.tid],
+  );
+  const codes = new Map<string, string[]>();
+  for (const b of barcodes) {
+    const key = b.variant + b.unit;
+    codes.set(key, [...(codes.get(key) ?? []), b.code]);
+  }
+  const waiting = await q<Item & { supplier: string; position: number }>(
+    `SELECT * FROM (${items}) x WHERE side='invoice' AND remaining::numeric>0 ORDER BY date,number,position`,
+  );
+  const recent = await q(
+    `SELECT o.id,o.command->>'number' number,o.business_date::text date,s.profile->>'name' supplier,m.display_name actor,
+ (SELECT coalesce(sum(amount),0)::text FROM purchasing.items i WHERE i.tenant_id=o.tenant_id AND i.source=o.id AND i.side='receipt') total
+ FROM purchasing.operations o JOIN purchasing.suppliers s ON s.tenant_id=o.tenant_id AND s.id=o.supplier
+ JOIN core.tenant_memberships m ON m.tenant_id=o.tenant_id AND m.id=o.actor
+ WHERE o.tenant_id=$1 AND o.outlet_id=$2 AND o.command->>'type' IN ('direct','receipt') ORDER BY o.created DESC LIMIT 20`,
+  );
+  return {
+    suppliers,
+    units: units.map(({ variant, sku, name, base, unit, code, factor }) => ({
+      variant,
+      sku,
+      name,
+      base,
+      unit,
+      code,
+      factor,
+      barcodes: codes.get(variant + unit) ?? [],
+    })),
+    waiting: waiting.map(({ id, supplier, variant, number, position, remaining }) => ({
+      id,
+      supplier,
+      variant,
+      number,
+      position,
+      remaining,
+    })),
+    recent,
+  };
+}

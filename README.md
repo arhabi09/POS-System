@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.51 · 29 Desember 2026
+Aktif v0.52 · 29 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -109,7 +109,14 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 1. Gunakan usaha bertipe **Retail**. Di **Katalog → Satuan**, siapkan kode `PCS` untuk pembuatan cepat dari kasir.
 2. Buka **Katalog → Produk → Pindai barcode**. Izinkan kamera di HTTPS atau localhost, gunakan pemindai yang mengirim Enter, atau ketik kode. Untuk satu dus, pindai di baris satuan DUS setelah mengatur konversinya.
 3. Jika produk baru, lengkapi nama dan harga lalu simpan. Untuk kode terdaftar, gunakan **Tambah stok** bila berizin. Masukkan jumlah dan biaya per satuan dasar, misalnya 12 PCS untuk satu dus isi 12.
-4. Di kasir, pindai produk untuk menjualnya. Jika belum dikenal, kasir online berizin dapat menambah produk per PCS. Catat barang masuk di dashboard dan sinkronkan sebelum menjual.
+4. Di kasir, pindai produk untuk menjualnya. Jika belum dikenal, kasir online berizin dapat menambah produk per PCS. Catat barang masuk di dashboard atau kasir dan sinkronkan sebelum menjual.
+
+## Barang masuk di kasir
+
+1. Di **Tim**, beri staf izin individual `purchasing.terminal`. Tambahkan `suppliers.pay` untuk Admin atau Akuntan yang boleh membayar pemasok.
+2. Masuk online di kasir, buka shift, lalu pilih **☰ → Barang masuk**.
+3. Pilih pemasok, isi nomor faktur, lalu pindai atau tambah barang beserta jumlah dan harga beli. Ongkir, bonus, barang rusak, kiriman sebagian dan foto faktur bersifat opsional.
+4. Pilih **Periksa harga & total**, lalu **Simpan barang masuk**. Dokumen muncul di **Pembelian** pada dashboard.
 
 ## Dokumen
 
@@ -252,3 +259,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.49 | 29 Desember 2026 | Perjelas aktivasi CMS pemilik tunggal. |
 | 0.50 | 29 Desember 2026 | Tautkan panduan operasi dan batas log pemilik platform. |
 | 0.51 | 29 Desember 2026 | Tambahkan panduan uji pindai kemasan retail. |
+| 0.52 | 29 Desember 2026 | Tambahkan panduan barang masuk di kasir. |
