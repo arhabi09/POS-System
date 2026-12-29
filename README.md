@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.47 · 24 Desember 2026
+Aktif v0.48 · 29 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -50,7 +50,7 @@ Setelah startup, buka [dashboard](http://localhost:5173) di localhost. Vite mene
 
 Kunci sementara development berubah saat API dimulai ulang sehingga pengguna perlu masuk kembali. Lihat [autentikasi](docs/technical/06-authentication.md) dan [hak akses](docs/technical/07-authorization.md) untuk batas implementasi dashboard. CI menjalankan `node --env-file=apps/worker/.env --env-file=apps/api/.env apps/api/test/accounts.mjs` setelah build API, migrasi dan seed. Gunakan database serta Redis terisolasi karena pengujian membuat akun dan usaha.
 
-Konsol pemantauan untuk tim pengelola ada di [localhost:5174](http://localhost:5174). Buat akunnya dengan `pnpm admin:issue <email> "<nama>"`, lalu masuk dengan kata sandi yang tercetak dan pasang autentikator. Rinciannya ada di [TDD 23](docs/technical/23-platform-console.md).
+Konsol pemantauan untuk tim pengelola ada di [localhost:5174](http://localhost:5174). Buat akunnya dengan `pnpm admin:issue <email> "<nama>"`, lalu masuk dengan kata sandi yang tercetak dan pasang autentikator. Untuk mengelola paket Free, cari ID akun dengan `pnpm admin:id <email>` dan ikuti [konfigurasi pemilik platform](docs/technical/23-platform-console.md#akses-free). Rinciannya ada di [TDD 23](docs/technical/23-platform-console.md).
 
 Untuk Android, siapkan JDK 21, Android SDK dengan platform dan Build Tools 37, serta emulator atau perangkat Android 8 ke atas. Atur `JAVA_HOME` dan `ANDROID_HOME`, lalu pastikan perangkat muncul di `adb devices`.
 
@@ -241,3 +241,4 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.45 | 21 Desember 2026 | Tambahkan desain teknis QRIS merchant ke indeks. |
 | 0.46 | 22 Desember 2026 | Tambahkan audit kesesuaian PRD ke indeks. |
 | 0.47 | 24 Desember 2026 | Tambahkan konsol platform, modul platform dan TDD 23 ke indeks. |
+| 0.48 | 29 Desember 2026 | Tambahkan petunjuk aktivasi Free oleh pemilik platform. |

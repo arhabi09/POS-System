@@ -1,14 +1,22 @@
 # TDD 23 — Konsol pemantauan platform
 
-Draft v0.1 · 24 Desember 2026
+Draft v0.2 · 29 Desember 2026
 
-Dokumen ini menjabarkan kebutuhan [OPS-01 sampai OPS-06](../prd.md#konsol-pengelola-platform). Konsol dipakai tim pengelola untuk memantau aplikasi, bukan oleh pemilik toko. Aturan dasar superadmin tetap di [TDD 04](04-multi-tenancy.md#akses-superadmin) dan [TDD 06](06-authentication.md#superadmin).
+Dokumen ini menjabarkan kebutuhan [OPS-01 sampai OPS-07](../prd.md#konsol-pengelola-platform). Konsol dipakai tim pengelola untuk memantau aplikasi, bukan oleh pemilik toko. Aturan dasar superadmin tetap di [TDD 04](04-multi-tenancy.md#akses-superadmin) dan [TDD 06](06-authentication.md#superadmin).
 
 ## Batas
 
-- Konsol hanya membaca. Tidak ada tombol yang mengubah toko, langganan atau perangkat.
+- Konsol hanya membaca kecuali untuk OPS-07.
 - Konsol tidak menampilkan omzet, struk, barang, stok, pelanggan, harga atau laba toko. Yang tampil hanya metadata: nama usaha, langganan, jumlah pemakaian kuota, waktu aktif dan kesehatan sinkronisasi.
 - Nama dan email pemilik hanya tampil di detail satu toko. Setiap pembukaan detail tercatat.
+
+## Akses Free
+
+1. Ambil UUID akun konsol pemilik melalui `pnpm admin:id <email>`. Perintah ini membaca akun aktif tanpa menerbitkan ulang kata sandi atau mereset autentikator.
+2. Pasang satu UUID tersebut sebagai `FREE_PLAN_ADMIN_ID` pada lingkungan API dan mulai ulang API. Tanpa variabel ini tidak ada pengelola yang bisa mengubah Free. Menghapusnya tidak mencabut akses toko yang sudah diberikan.
+3. Masuk dengan autentikator, buka **Toko**, pilih usaha dan konfirmasi **Berikan Free** atau **Cabut Free**. Periksa nama usaha sebelum menyetujui.
+
+Server membandingkan UUID sesi dengan konfigurasi. Detail mengembalikan `canManageFree` tanpa membuka UUID pemilik. API memeriksa sesi dan cakupan toko, memilih tenant dalam transaksi, mengunci langganan dan memeriksa [syarat Free](../database/03-subscription.md#paket-dan-harga). Perubahan dan kedua jejak audit harus berhasil bersama. Akun lain mendapat 403. Perubahan yang sudah kedaluwarsa atau bertentangan dengan tagihan mendapat 422.
 
 ## Susunan
 
@@ -71,6 +79,7 @@ Setiap permintaan wajib membawa `X-Pos-Console: 1`. Header ini mencegah situs la
 | `GET platform/overview` | Jumlah toko per status, perangkat per kondisi, layanan dan daftar "Perlu perhatian" |
 | `GET platform/shops` | 25 toko per halaman dengan `q`, `state` dan `page` |
 | `GET platform/shops/:id` | Metadata satu toko, kontak pemilik dan perangkatnya |
+| `POST platform/shops/:id/free` | Kirim `{"enabled":true}` untuk memberi atau `{"enabled":false}` untuk mencabut. Wajib sesi pemilik platform. |
 | `GET platform/devices` | 25 perangkat per halaman dengan `q`, `health` dan `page` |
 | `GET platform/server` | Layanan, memori, disk, beban, ukuran database, error dan antrean job |
 
@@ -99,14 +108,15 @@ Pencatatan berjalan setelah respons dan dibatasi lima sekaligus. Bila database m
 - Belum ada peringatan lewat email atau WhatsApp. Pengelola harus membuka konsol.
 - Belum ada pemantauan cadangan harian karena jadwal cadangan production belum dipasang.
 - Error di aplikasi kasir dan peramban belum terkirim. Rencananya ada di [TDD 17](17-observability.md#telemetri-klien).
-- Mengubah harga, promo, langganan atau memberi akses bantuan ke data toko belum termasuk.
+- Mengubah harga, promo, langganan berbayar atau memberi akses bantuan ke data toko belum termasuk.
 
 ## Verifikasi
 
-[platform.mjs](../../apps/api/test/platform.mjs) menguji autentikator wajib, pemisahan token, kode sekali pakai, batas sesi, allowlist, catatan error dan penolakan role `pos_app`. Uji aturan "Perlu perhatian" ada di modul `platform`, dan format tampilan di `apps/admin`.
+[platform.mjs](../../apps/api/test/platform.mjs) menguji pemberian dan pencabutan Free, penolakan pengelola lain, autentikator wajib, pemisahan token, kode sekali pakai, batas sesi, allowlist, catatan error dan penolakan role `pos_app`. Uji aturan "Perlu perhatian" ada di modul `platform`, dan format tampilan di `apps/admin`.
 
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 0.1 | 24 Desember 2026 | Tetapkan batas, data, akses, API dan keterbatasan konsol pemantauan platform. |
+| 0.2 | 29 Desember 2026 | Tambahkan otorisasi satu pengelola, konfigurasi dan audit Free. |

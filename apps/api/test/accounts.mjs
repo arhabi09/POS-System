@@ -26,6 +26,7 @@ process.env.QRIS_STORAGE_KEY = randomUUID().replaceAll('-', '') + randomUUID().r
 process.env.QRIS_ENABLED_PROFILES = 'ID.TEST.WWW';
 const env = loadEnv({
   ...process.env,
+  FREE_PLAN_ADMIN_ID: randomUUID(),
   BILLING_CONFIRMATION_TOKEN: randomUUID(),
   NODE_ENV: 'test',
   LOG_LEVEL: 'error',
@@ -89,6 +90,7 @@ try {
   );
   await call('team', undefined, { accessToken: 'invalid' }, 401);
   const { data: owner } = await register();
+  await call('workspaces', { ...business, plan: 'Free' }, owner, 400);
   const { data: first } = await call('workspaces', business, owner);
   const { data: retry } = await call('workspaces', business, first);
   assert.equal(retry.active.id, first.active.id);
@@ -121,6 +123,7 @@ try {
     app,
     env: { ...env, MIGRATOR_DATABASE_URL: migratorUrl },
     owner: profiled,
+    freeTenant: first.active.id,
     password,
   });
   await bookTests(call, profiled, app);

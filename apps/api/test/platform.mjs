@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { selectTenant } from '@pos/backend-core';
+import { billing, reserveUpload, changeFree } from '@pos/backend-subscription';
 import { DataSource } from 'typeorm';
 import { hashPassword, totpAt } from '@pos/backend-identity';
 import { ConsoleModule } from '../dist/platform/console.module.js';
@@ -15,15 +17,15 @@ const decode = (text) => {
 const now = () => Math.floor(Date.now() / 30000);
 
 /** Konsol platform: OPS-01 sampai OPS-06. Akun dibuat langsung oleh migrator seperti perintah CLI. */
-export async function platformTests({ app, env, owner, password: ownerPassword }) {
+export async function platformTests({ app, env, owner, freeTenant, password: ownerPassword }) {
   const migrator = new DataSource({ type: 'postgres', url: env.MIGRATOR_DATABASE_URL });
   await migrator.initialize();
   const db = app.get(DATA_SOURCE);
   const email = randomUUID() + '@example.com';
   const password = randomUUID();
   const [{ id: admin }] = await migrator.query(
-    'INSERT INTO platform.admins(email,name,password_hash) VALUES($1,$2,$3) RETURNING id',
-    [email, 'Pengelola', await hashPassword(password)],
+    'INSERT INTO platform.admins(email,name,password_hash,id) VALUES($1,$2,$3,$4) RETURNING id',
+    [email, 'Pengelola', await hashPassword(password), env.FREE_PLAN_ADMIN_ID],
   );
   const call = async (
     url,
@@ -116,6 +118,43 @@ export async function platformTests({ app, env, owner, password: ownerPassword }
     assert.equal(detail.data.owner.email, owner.profile.email);
     await call('shops/' + randomUUID(), { cookie: session, status: 404 });
     await call('devices?health=late', { cookie: session });
+    const path = 'shops/' + freeTenant;
+    assert.equal(detail.data.canManageFree, true);
+    await call(path + '/free', { body: { enabled: true }, status: 401 });
+    await call(path + '/free', { cookie: session, body: { enabled: true } });
+    const granted = (await call(path, { cookie: session })).data.shop;
+    assert.equal(granted.plan, 'Free');
+    assert.equal(granted.usage.products.limit, 1000);
+    assert.equal(granted.state, 'active');
+    // Mutasi sementara sengaja dibatalkan agar fixture onboarding tetap sama.
+    await assert.rejects(
+      db.transaction(async (tx) => {
+        await selectTenant(tx, freeTenant);
+        await tx.query("UPDATE subscription.subscriptions SET ends=now()-interval '1 day'");
+        const free = await billing(tx, { type: 'view' }, admin);
+        assert.equal(free.free, true);
+        assert.equal(free.status, 'active');
+        assert.deepEqual(free.reminders, []);
+        assert.deepEqual(free.invoices, []);
+        await assert.rejects(billing(tx, { type: 'renew', enabled: true }, admin), /Free/);
+        await assert.rejects(
+          billing(tx, { ...free.choice, type: 'order', voucher: '' }, admin),
+          /Free/,
+        );
+        await reserveUpload(tx, 250000000);
+        await assert.rejects(reserveUpload(tx, 250000001), /Kuota/);
+        await changeFree(tx, false, admin);
+        assert.equal((await billing(tx, { type: 'view' }, admin)).status, 'expired');
+        const ordered = await billing(tx, { ...free.choice, type: 'order', voucher: '' }, admin);
+        assert.equal(ordered.invoices[0].total, 49000);
+        await assert.rejects(changeFree(tx, true, admin), /tagihan/);
+        throw new Error('rollback-free-fixture');
+      }),
+      /rollback-free-fixture/,
+    );
+    await call(path + '/free', { cookie: session, body: { enabled: true }, status: 422 });
+    await call(path + '/free', { cookie: session, body: { enabled: false } });
+    assert.equal((await call(path, { cookie: session })).data.shop.plan, 'Starter');
     const server = await call('server', { cookie: session });
     assert.ok(server.data.databaseBytes > 0 && server.data.memory.total > 0);
     // Tidak ada angka uang atau isi transaksi di jawaban mana pun.
@@ -125,7 +164,13 @@ export async function platformTests({ app, env, owner, password: ownerPassword }
       'SELECT event,subject_id FROM identity.security_logs WHERE user_id=$1 ORDER BY id',
       [admin],
     );
-    for (const event of ['platform.login', 'platform.mfa_failed', 'platform.shop_viewed'])
+    for (const event of [
+      'platform.login',
+      'platform.mfa_failed',
+      'platform.shop_viewed',
+      'platform.free_granted',
+      'platform.free_revoked',
+    ])
       assert.ok(
         events.some((row) => row.event === event),
         event,
@@ -187,12 +232,23 @@ export async function platformTests({ app, env, owner, password: ownerPassword }
       {
         extraImports: [
           HealthModule.register(env),
-          ConsoleModule.register({ ...env, ADMIN_ALLOWED_IPS: ['203.0.113.0/24'] }),
+          ConsoleModule.register({
+            ...env,
+            FREE_PLAN_ADMIN_ID: randomUUID(),
+            ADMIN_ALLOWED_IPS: ['203.0.113.0/24'],
+          }),
         ],
       },
     );
     await limited.init();
     try {
+      await call(path + '/free', {
+        cookie: last,
+        body: { enabled: true },
+        headers: { 'x-forwarded-for': '203.0.113.9' },
+        on: limited,
+        status: 403,
+      });
       await call('me', { cookie: last, status: 404, on: limited });
       await call('me', {
         cookie: last,

@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.28 · 24 Desember 2026
+Draft v0.29 · 29 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -51,7 +51,7 @@ Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 seb
 | Pengaturan | Tampilan | ✅ | ✅ | Kartu Tampilan dengan pengalih bahasa dan tema; `/preferences` dialihkan ke Pengaturan |
 | Pengaturan | Profil & keamanan | ✅ | ✅ | `apps/web/src/settings/Security.tsx`; satu bagian di halaman Pengaturan karena navigasi samping belum ada. Verifikasi dua langkah disarankan, bukan wajib. Kata sandi minimal 12 karakter. Pengaktifan meminta kata sandi dulu. Kartu PIN pemilik belum ada di frame |
 | Pengaturan | Template struk, Ambang notifikasi | ❌ | ❌ | |
-| Langganan | Langganan | ✅ | ⚠️ | Layout Langganan desktop dengan paket PRD, siklus, voucher, add-on dan PDF. Kartu bertumpuk di HP. Konfirmasi platform terpisah, pembayaran online belum tersedia. |
+| Langganan | Langganan | ✅ | ⚠️ | Frame Langganan desktop terang dan gelap memakai empat kartu paket publik sesuai persetujuan, kuota penyimpanan, siklus, voucher, add-on dan PDF. Saat Free aktif, tampilkan status dan riwayat tanpa kontrol penagihan. Onboarding 2 hanya menawarkan paket publik. Kartu bertumpuk di HP. Konfirmasi platform terpisah, pembayaran online belum tersedia. |
 | Konfirmasi aksi sensitif | Web · Cabut perangkat, Keluar dari semua perangkat | ✅ | ✅ | Cabut perangkat dan tutup paksa memakai dialog `Confirm`; keluar dari semua perangkat memakai konfirmasi peramban |
 
 ## Kasir Android
@@ -98,7 +98,7 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 |---|---|---|---|
 | Masuk, pasang autentikator dan verifikasi | ✅ | Tanpa frame | `apps/admin/src/SignIn.tsx`; mengikuti frame Auth tanpa panel merek |
 | Ringkasan | ✅ | Tanpa frame | `apps/admin/src/pages/Overview.tsx`; kartu angka dan pil status halaman Perangkat |
-| Toko dan detail toko | ✅ | Tanpa frame | `apps/admin/src/pages/Shops.tsx`; komponen tabel dashboard |
+| Toko dan detail toko | ✅ | Tanpa frame | `apps/admin/src/pages/Shops.tsx`; komponen tabel dashboard dan dialog konfirmasi Free khusus pemilik platform |
 | Perangkat | ✅ | Tanpa frame | `apps/admin/src/pages/Devices.tsx`; mengikuti frame Perangkat · Daftar perangkat |
 | Server | ✅ | Tanpa frame | `apps/admin/src/pages/Server.tsx` |
 
@@ -152,3 +152,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.26 | 24 Desember 2026 | Catat pilihan jenis usaha di Pengaturan dan F&B yang disembunyikan untuk retail. |
 | 0.27 | 24 Desember 2026 | Catat layar verifikasi dua langkah, lupa kata sandi, Profil & keamanan dan reset PIN. |
 | 0.28 | 24 Desember 2026 | Catat layar konsol platform yang belum memiliki frame. |
+| 0.29 | 29 Desember 2026 | Catat pilihan paket publik, tampilan Free dan konfirmasi CMS. |

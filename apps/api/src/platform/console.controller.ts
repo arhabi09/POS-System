@@ -1,5 +1,8 @@
+import { selectTenant } from '@pos/backend-core';
+import { changeFree } from '@pos/backend-subscription';
 import {
   Body,
+  ForbiddenException,
   Controller,
   Get,
   HttpException,
@@ -47,6 +50,7 @@ import { REDIS } from '../infrastructure/redis.module.js';
 import { ConsoleGate, ConsoleSession, readToken, viewer, writeToken } from './guard.js';
 import { serverHealth } from './server.js';
 
+export const FREE_ADMIN = Symbol('free-admin');
 export const CONSOLE_SECURITY = Symbol('platform-security');
 export const CONSOLE_VERSION = Symbol('platform-version');
 const DAY = 86_400_000;
@@ -134,12 +138,13 @@ export class ConsoleAccess {
   }
 }
 
-/** Halaman pemantauan. Semuanya baca saja dan tidak memuat isi transaksi toko. */
+/** Halaman pemantauan. Hanya pemilik platform dapat mengelola Free. Tidak memuat isi transaksi toko. */
 @Controller('platform')
 @UseGuards(ConsoleGate, ConsoleSession)
 export class ConsoleController {
   constructor(
     @Inject(DATA_SOURCE) private readonly source: DataSource,
+    @Inject(FREE_ADMIN) private readonly freeAdmin: string | null,
     @Inject(REDIS) private readonly redis: Redis,
     @Inject(CONSOLE_VERSION) private readonly version: string,
   ) {}
@@ -210,7 +215,21 @@ export class ConsoleController {
     // Pembaruan otomatis layar yang sama tidak dicatat berulang.
     if (req.headers['x-pos-idle'] !== '1')
       await audit(this.source.manager, 'platform.shop_viewed', viewer(req).id, id);
-    return { ...row, devices: tills };
+    return { ...row, devices: tills, canManageFree: viewer(req).id === this.freeAdmin };
+  }
+  @Post('shops/:id/free')
+  async free(@Req() req: FastifyRequest, @Param('id') value: string, @Body() body: unknown) {
+    const admin = viewer(req).id;
+    if (admin !== this.freeAdmin) throw new ForbiddenException();
+    const id = parse(z.uuid(), value);
+    const { enabled } = parse(z.strictObject({ enabled: z.boolean() }), body);
+    if (!(await this.read(req, id).shops()).length) throw new NotFoundException();
+    return this.source.transaction(async (db) => {
+      await selectTenant(db, id);
+      await changeFree(db, enabled, admin);
+      await audit(db, enabled ? 'platform.free_granted' : 'platform.free_revoked', admin, id);
+      return { enabled };
+    });
   }
   @Get('devices')
   async devices(@Req() req: FastifyRequest, @Query() query: unknown) {

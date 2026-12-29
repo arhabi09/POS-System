@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { emailSchema } from './account';
 
-/** Kontrak konsol pemantauan platform (OPS-01 sampai OPS-06). Tidak memuat isi transaksi toko. */
+/** Kontrak konsol pemantauan platform (OPS-01 sampai OPS-07). Tidak memuat isi transaksi toko. */
 export const platformLogin = z.strictObject({
   email: emailSchema,
   password: z.string().min(1).max(128),
@@ -65,6 +65,7 @@ export const platformShops = z.object({
   pages: z.number(),
 });
 export const platformShopDetail = z.object({
+  canManageFree: z.boolean(),
   shop: platformShop,
   owner: z.object({ name: z.string().nullable(), email: z.string().nullable() }),
   devices: z.array(platformDevice),

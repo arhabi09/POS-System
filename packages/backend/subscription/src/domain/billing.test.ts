@@ -4,8 +4,8 @@ import { plans, cycles, type Pricing } from '@pos/contracts';
 const amounts = { outlets: 1, devices: 1, staff: 3, products: 500 };
 const p: Pricing = {
   version: '1',
-  monthly: { Starter: 99000, Business: 199000, Enterprise: 500000 },
-  limits: { Starter: amounts, Business: amounts, Enterprise: amounts },
+  monthly: { Lite: 49000, Starter: 99000, Business: 199000, Enterprise: 500000 },
+  limits: { Lite: amounts, Starter: amounts, Business: amounts, Enterprise: amounts },
   rates: { ...amounts, devices: 25000 },
   size: amounts,
   discount: { 1: 0, 3: 5, 6: 10, 12: 20 },

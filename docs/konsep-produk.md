@@ -1,6 +1,6 @@
 # Dokumen Konsep — Aplikasi POS untuk UMKM
 
-Draft v0.14 · 17 Desember 2026 · [PRD MVP](prd.md)
+Draft v0.15 · 29 Desember 2026 · [PRD MVP](prd.md)
 
 > **Cara baca:** Bagian bertanda **[ASUMSI]** adalah usulan dari penulis yang belum dikonfirmasi. Semua pertanyaan yang perlu diputuskan dikumpulkan di [Bagian 12](#12-pertanyaan-terbuka-untuk-direview).
 
@@ -12,7 +12,7 @@ Sejak rilis pertama, aplikasi dijual sebagai **SaaS berlangganan** untuk **retai
 
 Lihat [stack teknologi](tech-stack.md) dan [sinkronisasi offline](sinkronisasi-offline.md) untuk rincian teknis.
 
-Rincian paket, batas outlet, dan fitur per fase di Bagian 11 masih berupa usulan.
+Rincian paket mengikuti [langganan dan penagihan](database/03-subscription.md#paket-dan-harga). Fitur per fase di Bagian 11 masih berupa usulan.
 
 ## Daftar Isi
 
@@ -423,7 +423,7 @@ Cek checklist (semua shift ditutup, opname selesai, pembelian sudah diinput)
 
 - Setiap usaha memiliki ruang data terpisah. Hak akses, pencarian, ekspor, cadangan dan sinkronisasi offline dibatasi ke usaha yang aktif.
 - Model hybrid menggabungkan paket per usaha, kuota dan add-on. Lihat [langganan dan penagihan](database/03-subscription.md).
-- Owner mengelola paket, undangan staf, tagihan dan perpanjangan. Tagihan langganan aplikasi terpisah dari struk pelanggan toko.
+- Pemilik platform mengelola Free privat. Owner mengelola paket publik, undangan staf, tagihan dan perpanjangan. Tagihan langganan aplikasi terpisah dari struk pelanggan toko.
 - Jika pembayaran terlambat, beri pemberitahuan dan masa tenggang. Setelahnya Owner tetap bisa membaca dan mengekspor data serta menyinkronkan transaksi tertunda. Perpanjangan memulihkan akses transaksi.
 
 ### Integrasi **[ASUMSI — diurutkan berdasarkan prioritas]**
@@ -483,7 +483,7 @@ Satu outlet dengan dua lokasi stok otomatis, Toko dan Gudang, pada semua paket M
 Diurutkan dari yang paling mempengaruhi desain:
 
 **Bisnis & produk**
-1. Berapa harga publik dan kuota tiap paket serta add-on?
+1. Berapa harga final add-on untuk paket publik?
 2. Gateway mana yang digunakan untuk menagih langganan aplikasi?
 3. Apa petunjuk lokasi yang dibutuhkan petugas saat Gudang berbeda kios?
 4. Siapa calon pengguna pilot dari masing-masing segmen?
@@ -538,3 +538,4 @@ Diurutkan dari yang paling mempengaruhi desain:
 | 0.12 | 17 Desember 2026 | Pisahkan konfirmasi QRIS dan pencairan serta perjelas pilihan verifikasi. |
 | 0.13 | 17 Desember 2026 | Selaraskan prinsip pembukuan dan templat akun dengan domain 10. |
 | 0.14 | 17 Desember 2026 | Tautkan kamus KPI dan katalog laporan. |
+| 0.15 | 29 Desember 2026 | Tautkan keputusan paket publik dan akses Free. |

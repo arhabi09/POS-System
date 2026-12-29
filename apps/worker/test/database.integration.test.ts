@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, it, expect } from 'vitest';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { resolve } from 'node:path';
 import { Wait } from 'testcontainers';
-import { disableAdmin, issueAdmin } from '../src/admin.js';
+import { adminId, disableAdmin, issueAdmin } from '../src/admin.js';
 import { checkIsolation, migrate } from '../src/migrate.js';
 import { installJobsSchema } from '../src/jobs/install-schema.js';
 
@@ -124,6 +124,8 @@ describe('Fondasi PostgreSQL', () => {
     await owner.query(
       "INSERT INTO platform.sessions(admin_id,token_hash) SELECT id,'t' FROM platform.admins",
     );
+    const id = await adminId(url, 'RANI@example.com');
+    expect(id).toBeTruthy();
     const second = await issueAdmin(url, 'rani@example.com', 'Rani');
     expect(second).not.toBe(first);
     await expect(
@@ -132,6 +134,7 @@ describe('Fondasi PostgreSQL', () => {
       ),
     ).resolves.toEqual([{ email: 'rani@example.com', mfa_confirmed_at: null, revoked: true }]);
     await expect(disableAdmin(url, 'rani@example.com')).resolves.toBe(true);
+    await expect(adminId(url, 'rani@example.com')).resolves.toBeUndefined();
     await expect(disableAdmin(url, 'lain@example.com')).resolves.toBe(false);
     await expect(app.query('DELETE FROM platform.admins')).rejects.toThrow(/permission denied/);
   });

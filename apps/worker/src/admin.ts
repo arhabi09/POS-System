@@ -52,3 +52,18 @@ export async function disableAdmin(url: string, email: string): Promise<boolean>
     await db.end();
   }
 }
+
+/** Cari ID tanpa menerbitkan ulang akses atau mengubah autentikator. */
+export async function adminId(url: string, email: string) {
+  const db = new Client({ connectionString: url });
+  await db.connect();
+  try {
+    const { rows } = await db.query<{ id: string }>(
+      'SELECT id FROM platform.admins WHERE email=$1 AND active',
+      [email.trim().toLowerCase()],
+    );
+    return rows[0]?.id;
+  } finally {
+    await db.end();
+  }
+}

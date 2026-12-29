@@ -34,6 +34,7 @@ const envSchema = z.object({
    */
   TRUST_PROXY: networks,
   /** Alamat yang boleh membuka konsol platform. Kosong berarti tidak dibatasi alamat. */
+  FREE_PLAN_ADMIN_ID: z.uuid().optional(),
   ADMIN_ALLOWED_IPS: networks,
   /** Kunci AES-256 untuk rahasia autentikator, 32 byte dalam hex. */
   MFA_ENCRYPTION_KEY: z

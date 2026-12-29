@@ -7,6 +7,7 @@ import type { ApiEnv } from '../config/env.js';
 import { ERROR_SINK } from '../http/app-exception.filter.js';
 import { REDIS } from '../infrastructure/redis.module.js';
 import {
+  FREE_ADMIN,
   CONSOLE_SECURITY,
   CONSOLE_VERSION,
   ConsoleAccess,
@@ -25,6 +26,7 @@ export class ConsoleModule {
       global: true,
       controllers: [ConsoleAccess, ConsoleController],
       providers: [
+        { provide: FREE_ADMIN, useValue: env.FREE_PLAN_ADMIN_ID ?? null },
         { provide: ALLOWED, useValue: allowlist(env.ADMIN_ALLOWED_IPS) },
         { provide: CONSOLE_VERSION, useValue: env.APP_VERSION },
         {

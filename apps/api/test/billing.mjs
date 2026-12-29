@@ -13,7 +13,15 @@ export async function billingTests(call, app, owner, secret, sales) {
     (await call('billing', body, owner, code)).data;
   const before = await run();
   assert.equal(before.status, 'trialing');
-  assert.equal(before.limits.products, 500);
+  assert.equal(before.limits.products, 10000);
+  assert.equal(before.pricing.monthly.Lite, 49000);
+  assert.deepEqual(before.pricing.limits.Business, {
+    devices: 6,
+    staff: 20,
+    products: null,
+    outlets: 3,
+  });
+  await run({ ...before.choice, type: 'order', plan: 'Free' }, 400);
   const order = { ...before.choice, type: 'order', months: 3 };
   await run({ ...order, voucher: 'INVALID' }, 422);
   await run({ ...order, plan: 'Enterprise' }, 422);
@@ -55,11 +63,11 @@ export async function billingTests(call, app, owner, secret, sales) {
   assert.equal((await run({ type: 'renew', enabled: false })).status, 'cancelled');
   assert.equal((await run({ type: 'renew', enabled: true })).end, paid.end);
   const extra = await run({ ...order, addons: { ...order.addons, devices: 1 } });
-  assert.equal(extra.limits.devices, 1);
+  assert.equal(extra.limits.devices, 2);
   await confirm({ ...event(extra.invoices[0]), transaction: e.transaction }, 409);
-  assert.equal((await run()).limits.devices, 1);
-  await confirm(event(extra.invoices[0]));
   assert.equal((await run()).limits.devices, 2);
+  await confirm(event(extra.invoices[0]));
+  assert.equal((await run()).limits.devices, 3);
   const upgrade = await run({ ...order, plan: 'Business' });
   assert.equal(upgrade.invoices[0].kind, 'upgrade');
   assert.equal(upgrade.choice.plan, 'Starter');

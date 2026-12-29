@@ -18,10 +18,13 @@ import type { EntityManager } from 'typeorm';
 import { Sessions } from './sessions.js';
 import { parse } from './security.js';
 import { scope, hooks } from './sales.js';
+import { subscription } from '@pos/backend-subscription';
 import { kitchenStock } from './kitchen-stock.js';
 
 async function handle(db: EntityManager, a: Operator, c: KitchenCommand, ctx?: SalesContext) {
   const { tid, oid } = a;
+  if (c.type === 'batch' && (await subscription(db))?.plan === 'Lite')
+    throw new ForbiddenException('Produksi batch memerlukan Starter atau lebih tinggi.');
   await execute(
     db,
     a,
