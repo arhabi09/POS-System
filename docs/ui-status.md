@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.29 · 29 Desember 2026
+Draft v0.30 · 29 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -101,6 +101,10 @@ Desain memiliki varian ponsel (360×800) dan tablet. Aplikasi saat ini hanya pun
 | Toko dan detail toko | ✅ | Tanpa frame | `apps/admin/src/pages/Shops.tsx`; komponen tabel dashboard dan dialog konfirmasi Free khusus pemilik platform |
 | Perangkat | ✅ | Tanpa frame | `apps/admin/src/pages/Devices.tsx`; mengikuti frame Perangkat · Daftar perangkat |
 | Server | ✅ | Tanpa frame | `apps/admin/src/pages/Server.tsx` |
+| Pengguna, staf, akses dan penyimpanan | ✅ | Tanpa frame | `apps/admin/src/pages/Operations.tsx` mengikuti tabel dan dialog Staf · Anggota |
+| Langganan, tagihan, promo dan indikator SaaS | ✅ | Tanpa frame | Kartu dan isian Langganan dengan grafik toko baru dan konfirmasi pemilik |
+| Aktivitas, keamanan, audit, request, error, job, sinkronisasi dan riwayat server | ✅ | Tanpa frame | Saringan dan tabel Audit · Log aktivitas dengan kolom teknis terbatas |
+| Pengaturan platform | ✅ | Tanpa frame | Formulir Pengaturan, retensi dan penerimaan laporan. Menu ponsel membuka daftar halaman tambahan. |
 
 Kerangkanya memakai ukuran Sidebar, TopBar dan Bottom Nav. Tabel digeser mendatar di HP, sama seperti dashboard. Bahasa Inggris tidak disediakan.
 
@@ -153,3 +157,4 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.27 | 24 Desember 2026 | Catat layar verifikasi dua langkah, lupa kata sandi, Profil & keamanan dan reset PIN. |
 | 0.28 | 24 Desember 2026 | Catat layar konsol platform yang belum memiliki frame. |
 | 0.29 | 29 Desember 2026 | Catat pilihan paket publik, tampilan Free dan konfirmasi CMS. |
+| 0.30 | 29 Desember 2026 | Petakan halaman operasi CMS ke komponen dashboard dan navigasi ponsel. |

@@ -1,6 +1,6 @@
 # 03 — Langganan dan penagihan
 
-Draft v0.4 · 29 Desember 2026
+Draft v0.5 · 29 Desember 2026
 
 Domain ini menjabarkan SaaS-03, SaaS-04 dan SaaS-06 sampai SaaS-08 di [PRD](../prd.md). Satu usaha berlangganan satu paket dasar dengan kuota dan add-on. Tagihan platform terpisah dari pembayaran di kasir, omzet, piutang dan buku besar merchant.
 
@@ -83,7 +83,7 @@ Pilih gateway pembayaran SaaS secara terpisah dari pembayaran POS. Tetapkan harg
 - `subscriptions` menyimpan pilihan saat ini, batas waktu dan paket berikutnya. Status efektif dihitung saat membaca data. Trial berakhir langsung setelah 14 hari. Periode berbayar yang dibatalkan tetap berlaku hingga batas periode. Periode lain memiliki masa tenggang tujuh hari. Setelah pembatasan, Owner tetap bisa mengunduh laporan dan membayar. Perangkat hanya mendapat token sinkronisasi tanpa paket PIN offline. Server mengenali pengiriman ulang event yang telah diproses. Setelah batas paket, struk dari sesi offline yang masih sah diterima hingga perangkat pertama kali menerima pembatasan atau otorisasi 24 jam berakhir, mana yang lebih dahulu.
 - `invoices` menyimpan salinan harga, versi, baris, jatuh tempo dan diskon. Setiap usaha boleh mempunyai satu tagihan terbuka. Diskon siklus berlaku pada paket dasar. Biaya add-on dikalikan jumlah bulan. Upgrade memakai selisih harga siklus dikalikan proporsi waktu tersisa, dibulatkan ke atas dalam rupiah. Upgrade berlaku saat lunas. Pembayaran awal untuk siklus berikutnya disimpan sebagai `prepaid` dan baru mengubah kuota di batas periode.
 - `promos` membatasi paket, jumlah bulan minimum, rentang waktu dan kapasitas. Satu voucher per invoice, sesudah diskon siklus atau prorata. Diskon voucher dibulatkan ke bawah. Penerbitan memesan satu pemakaian, pembatalan melepaskannya. Satu usaha dapat menggunakan setiap kode satu kali. Tagihan yang dibatalkan tidak dihitung.
-- Perpanjangan otomatis menerbitkan invoice sejak H-7 tanpa mendebit rekening. Pengingat muncul di aplikasi. Pengelola platform perlu menyediakan harga kontrak, voucher, dan integrasi penerimaan pembayaran sebelum peluncuran komersial. Tidak ada penghapusan otomatis.
+- Perpanjangan otomatis menerbitkan invoice sejak H-7 tanpa mendebit rekening. Pengingat muncul di aplikasi. Pemilik platform dapat mengatur harga kontrak Enterprise dan voucher serta mengonfirmasi penerimaan dana secara manual melalui [operasi konsol](../technical/23-platform-console.md#operasi-pemilik). Masa voucher mencakup hari terakhir dalam WIB. Penghentian tidak mengubah invoice yang sudah terbit. Tidak ada penghapusan otomatis.
 - `events` merekam perintah dan konfirmasi. ID event dan referensi transaksi berhasil bersifat unik. `calendar` memuat ID usaha untuk penjadwalan. Hasil pengingat disimpan menurut usaha, batas periode dan jumlah hari di `reminders`.
 
 ## Riwayat perubahan
@@ -94,3 +94,4 @@ Pilih gateway pembayaran SaaS secara terpisah dari pembayaran POS. Tetapkan harg
 | 0.2 | 17 Desember 2026 | Tetapkan satuan kuota produk induk. |
 | 0.3 | 22 Desember 2026 | Catat skema aktual, penagihan simulasi, akses saat terlambat dan aktivasi pembayaran. |
 | 0.4 | 29 Desember 2026 | Tetapkan tarif dan kuota public-1, penyimpanan, serta pemberian dan pencabutan Free. |
+| 0.5 | 29 Desember 2026 | Hubungkan voucher, kontrak dan konfirmasi pembayaran manual dengan audit CMS. |

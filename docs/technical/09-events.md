@@ -1,6 +1,6 @@
 # TDD 09 — Event, outbox dan realtime
 
-Aktif v1.8 · 29 Desember 2026
+Aktif v1.9 · 29 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Tiga mekanisme komunikasi antarmodul mengacu ke [TDD 02](02-backend-architecture.md#komunikasi-antarmodul). Larangan I/O eksternal di dalam transaksi mengacu ke [TDD 08](08-transactions.md#aturan-di-dalam-transaksi). Outbox di perangkat kasir dibahas di [sinkronisasi offline](../sinkronisasi-offline.md). Dokumen ini membahas event di server dan pembaruan realtime dashboard.
 
@@ -175,6 +175,10 @@ Konfirmasi platform memakai [API internal](05-rest-api.md#langganan-modul-8). La
 
 Trigger PostgreSQL menambahkan [audit harga dan refund](../database/11-audit-sync.md#implementasi-pilot) di transaksi asal. Kegagalan pencatatan membatalkan transaksi. Dashboard membaca peringatan ketika membuka atau memuat ulang tab audit. Tidak ada pengiriman melalui outbox, surel atau push untuk aturan ini.
 
+## Operasi konsol
+
+[Perintah pemilik](23-platform-console.md#operasi-pemilik) menulis `platform.<aksi>` di log keamanan beserta ringkasan perubahan. Konfirmasi pembayaran memakai mekanisme langganan yang sama dengan ID peristiwa `manual:<referensi>`. Pengiriman ulang yang cocok tidak memperpanjang periode dua kali. Log operasional tidak menerbitkan event bisnis baru.
+
 ## Riwayat perubahan
 
 | Versi | Tanggal | Perubahan |
@@ -189,3 +193,4 @@ Trigger PostgreSQL menambahkan [audit harga dan refund](../database/11-audit-syn
 | 1.6 | 22 Desember 2026 | Catat idempotensi konfirmasi tagihan platform. |
 | 1.7 | 22 Desember 2026 | Catat batas transaksi audit dan peringatan pilot. |
 | 1.8 | 29 Desember 2026 | Catat audit perubahan Free tanpa event integrasi. |
+| 1.9 | 29 Desember 2026 | Catat audit perintah konsol dan idempotensi konfirmasi manual. |

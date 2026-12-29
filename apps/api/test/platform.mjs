@@ -16,8 +16,15 @@ const decode = (text) => {
 };
 const now = () => Math.floor(Date.now() / 30000);
 
-/** Konsol platform: OPS-01 sampai OPS-07. Akun dibuat langsung oleh migrator seperti perintah CLI. */
-export async function platformTests({ app, env, owner, freeTenant, password: ownerPassword }) {
+/** Konsol platform: OPS-01 sampai OPS-14. Akun dibuat langsung oleh migrator seperti perintah CLI. */
+export async function platformTests({
+  app,
+  env,
+  owner,
+  payingTenant,
+  freeTenant,
+  password: ownerPassword,
+}) {
   const migrator = new DataSource({ type: 'postgres', url: env.MIGRATOR_DATABASE_URL });
   await migrator.initialize();
   const db = app.get(DATA_SOURCE);
@@ -95,6 +102,101 @@ export async function platformTests({ app, env, owner, freeTenant, password: own
     await call('verify', { body: { ...good, ticket: second.data.ticket }, status: 401 });
 
     assert.deepEqual((await call('me', { cookie: session })).data, { name: 'Pengelola', email });
+    const ops = async (section, filter = '') =>
+      (await call('ops/' + section + filter, { cookie: session })).data;
+    const manage = (body, status = 201) => call('manage', { body, cookie: session, status });
+    await call('ops/users', { status: 401 });
+    await call('manage', { body: { type: 'logout', id: admin }, status: 401 });
+    await call('ops/unknown', { cookie: session, status: 400 });
+    const stats = (await call('business', { cookie: session })).data;
+    assert.equal(stats.growth.length, 30);
+    assert.ok(stats.users > 0);
+    for (const section of [
+      'users',
+      'staff',
+      'subscriptions',
+      'billing',
+      'storage',
+      'security',
+      'audit',
+      'activity',
+      'requests',
+      'errors',
+      'jobs',
+      'sync',
+      'metrics',
+      'settings',
+      'vouchers',
+    ]) {
+      const result = await ops(section);
+      assert.ok(result.items.length <= 25);
+      assert.doesNotMatch(
+        JSON.stringify(result),
+        /"(password_hash|token_hash|mfa_secret|payload|detail|reason|amount|prior|current_value|checksum|object_key|customer|stack)"/i,
+      );
+    }
+    const target = randomUUID();
+    await migrator.query(
+      "INSERT INTO identity.users(id,email,full_name,password_hash) VALUES($1,$2,'Tanpa toko','x')",
+      [target, target + '@example.com'],
+    );
+    assert.equal((await ops('users', '?q=' + target)).items[0].fields.Toko, null);
+    await migrator.transaction(async (tx) => {
+      await tx.query("SELECT set_config('app.user_id',$1,true)", [target]);
+      await tx.query("INSERT INTO identity.user_sessions(user_id,refresh_hash) VALUES($1,'test')", [
+        target,
+      ]);
+    });
+    const sessions = async () => (await ops('users', '?q=' + target)).items[0].fields.Sesi;
+    assert.equal(await sessions(), 1);
+    await manage({ type: 'suspend', id: target });
+    assert.equal(await sessions(), 0);
+    assert.equal((await ops('users', '?q=' + target)).items[0].fields.Aktif, false);
+    await manage({ type: 'restore', id: target });
+    await manage({ type: 'logout', id: target });
+    const voucher = {
+      type: 'voucher',
+      code: randomUUID().toUpperCase(),
+      percent: 15,
+      months: 1,
+      capacity: 10,
+      plan: null,
+      start: '2026-01-01',
+      end: '2099-12-31',
+    };
+    await manage(voucher);
+    await manage(voucher, 409);
+    await manage({ type: 'stop', code: voucher.code });
+    assert.equal((await ops('vouchers', '?q=' + voucher.code)).items[0].fields.Status, 'Berakhir');
+    await manage({ type: 'settings', days: 14, clients: true });
+    const report = (payload) => app.inject({ method: 'POST', url: '/v1/telemetry', payload });
+    assert.equal(
+      (await report({ source: 'web', kind: 'Error', message: 'private' })).statusCode,
+      400,
+    );
+    const fault = await report({ source: 'android', kind: 'Crash' });
+    assert.equal(fault.statusCode, 201);
+    assert.equal((await ops('errors')).items[0].fields.Sumber, 'android');
+    await manage({ type: 'settings', days: 14, clients: false });
+    const previous = (await ops('errors')).total;
+    assert.equal((await report({ source: 'web', kind: 'Error' })).statusCode, 201);
+    assert.equal((await ops('errors')).total, previous);
+    await manage({ type: 'settings', days: 14, clients: true });
+    await call('ops/requests?q=private-fixture', { cookie: session });
+    const { Telemetry } = await import('../dist/platform/telemetry.js');
+    await app.get(Telemetry).flush();
+    const sample = (await ops('requests')).items[0];
+    assert.equal((await ops('requests', '?q=' + sample.id)).total, 1);
+    assert.equal((await ops('requests', '?q=private-fixture')).total, 0);
+    assert.ok((await ops('metrics')).total > 0);
+    assert.ok(
+      (await ops('staff', '?shop=' + freeTenant)).items.every((r) => r.shop === freeTenant),
+    );
+    await manage({ type: 'contract', id: owner.active.id, price: 475000 });
+    assert.equal(
+      (await ops('subscriptions', '?shop=' + owner.active.id)).items[0].fields.Kontrak,
+      475000,
+    );
     const overview = await call('overview', { cookie: session });
     assert.ok(overview.data.shops.total >= 2);
     assert.equal(
@@ -246,7 +348,16 @@ export async function platformTests({ app, env, owner, freeTenant, password: own
       await call('me', { cookie: last, status: 404, on: limited });
       // Sesi, kata sandi dan tiket sah milik UUID lama ditolak setelah konfigurasi berganti.
       const denied = { cookie: last, on: limited, headers, status: 401 };
-      for (const route of ['me', 'overview', 'shops', path, 'devices', 'server'])
+      for (const route of [
+        'me',
+        'overview',
+        'shops',
+        path,
+        'devices',
+        'server',
+        'business',
+        'ops/users',
+      ])
         await call(route, denied);
       await call(path + '/free', { ...denied, body: { enabled: true } });
       await call('login', { ...denied, body: { email, password } });
@@ -287,6 +398,25 @@ export async function platformTests({ app, env, owner, freeTenant, password: own
     assert.ok(found?.count >= 1);
     assert.ok(!JSON.stringify(found).includes(ticket));
 
+    const invoice = await db.transaction(async (tx) => {
+      await selectTenant(tx, payingTenant);
+      const current = await billing(tx, { type: 'view' }, admin);
+      return (await billing(tx, { ...current.choice, type: 'order', voucher: '' }, admin))
+        .invoices[0];
+    });
+    const payment = {
+      type: 'paid',
+      shop: payingTenant,
+      id: invoice.id,
+      amount: invoice.total,
+      reference: randomUUID(),
+    };
+    const income = async () => (await call('business', { cookie: last })).data.income;
+    const initial = await income();
+    await call('manage', { cookie: last, body: { ...payment, amount: 1 }, status: 422 });
+    await call('manage', { cookie: last, body: payment });
+    await call('manage', { cookie: last, body: payment });
+    assert.equal(await income(), initial + invoice.total);
     await migrator.query('UPDATE platform.admins SET active=false WHERE id=$1', [admin]);
     await call('me', { cookie: last, status: 401 });
     await call('login', { body: { email, password }, status: 401 });

@@ -105,6 +105,22 @@ class TerminalModule : Module() {
   }
   override fun definition() = ModuleDefinition {
     Name("Terminal")
+    // Tidak membaca deskripsi, stack maupun berkas trace dari Android.
+    AsyncFunction("lastCrash") {
+      if (android.os.Build.VERSION.SDK_INT < 30) return@AsyncFunction null
+      val am = context.getSystemService(android.app.ActivityManager::class.java)
+      val exit = am.getHistoricalProcessExitReasons(context.packageName, 0, 8).firstOrNull {
+        it.processName == context.packageName && it.reason in listOf(
+          android.app.ApplicationExitInfo.REASON_CRASH, android.app.ApplicationExitInfo.REASON_CRASH_NATIVE,
+          android.app.ApplicationExitInfo.REASON_ANR)
+      } ?: return@AsyncFunction null
+      val kind = when (exit.reason) {
+        android.app.ApplicationExitInfo.REASON_CRASH_NATIVE -> "Native"
+        android.app.ApplicationExitInfo.REASON_ANR -> "ANR"
+        else -> "Crash"
+      }
+      "${exit.timestamp}:$kind"
+    }
     AsyncFunction("printers"){bt:Boolean -> Thermal(context).list(bt)}
     AsyncFunction("paper"){ -> read("paper") }
     AsyncFunction("setPaper"){v:String -> save("paper",v)}

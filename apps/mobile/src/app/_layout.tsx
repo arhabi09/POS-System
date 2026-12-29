@@ -1,3 +1,4 @@
+import '../telemetry';
 import { Slot } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';

@@ -119,7 +119,11 @@ try {
   assert.equal(profiled.active.name, 'Toko Baru');
   assert.ok(profiled.workspaces.some((w) => w.name === 'Toko Baru'));
   assert.equal(other.workspaces.length, 2);
+  const payer = (
+    await call('workspaces', { ...business, requestId: randomUUID() }, (await register()).data)
+  ).data;
   await platformTests({
+    payingTenant: payer.active.id,
     app,
     env: { ...env, MIGRATOR_DATABASE_URL: migratorUrl },
     owner: profiled,

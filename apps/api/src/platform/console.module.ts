@@ -1,3 +1,5 @@
+import { Telemetry } from './telemetry.js';
+import { OperationsController, ClientFaultController } from './operations.js';
 import { Logger, Module, type DynamicModule } from '@nestjs/common';
 import type { Redis } from 'ioredis';
 import type { DataSource } from 'typeorm';
@@ -23,8 +25,9 @@ export class ConsoleModule {
     return {
       module: ConsoleModule,
       global: true,
-      controllers: [ConsoleAccess, ConsoleController],
+      controllers: [ConsoleAccess, ConsoleController, OperationsController, ClientFaultController],
       providers: [
+        Telemetry,
         { provide: CMS_OWNER, useValue: env.CMS_OWNER_ID ?? null },
         { provide: ALLOWED, useValue: allowlist(env.ADMIN_ALLOWED_IPS) },
         { provide: CONSOLE_VERSION, useValue: env.APP_VERSION },

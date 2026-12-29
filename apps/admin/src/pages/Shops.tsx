@@ -1,3 +1,4 @@
+import { labels } from '../labels';
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { platformShopDetail, platformShops, shopStates, type PlatformShop } from '@pos/contracts';
@@ -265,6 +266,32 @@ export function ShopPage({ id }: { id: string }) {
                 </Card>
               </Section>
             </div>
+            <Section title="Data platform">
+              <div className="flex flex-wrap gap-3">
+                {(
+                  [
+                    'staff',
+                    'subscriptions',
+                    'billing',
+                    'storage',
+                    'activity',
+                    'security',
+                    'sync',
+                    'audit',
+                  ] as const
+                ).map((section) => (
+                  <Link
+                    key={section}
+                    className="rounded-[var(--pos-radius-md)] bg-[var(--pos-action-secondary)] px-3 py-2 text-sm font-semibold text-[var(--pos-action-primary)]"
+                    to="/ops/$section"
+                    params={{ section }}
+                    search={{ shop: id }}
+                  >
+                    {labels[section]}
+                  </Link>
+                ))}
+              </div>
+            </Section>
             <Section title="Perangkat kasir">
               {data.devices.length ? (
                 <DeviceTable devices={data.devices} now={live.at} />

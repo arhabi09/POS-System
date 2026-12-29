@@ -1,6 +1,23 @@
 import { useState, type ReactNode } from 'react';
+import { sections } from '@pos/contracts';
+import { labels } from './labels';
 import { Link } from '@tanstack/react-router';
 import {
+  Users,
+  UserRound,
+  CalendarDays,
+  Receipt,
+  Ticket,
+  HardDrive,
+  List,
+  ShieldCheck,
+  Network,
+  TriangleAlert,
+  Briefcase,
+  RefreshCcw,
+  History,
+  ChartLine,
+  Settings,
   Activity,
   LayoutGrid,
   LogOut,
@@ -10,7 +27,7 @@ import {
   TabletSmartphone,
   type LucideIcon,
 } from 'lucide-react';
-import { Alert, Avatar, Button, ThemeSwitch, cx } from '@pos/ui-web';
+import { Alert, Modal, Avatar, Button, ThemeSwitch, cx } from '@pos/ui-web';
 import { clock } from './format';
 import { useConsole } from './session';
 
@@ -20,6 +37,45 @@ const NAV: { to: '/' | '/toko' | '/perangkat' | '/server'; label: string; icon: 
   { to: '/perangkat', label: 'Perangkat', icon: TabletSmartphone },
   { to: '/server', label: 'Server', icon: Server },
 ];
+const icons = {
+  users: Users,
+  staff: UserRound,
+  subscriptions: CalendarDays,
+  billing: Receipt,
+  vouchers: Ticket,
+  storage: HardDrive,
+  activity: List,
+  security: ShieldCheck,
+  requests: Network,
+  errors: TriangleAlert,
+  jobs: Briefcase,
+  sync: RefreshCcw,
+  audit: History,
+  metrics: ChartLine,
+  settings: Settings,
+};
+function MoreLinks() {
+  return sections.map((section) => {
+    const Icon = icons[section];
+    return (
+      <Link
+        key={section}
+        to="/ops/$section"
+        params={{ section }}
+        search={{}}
+        activeOptions={{ includeSearch: false }}
+        className="flex h-[38px] items-center gap-2.5 rounded-[var(--pos-radius-md)] px-2.5 text-sm"
+        activeProps={{
+          className: 'bg-[var(--pos-action-secondary)] font-bold text-[var(--pos-action-primary)]',
+        }}
+        inactiveProps={{ className: 'hover:bg-[var(--pos-bg-subtle)]' }}
+      >
+        <Icon size={18} />
+        {labels[section]}
+      </Link>
+    );
+  });
+}
 const brand = (
   <>
     <span className="grid size-9 shrink-0 place-items-center rounded-[var(--pos-radius-md)] bg-[var(--pos-action-primary)] text-[var(--pos-text-onPrimary)]">
@@ -35,6 +91,7 @@ const brand = (
 /** Sidebar, TopBar dan Bottom Nav memakai ukuran komponen dashboard. */
 export function Shell({ children }: { children: ReactNode }) {
   const { admin, signOut, theme, setTheme } = useConsole();
+  const [menu, setMenu] = useState(false);
   const [error, setError] = useState('');
   const leave = () => {
     signOut().catch(() => {
@@ -58,7 +115,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="flex items-center gap-2.5 border-b border-[var(--pos-border-default)] p-4">
           {brand}
         </div>
-        <div className="grid gap-0.5 px-2.5 py-3">
+        <div className="grid gap-0.5 overflow-y-auto px-2.5 py-3">
           {NAV.map((item) => (
             <Link
               key={item.to}
@@ -75,6 +132,7 @@ export function Shell({ children }: { children: ReactNode }) {
               {item.label}
             </Link>
           ))}
+          <MoreLinks />
         </div>
       </nav>
       <div className="min-w-0 flex-1 pb-20 lg:pb-0">
@@ -105,14 +163,14 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
       <nav
         aria-label="Menu utama"
-        className="fixed inset-x-0 bottom-0 z-20 grid h-[72px] grid-cols-4 border-t border-[var(--pos-border-default)] bg-[var(--pos-bg-surface)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex h-[72px] overflow-x-auto border-t border-[var(--pos-border-default)] bg-[var(--pos-bg-surface)] lg:hidden"
       >
         {NAV.map((item) => (
           <Link
             key={item.to}
             to={item.to}
             activeOptions={{ exact: item.to === '/', includeSearch: false }}
-            className="grid place-content-center justify-items-center gap-1 text-xs font-semibold"
+            className="grid w-1/5 place-content-center justify-items-center gap-1 text-xs font-semibold"
             activeProps={{ className: 'text-[var(--pos-action-primary)]' }}
             inactiveProps={{ className: 'text-[var(--pos-text-secondary)]' }}
           >
@@ -120,7 +178,32 @@ export function Shell({ children }: { children: ReactNode }) {
             {item.label}
           </Link>
         ))}
+        <button
+          type="button"
+          onClick={() => {
+            setMenu(true);
+          }}
+          className="grid w-1/5 place-content-center justify-items-center gap-1 text-xs font-semibold"
+        >
+          <List size={22} />
+          Menu
+        </button>
       </nav>
+      <Modal
+        open={menu}
+        title="Menu platform"
+        onClose={() => {
+          setMenu(false);
+        }}
+      >
+        <nav
+          onClick={() => {
+            setMenu(false);
+          }}
+        >
+          <MoreLinks />
+        </nav>
+      </Modal>
     </div>
   );
 }
