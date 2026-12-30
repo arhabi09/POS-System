@@ -30,6 +30,8 @@ const tintFor = (category: string, categories: string[]): [Color, Color] =>
 
 /** Frame "Jual — Katalog + cart bar — Ponsel". */
 export function SellScreen({
+  firstSale,
+  blocked,
   reg,
   sale,
   outlet,
@@ -37,6 +39,8 @@ export function SellScreen({
   onBrowse,
   permissionPrompt,
 }: {
+  firstSale: boolean;
+  blocked: boolean;
   reg: Register;
   sale: Sale;
   outlet: string;
@@ -226,7 +230,7 @@ export function SellScreen({
                 {view.categories.map((name) => chip(name, name))}
               </View>
             </ScrollView>
-            {reg.server?.fnb && <Kitchen reg={reg} />}
+            {reg.server?.fnb && <Kitchen reg={reg} prepare={sale.kitchenSale} />}
             <CheckoutTools reg={reg} sale={sale} permissionPrompt={permissionPrompt} />
             <Message text={reg.message} danger />
             {!items.length && (
@@ -290,6 +294,19 @@ export function SellScreen({
           );
         }}
       />
+      {firstSale && (
+        <T
+          size={12}
+          center
+          color="text.secondary"
+          style={{ padding: 8, backgroundColor: c['bg.surface'] }}
+        >
+          {tr(
+            'Transaksi pertama di HP ini akan memakai 1 kuota perangkat.',
+            'Your first sale here uses one register slot.',
+          )}
+        </T>
+      )}
       <View
         style={{
           flexDirection: 'row',
@@ -349,6 +366,7 @@ export function SellScreen({
         </Pressable>
       </View>
       <CartSheet
+        blocked={blocked}
         open={cartOpen}
         reg={reg}
         sale={sale}

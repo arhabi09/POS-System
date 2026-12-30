@@ -5,7 +5,8 @@ import { ArrowRight, Lock, Printer, RotateCcw, TriangleAlert, WifiOff } from 'lu
 import { Button, Card, Field, KV, Message, Note, T } from '../ui/kit';
 import { useUi } from '../ui/theme';
 import { money, short } from '../ui/format';
-import { record, shiftEvent } from '../sales/db';
+import { request } from '../terminal';
+import { outboxCounts, record, shiftEvent, setMeta } from '../sales/db';
 import type { Register } from '../sales/register';
 import { countedPayload } from './logic';
 import { Denoms, ShiftBody, ShiftTitle } from './parts';
@@ -94,11 +95,13 @@ export function CloseShift({
   cashier,
   onBack,
   onClosed,
+  solo,
 }: {
   reg: Register;
   cashier: string;
   onBack: () => void;
   onClosed: () => void;
+  solo?: boolean;
 }) {
   const { c, tr } = useUi();
   const [reason, setReason] = useState('');
@@ -141,6 +144,7 @@ export function CloseShift({
         shift.businessDate,
         opened ? [opened] : [],
         async (tx) => {
+          await setMeta(tx, 'lastPhysical', String(counted));
           await tx.runAsync("UPDATE shifts SET status='closed' WHERE id=?", shift.id);
         },
       );
@@ -174,6 +178,27 @@ export function CloseShift({
       footer={
         <>
           <Message text={reg.message} danger />
+          {solo && !reg.ended && !recap && (
+            <Button
+              tone="ghost"
+              label={tr('Tutup tanpa hitung · Belum dihitung', 'Close without counting')}
+              disabled={reg.busy || !reg.token}
+              onPress={() => {
+                reg.run(async (d) => {
+                  if (!shift || !reg.token) return;
+                  await reg.sync(d);
+                  const counts = await outboxCounts(d);
+                  if (counts.pending || counts.failed)
+                    throw Error(tr('Sinkronkan transaksi dulu.', 'Sync transactions first.'));
+                  await request('mobile/close-day', { shift: shift.id }, reg.token, reg.did);
+                  await d.runAsync("UPDATE shifts SET status='closed' WHERE id=?", shift.id);
+                  reg.setShift(null);
+                  await reg.refreshReceipts(d, null);
+                  onClosed();
+                });
+              }}
+            />
+          )}
           {recap ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Button
@@ -188,7 +213,7 @@ export function CloseShift({
               />
               <View style={{ flex: 1 }}>
                 <Button
-                  label={tr('Tutup shift', 'Close shift')}
+                  label={solo ? tr('Tutup hari', 'Close day') : tr('Tutup shift', 'Close shift')}
                   icon={Lock}
                   busy={reg.busy}
                   onPress={close}
@@ -208,7 +233,10 @@ export function CloseShift({
         </>
       }
     >
-      <ShiftTitle title={`${tr('Tutup shift', 'Close shift')} · ${cashier}`} onBack={onBack} />
+      <ShiftTitle
+        title={`${solo ? tr('Tutup hari', 'Close day') : tr('Tutup shift', 'Close shift')} · ${cashier}`}
+        onBack={onBack}
+      />
       {reg.ended && (
         <Note
           icon={TriangleAlert}

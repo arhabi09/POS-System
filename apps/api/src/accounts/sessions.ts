@@ -112,16 +112,16 @@ export class Sessions {
     const accessToken = await this.security.sign(uid, sid, tid, context.active?.mid ?? null, iat);
     return { ...context, accessToken };
   }
-  async start(uid: string, reply?: FastifyReply) {
+  async start(uid: string, reply?: FastifyReply, mobile = false) {
     const sid = randomUUID();
-    const token = this.security.refresh(uid, sid, 0);
+    const token = this.security.refresh(uid, sid, 0, mobile);
     const session = await this.transaction(async (db) => {
       await selectUser(db, uid);
       await db.query(
         'INSERT INTO identity.user_sessions(id,user_id,refresh_hash) VALUES($1,$2,$3)',
         [sid, uid, hash(token)],
       );
-      if (!reply)
+      if (!reply && !mobile)
         await db.query(
           "UPDATE identity.user_sessions SET expires_at=now()+interval '15 minutes' WHERE id=$1",
           [sid],
@@ -131,7 +131,7 @@ export class Sessions {
       return this.issue(db, uid, sid, first?.id ?? null);
     });
     if (reply) this.security.cookies(reply, sid, token);
-    return session;
+    return mobile ? { ...session, refreshToken: token } : session;
   }
   async locked(db: EntityManager, uid: string, sid: string) {
     await selectUser(db, uid);
@@ -150,11 +150,46 @@ export class Sessions {
       if (row.workspace_id !== tid) throw new UnauthorizedException();
       const context = await state(db, uid, tid);
       if ((context.active?.mid ?? null) !== mid) throw new UnauthorizedException();
+      const a = context.active;
+      if (
+        a &&
+        !a.is_owner &&
+        row.refresh_hash === hash(this.security.refresh(uid, sid, row.generation, true))
+      ) {
+        const path = req.url.split('?')[0] ?? '';
+        if (
+          ![
+            '/v1/mobile/overview',
+            '/v1/identity/devices/finish',
+            '/v1/workspaces/select',
+            '/v1/workspaces',
+          ].includes(path)
+        ) {
+          if (
+            !['/v1/catalog', '/v1/catalog/products', '/v1/catalog/master'].includes(path) ||
+            !a.permissions.includes('products.update')
+          )
+            throw new ForbiddenException();
+          const [granted] = await db.query<unknown[]>(
+            "SELECT 1 FROM identity.mobile_access WHERE membership_id=$1 AND 'manage'=ANY(sections)",
+            [a.mid],
+          );
+          if (!granted) throw new ForbiddenException();
+        }
+      }
       return work({ db, uid, sid, context, security: this.security });
     });
   }
   async refresh(req: FastifyRequest, reply: FastifyReply) {
-    const { uid, sid, generation, token } = this.security.readCookie(req);
+    return this.rotate(this.security.readCookie(req), reply);
+  }
+  mobileRefresh(value: string) {
+    return this.rotate(this.security.readRefresh(value, true));
+  }
+  private async rotate(
+    { uid, sid, generation, token }: ReturnType<Security['readCookie']>,
+    reply?: FastifyReply,
+  ) {
     const result = await this.transaction(async (db) => {
       const row = await this.locked(db, uid, sid);
       const current = generation === row.generation && hash(token) === row.refresh_hash;
@@ -165,7 +200,12 @@ export class Sessions {
         await audit(db, 'refresh.reused', uid);
         return null;
       }
-      const next = this.security.refresh(uid, sid, current ? generation + 1 : row.generation);
+      const next = this.security.refresh(
+        uid,
+        sid,
+        current ? generation + 1 : row.generation,
+        !reply,
+      );
       const issued = current ? new Date() : row.issued_at;
       if (current)
         await db.query(
@@ -185,6 +225,7 @@ export class Sessions {
       };
     });
     if (!result) throw new UnauthorizedException();
+    if (!reply) return { ...result.session, refreshToken: result.next };
     this.security.cookies(reply, sid, result.next);
     return result.session;
   }

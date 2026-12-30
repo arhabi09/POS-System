@@ -1,3 +1,4 @@
+import { mobileTests } from './mobile.mjs';
 import { platformTests } from './platform.mjs';
 import { securityTests } from './security.mjs';
 import { billingTests } from './billing.mjs';
@@ -82,6 +83,7 @@ const business = {
   plan: 'Starter',
 };
 try {
+  await mobileTests({ call, register, business, password, emails });
   await securityTests({ app, call, register, emails, password, business });
   const email = randomUUID() + '@example.com';
   await call('identity/otp', { email });

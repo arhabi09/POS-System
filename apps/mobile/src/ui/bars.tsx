@@ -83,6 +83,7 @@ function PrinterIcon({ size }: { size: number }) {
 
 /** Top bar kasir setelah masuk: outlet · kasir, shift · terminal, printer dan menu ☰. */
 export function TopBar({
+  blocked,
   title,
   sub,
   online,
@@ -93,6 +94,7 @@ export function TopBar({
   sub: string;
   online: boolean;
   pending: number;
+  blocked?: boolean;
   onMenu: () => void;
 }) {
   const { c, tr } = useUi();
@@ -132,7 +134,15 @@ export function TopBar({
           <Icon as={Menu} size={22} />
         </Pressable>
       </View>
-      {!online && (
+      {!online && blocked && (
+        <Strip
+          text={tr(
+            'Tidak ada internet. Sambungkan untuk berjualan. Keranjang tetap tersimpan.',
+            'Connect to the internet to sell. Your cart is saved.',
+          )}
+        />
+      )}
+      {!online && (!blocked || pending > 0) && (
         <Strip
           text={tr(
             `Offline — ${String(pending)} transaksi tersimpan, dikirim otomatis saat online`,

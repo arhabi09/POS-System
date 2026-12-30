@@ -71,3 +71,13 @@ it('mengirim antrean tanpa mengaktifkan kasir atau menyimpan PIN saat langganan 
   expect(vault.bind).toHaveBeenCalled();
   expect(vault.cache).not.toHaveBeenCalled();
 });
+it('Lite tidak menyimpan paket PIN dan wajib online saat bayar', async () => {
+  const { unlock } = await import('./terminal');
+  send.mockResolvedValueOnce(Response.json({ data: { challenge: 'nonce' } })).mockResolvedValueOnce(
+    Response.json({
+      data: { name: 'Sari', permissions: [], accessToken: 't', onlineOnly: true },
+    }),
+  );
+  expect(await unlock(binding, 'K01', '123456')).toMatchObject({ onlineOnly: true });
+  expect(vault.cache).not.toHaveBeenCalled();
+});

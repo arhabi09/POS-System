@@ -1,6 +1,6 @@
 # Dokumen Konsep — Aplikasi POS untuk UMKM
 
-Draft v0.15 · 29 Desember 2026 · [PRD MVP](prd.md)
+Draft v0.16 · 30 Desember 2026 · [PRD MVP](prd.md)
 
 > **Cara baca:** Bagian bertanda **[ASUMSI]** adalah usulan dari penulis yang belum dikonfirmasi. Semua pertanyaan yang perlu diputuskan dikumpulkan di [Bagian 12](#12-pertanyaan-terbuka-untuk-direview).
 
@@ -55,7 +55,7 @@ Prinsip produk:
 
 1. **Pembukuan terjadi sendiri.** Setiap transaksi kasir, pembelian, dan stok otomatis menghasilkan jurnal. User tidak perlu tahu istilah debit/kredit.
 2. **HPP selalu akurat.** HPP dihitung otomatis dari harga beli asli (dan resep untuk F&B), bukan diisi manual.
-3. **Bisa jalan tanpa internet.** Kasir tetap bisa jualan saat sinyal hilang.
+3. **Transaksi aman saat sinyal hilang.** Kasir offline mengikuti [paket](database/03-subscription.md#paket-dan-harga). Pemilik dan staf berizin dapat [memantau dari HP](prd.md#dashboard-usaha-di-android) di semua paket.
 4. **Gampang dipakai.** Kasir baru bisa paham dalam 15 menit. Bahasa yang dipakai bahasa sehari-hari, bukan istilah akuntansi.
 5. **Murah untuk mulai.** Bisa jalan di HP/tablet Android biasa + printer thermal bluetooth.
 
@@ -134,7 +134,7 @@ Daftar modul:
 - Pilih pelanggan → poin / harga khusus / bayar tempo (piutang)
 - **Struk:** cetak (printer thermal 58/80mm), kirim via WhatsApp, atau struk digital (link)
 - **Void / refund / retur** — wajib PIN supervisor, tercatat di log
-- **Mode offline** — transaksi tetap jalan, sinkron saat online lagi
+- **Mode offline mulai Starter** — transaksi tetap jalan, sinkron saat online lagi
 
 **Shift kasir:**
 - Buka shift: input **kas awal (modal kembalian)**
@@ -408,7 +408,7 @@ Cek checklist (semua shift ditutup, opname selesai, pembelian sudah diinput)
 
 | Aspek | Kebutuhan |
 |---|---|
-| **Offline-first** | Kasir harus bisa transaksi tanpa internet minimal 1×24 jam, lalu sinkron otomatis. Konflik stok diselesaikan di server |
+| **Offline-first** | Mulai Starter, kasir dapat berjualan tanpa internet hingga 24 jam sejak validasi terakhir, lalu sinkron otomatis. Konflik stok diselesaikan di server |
 | **Perangkat** | Android tablet/HP (min. Android 8, RAM 2GB) sebagai prioritas; web untuk back-office & owner. **[ASUMSI]** iOS dan desktop di fase berikutnya |
 | **Hardware** | Printer thermal bluetooth/USB 58 & 80mm, barcode scanner, cash drawer, EDC (opsional) |
 | **Performa** | Tambah item ke keranjang < 200ms; transaksi selesai < 2 detik; katalog 10.000 SKU tetap lancar |
@@ -454,7 +454,7 @@ Cek checklist (semua shift ditutup, opname selesai, pembelian sudah diinput)
 Satu outlet dengan dua lokasi stok otomatis, Toko dan Gudang, pada semua paket MVP. Platform melayani banyak usaha terpisah.
 
 - **SaaS** — pendaftaran mandiri, paket, tagihan, perpanjangan, isolasi data dan undangan Owner, Admin, Kasir, Gudang serta Akuntan.
-- **Kasir bersama** — shift, diskon, pembayaran tunai dan nontunai, QRIS manual, struk cetak dan WA, void, refund serta transaksi offline.
+- **Kasir bersama** — shift, diskon, pembayaran tunai dan nontunai, QRIS manual, struk cetak dan WA, void, refund serta transaksi offline sesuai paket.
 - **Retail** — impor Excel, kategori, SKU, barcode, varian, konversi satuan dan harga grosir.
 - **F&B** — resep dan modifier yang mengubah konsumsi bahan, produksi per batch dengan satu atau beberapa hasil, meja, makan di tempat, bungkus, pesanan ojol manual, open bill, split bill dan printer dapur.
 - **Gudang dan pembelian** — supplier, faktur tunai atau tempo, penerimaan, retur, kartu stok, penyesuaian, opname, Moving Average dan alokasi ongkir.
@@ -539,3 +539,4 @@ Diurutkan dari yang paling mempengaruhi desain:
 | 0.13 | 17 Desember 2026 | Selaraskan prinsip pembukuan dan templat akun dengan domain 10. |
 | 0.14 | 17 Desember 2026 | Tautkan kamus KPI dan katalog laporan. |
 | 0.15 | 29 Desember 2026 | Tautkan keputusan paket publik dan akses Free. |
+| 0.16 | 30 Desember 2026 | Selaraskan konsep kasir offline dan dashboard di HP. |

@@ -1,8 +1,22 @@
 # TDD 06 — Autentikasi
 
-Aktif v1.5 · 29 Desember 2026
+Aktif v1.8 · 30 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Kebijakan autentikasi, masa berlaku token, batas offline 24 jam dan daftar tabel mengacu ke [domain 02](../database/02-auth.md). Dokumen ini menjabarkan implementasinya, termasuk verifikasi PIN offline dan penyimpanan autentikasi superadmin. Penetapan tenant mengikuti [TDD 04](04-multi-tenancy.md).
+
+## Target autentikasi HP pemilik
+
+Untuk [HP-01 dan HP-02](../prd.md#dashboard-usaha-di-android), buat sesi akun Android yang dapat diperpanjang dan dicabut dari daftar sesi. Pertahankan MFA. Rotasi token penyegaran melalui jalur aplikasi dan lindungi kredensial dengan Android Keystore. PIN atau biometrik membuka kunci lokal selama sesi sah. Pisahkan sesi ini dari sesi pendaftaran HP toko. Untuk HP-03, validasi sesi pemilik, peran, usaha, outlet dan hak paket di server. Terbitkan otorisasi jual terikat perangkat secara otomatis tanpa meminta PIN kasir atau login ulang saat sesi sah. Perangkat baru perlu koneksi saat pembayaran pertama untuk memeriksa kuota. Penjualan offline berikutnya memerlukan otorisasi offline yang sah. PIN staf hanya membuka bagian yang diizinkan setelah pemeriksaan keanggotaan, perangkat, outlet dan izin di server.
+
+Pada validasi terminal, periksa [hak paket](../database/03-subscription.md#paket-dan-harga) sebelum menerbitkan paket PIN offline. Cabut salinan lama saat hak hilang. Gangguan jaringan tidak sama dengan sesi kedaluwarsa.
+
+## Sesi HP pribadi
+
+Android mengirim `X-Mobile-Session: personal` saat masuk, verifikasi MFA atau daftar melalui jalur Kelola usaha. Token penyegaran memakai konteks terpisah dari cookie web. Aplikasi merotasinya melalui `POST /v1/mobile/refresh`. Hanya pilihan ingat perangkat yang menyimpan token di penyimpanan terenkripsi. Untuk membukanya kembali, gunakan autentikasi perangkat atau biometrik kuat pada Android 11 ke atas dan validasi sesi ke server.
+
+Untuk staf, server membatasi jalur sesi pribadi dan memeriksa bagian yang diberikan pada setiap permintaan ringkasan. Sesi kasir berkode PIN mengirim identitas perangkat saat meminta ringkasan. Keduanya memakai izin dan outlet anggota yang masih berlaku. Izin dashboard tidak memberikan hak mengekspor laporan.
+
+Di Jual, perangkat menandatangani tantangan satu kali. Server memeriksa kepemilikan, outlet dan hak jual melalui `mobile/sell`. Pembaruan melalui `mobile/renew` memerlukan sesi pemilik dan sesi perangkat yang sama. `mobile/checkout` memeriksa paket dan mereservasi kuota selama 15 menit sebelum pembayaran pertama. Kembali dari pembayaran melepaskan reservasi. Pencatatan penjualan atau pembayaran meja mengaktifkan perangkat dalam transaksi basis data yang sama.
 
 ## Implementasi dashboard saat ini
 
@@ -27,7 +41,7 @@ Batas percobaan memerlukan alamat pengunjung yang benar. `TRUST_PROXY` berisi IP
 ## Implementasi kasir Android
 
 - Login pengelola melalui `POST /v1/identity/login` dengan `X-Client-Platform: android` menghasilkan sesi akun 15 menit di memori tanpa cookie refresh. Pemilik membuat membership kasir lokal tanpa akun global melalui `POST /v1/identity/cashiers`. Peran awal Kasir hanya berlaku pada outlet yang dipilih.
-- Pemilik atau Admin dengan izin eksplisit `devices.manage` dapat melihat, menghubungkan dan mencabut perangkat pada outlet yang diizinkan. `POST /v1/identity/devices` menerima `oid`, nama `terminal` dan `publicKey`. Server membuat atau memakai kembali terminal bernama sama yang tidak terhubung. Paket Starter membatasi satu perangkat aktif, Business lima, Enterprise tanpa batas.
+- Pemilik atau Admin dengan izin eksplisit `devices.manage` dapat melihat, menghubungkan dan mencabut perangkat pada outlet yang diizinkan. `POST /v1/identity/devices` menerima `oid`, nama `terminal` dan `publicKey`. Server membuat atau memakai kembali terminal bernama sama yang tidak terhubung. Batas perangkat mengikuti [matriks paket](../database/03-subscription.md#paket-dan-harga).
 - Di bawah `/v1/identity/devices/{id}`, `POST /challenge` menerbitkan nonce sekali pakai selama 60 detik. `POST /token` memeriksa tanda tangan, kode dan PIN sekaligus. `GET /v1/identity/cashier` memvalidasi JWT, perangkat, sesi, keanggotaan, izin penjualan, outlet dan paket. Sesi aktif lama berakhir saat kasir baru masuk. `POST /v1/identity/cashier/lock` mengakhiri sesi online dan `POST /v1/identity/devices/revoke` mencabut perangkat.
 - Paket bertanda tangan hanya diberikan untuk kasir yang baru lolos PIN online. Kunci verifikasi disimpan saat perangkat terhubung. Login offline hanya dicoba jika permintaan challenge gagal terhubung. Penolakan server tidak dialihkan ke verifikasi lokal. Lima kegagalan offline memerlukan validasi online, termasuk setelah aplikasi ditutup. Reboot perangkat juga mewajibkan validasi online. Rincian penyimpanan ada di [TDD 12](12-mobile.md#penyimpanan-terminal-android).
 - Aplikasi mengunci saat masuk latar belakang, setelah 15 menit atau saat batas offline tercapai. Aplikasi memeriksa koneksi setiap 30 detik saat sesi kasir terbuka. Saat koneksi kembali, kasir offline harus memvalidasi ulang. Penguncian lokal tetap berlaku jika permintaan penutupan sesi gagal. JWT yang belum dicabut server dapat bertahan sampai kedaluwarsa. Belum ada transaksi atau antrean offline pada tahap ini.
@@ -104,7 +118,7 @@ Saat online, server memverifikasi hash Argon2id di `employee_pins`. Lima kegagal
 
 Saat offline, perangkat memakai paket verifikasi offline.
 
-- Server mengirim paket untuk kasir di outlet tersebut setiap validasi online berhasil. Isinya `membershipId`, hash PIN dengan salt per perangkat, izin dan `validUntil` 24 jam sejak validasi.
+- Untuk paket yang mendukung offline, server mengirim paket untuk kasir di outlet tersebut setiap validasi online berhasil. Isinya `membershipId`, hash PIN dengan salt per perangkat, izin dan `validUntil` 24 jam sejak validasi.
 - Hash PIN di paket memakai Argon2id dengan parameter yang sesuai untuk perangkat kasir.
 - Server menandatangani paket. Perangkat menolak paket yang tanda tangannya tidak valid.
 - Paket disimpan di SQLite terenkripsi dengan kunci dari Keystore, dirinci di TDD 12.
@@ -154,3 +168,6 @@ Kata sandi, PIN, token mentah, kode OTP atau MFA, recovery code dan private key 
 | 1.3 | 24 Desember 2026 | Catat pemulihan dan perubahan kata sandi, verifikasi dua langkah, reset PIN dan proxy tepercaya. |
 | 1.4 | 24 Desember 2026 | Catat autentikasi superadmin yang diterapkan untuk konsol platform. |
 | 1.5 | 29 Desember 2026 | Ikat sesi dan proses masuk konsol ke akun pemilik. |
+| 1.6 | 30 Desember 2026 | Pisahkan sesi pemantauan dari registrasi terminal dan batasi paket PIN. |
+| 1.7 | 30 Desember 2026 | Gunakan sesi pemilik untuk otorisasi jual tanpa registrasi manual. |
+| 1.8 | 30 Desember 2026 | Dokumentasikan pembaruan sesi HP pribadi, pembatasan staf dan sesi jual. |

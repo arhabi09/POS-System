@@ -1,8 +1,8 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffectEvent, useEffect, useReducer, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import Constants from 'expo-constants';
 import { salesState, snapshotSchema, type SalesState } from '@pos/contracts';
-import { Denied, request, Unreachable, type Binding } from '../terminal';
+import { CheckoutOffline, Denied, request, Unreachable, type Binding } from '../terminal';
 import type { ApprovalAsk } from './Approval';
 import { nextQueue } from './receipt';
 import { cartReducer, emptyCart, type Cart } from './cart';
@@ -28,6 +28,7 @@ import { drain } from './drain';
 import { endedShift } from '../shift/logic';
 
 export type RegisterProps = {
+  solo?: boolean;
   binding: Binding;
   /** Kosong bila kasir masuk offline dengan paket PIN. */
   token?: string | undefined;
@@ -47,6 +48,7 @@ export const jakartaDate = () =>
  */
 export function useRegister({
   binding,
+  solo,
   token,
   cashierMid,
   validUntil,
@@ -77,6 +79,7 @@ export function useRegister({
   const [ended, setEnded] = useState<string>();
 
   function fail(err: unknown) {
+    if (err instanceof CheckoutOffline) return; // TopBar mengikuti status koneksi.
     if (err instanceof Denied && err.status === 401) onDenied();
     else if (err instanceof Unreachable)
       setMessage(
@@ -131,7 +134,11 @@ export function useRegister({
       const fresh = salesState.parse(
         await request('identity/cashier/sales', undefined, token, did),
       );
-      setEnded(endedShift(before, pending, fresh.shift));
+      if (solo && before && before.businessDate < jakartaDate() && !pending && !fresh.shift) {
+        await d.runAsync("UPDATE shifts SET status='closed' WHERE id=?", before.id);
+        setShift((current) => (current?.id === before.id ? null : current));
+        setEnded(undefined);
+      } else setEnded(endedShift(before, pending, fresh.shift));
       // Jangan mengganti aturan harga saat kasir sudah menawarkan total ke pelanggan.
       if (!cartRef.current?.lines.length) {
         setServer(fresh);
@@ -170,11 +177,12 @@ export function useRegister({
     setReceipts(s ? await shiftReceipts(d, s.id) : []);
   }
 
+  const syncCurrent = useEffectEvent((d: SalesDb) => sync(d));
   useEffect(() => {
     const alive = { current: true };
     const latest = cartRef;
     (async () => {
-      const d = await openSalesDb(binding.tid);
+      const d = await openSalesDb(binding.personal ? binding.tid + '-' + binding.did : binding.tid);
       let state: SalesState;
       try {
         if (!token) throw new Unreachable('offline');
@@ -212,10 +220,11 @@ export function useRegister({
         if (alive.current) setBusy(false);
       });
     const tick = setInterval(() => {
-      if (dbRef.current) void sync(dbRef.current).catch(() => undefined);
+      if (dbRef.current) void syncCurrent(dbRef.current).catch(() => undefined);
     }, 60000);
     const listener = AppState.addEventListener('change', (next) => {
-      if (next === 'active' && dbRef.current) void sync(dbRef.current).catch(() => undefined);
+      if (next === 'active' && dbRef.current)
+        void syncCurrent(dbRef.current).catch(() => undefined);
     });
     return () => {
       alive.current = false;

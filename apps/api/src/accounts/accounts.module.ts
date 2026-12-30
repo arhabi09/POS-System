@@ -1,3 +1,4 @@
+import { Mobile } from './mobile.js';
 import { APP_GUARD } from '@nestjs/core';
 import { ActivityController } from './activity.js';
 import { BillingController } from './billing.js';
@@ -84,7 +85,11 @@ class AccountsController {
     return { ok: true };
   }
   @Post('identity/register')
-  async register(@Body() body: unknown, @Res({ passthrough: true }) reply: FastifyReply) {
+  async register(
+    @Req() req: FastifyRequest,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
     const fields = parse(registerSchema, body);
     await this.sessions.security.consume(fields.email, fields.otp);
     const password = await hashPassword(fields.password);
@@ -94,7 +99,16 @@ class AccountsController {
       [fields.email, fields.name, password],
     );
     if (!account?.id) throw new ConflictException('Email sudah terdaftar. Silakan masuk.');
-    return this.sessions.start(account.id, reply);
+    const mobile =
+      req.headers['x-client-platform'] === 'android' &&
+      req.headers['x-mobile-session'] === 'personal';
+    return this.sessions.start(account.id, mobile ? undefined : reply, mobile);
+  }
+  @Post('mobile/refresh')
+  renew(@Body() body: unknown) {
+    return this.sessions.mobileRefresh(
+      parse(z.strictObject({ refreshToken: z.string().max(256) }), body).refreshToken,
+    );
   }
   @Post('identity/login')
   async login(
@@ -118,7 +132,11 @@ class AccountsController {
     const web = req.headers['x-client-platform'] !== 'android';
     if (await needsSecondFactor(this.sessions, user.id, web ? req : undefined))
       return { mfa: true, ticket: await this.sessions.security.ticket(user.id) };
-    return this.sessions.start(user.id, web ? reply : undefined);
+    return this.sessions.start(
+      user.id,
+      web ? reply : undefined,
+      !web && req.headers['x-mobile-session'] === 'personal',
+    );
   }
   @Post('identity/refresh')
   refresh(@Req() req: FastifyRequest, @Res({ passthrough: true }) reply: FastifyReply) {
@@ -249,6 +267,7 @@ export class AccountsModule {
         AccountsController,
         CredentialsController,
         Terminals,
+        Mobile,
         CatalogController,
         ExtrasController,
         SalesController,

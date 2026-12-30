@@ -9,7 +9,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
   const points = [
     {
       icon: WifiOff,
-      text: tr('Kasir tetap jalan walau internet putus', 'The register keeps working offline'),
+      text: tr('Kasir offline mulai paket Starter', 'Offline checkout from Starter onward'),
     },
     {
       icon: BookCheck,

@@ -147,8 +147,24 @@ export function refundHooks(db: EntityManager, ctx: SalesContext): RefundHooks {
 async function apply(db: EntityManager, ctx: SalesContext, e: SyncEvent) {
   const h = hooks(db, ctx);
   switch (e.type) {
-    case 'shift.opened':
+    case 'shift.opened': {
+      const [old] = await db.query<{ id: string }[]>(
+        `SELECT s.id FROM sales.shifts s JOIN identity.devices d ON d.id=s.device_id
+ WHERE d.id=$1 AND d.personal AND s.status='open' AND s.business_date<$2 AND s.opened_by=$3
+ AND EXISTS(SELECT FROM core.tenant_memberships WHERE id=$3 AND is_owner)
+ AND NOT EXISTS(SELECT FROM core.tenant_memberships WHERE NOT is_owner AND status='active') FOR UPDATE OF s`,
+        [ctx.did, e.businessDate, ctx.mid],
+      );
+      if (old)
+        await forceCloseShift(
+          db,
+          old.id,
+          ctx.mid,
+          'Belum dihitung',
+          await drawerExpected(db, old.id),
+        );
       return openShift(db, ctx, e, h);
+    }
     case 'cash.moved':
       return moveCash(db, ctx, e, h);
     case 'sales.order.completed': {
@@ -258,6 +274,64 @@ export class SalesController {
     });
   }
 
+  @Post('mobile/close-day')
+  async closeDay(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const { shift } = parse(z.strictObject({ shift: z.uuid() }), body);
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      const [ok] = await db.query<unknown[]>(
+        `SELECT 1 FROM sales.shifts s JOIN identity.devices d ON d.id=s.device_id JOIN core.tenant_memberships m ON m.id=s.opened_by
+      WHERE s.id=$1 AND d.id=$2 AND d.personal AND m.id=$3 AND m.is_owner AND NOT EXISTS(SELECT FROM core.tenant_memberships WHERE status='active' AND NOT is_owner) FOR UPDATE OF s`,
+        [shift, ctx.did, ctx.mid],
+      );
+      if (!ok) throw new ForbiddenException();
+      await forceCloseShift(db, shift, ctx.mid, 'Belum dihitung', await drawerExpected(db, shift));
+      return { ok: true };
+    });
+  }
+  @Post('mobile/counts')
+  counts(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const { outlet } = parse(z.strictObject({ outlet: z.uuid() }), body);
+    return this.sessions.authenticated(req, async (actor) => {
+      const a = actor.context.active;
+      if (!a?.is_owner || !a.outlets.includes(outlet)) throw new ForbiddenException();
+      return actor.db.query<{ id: string; day: string; name: string }[]>(
+        `SELECT s.id,s.business_date::text AS day,r.name FROM sales.shifts s JOIN identity.devices d ON d.id=s.device_id JOIN core.registers r ON r.id=s.register_id WHERE s.outlet_id=$1 AND d.personal AND s.status='closed' AND s.counted_total IS NULL ORDER BY s.business_date,s.closed_at`,
+        [outlet],
+      );
+    });
+  }
+  @Post('mobile/approve')
+  async ownerApproval(@Req() req: FastifyRequest, @Body() body: unknown) {
+    const v = await this.sessions.security.verifyCashier(req);
+    const input = parse(
+      approveRequest
+        .omit({ code: true, pin: true })
+        .extend({ action: z.enum(['refund', 'price']), reason: z.string().trim().min(1).max(250) }),
+      body,
+    );
+    return this.sessions.transaction(async (db) => {
+      const ctx = await scope(db, v);
+      const [ok] = await db.query<unknown[]>(
+        `SELECT 1 FROM core.tenant_memberships m JOIN identity.devices d ON d.registered_by=m.user_id
+ WHERE d.id=$1 AND d.personal AND m.id=$2 AND m.is_owner AND NOT EXISTS(SELECT FROM core.tenant_memberships WHERE status='active' AND NOT is_owner)`,
+        [ctx.did, ctx.mid],
+      );
+      if (!ok) throw new ForbiddenException();
+      const approval = await createApproval(
+        db,
+        ctx,
+        { mid: ctx.mid, permissions: ctx.permissions, owner: true },
+        input,
+      );
+      await db.query(
+        'INSERT INTO identity.mobile_reasons(tenant_id,approval,reason) VALUES($1,$2,$3)',
+        [ctx.tid, approval, input.reason],
+      );
+      return { approval };
+    });
+  }
   @Post('identity/cashier/approve')
   async approve(@Req() req: FastifyRequest, @Body() body: unknown) {
     const v = await this.sessions.security.verifyCashier(req);
@@ -476,6 +550,20 @@ export class SalesController {
               [e.dependsOn],
             );
             if (n < e.dependsOn.length) return 'retry';
+          }
+          if (e.type === 'sales.order.completed') {
+            const [d] = await db.query<{ provisional: boolean; reserved_until: Date | null }[]>(
+              'SELECT provisional,reserved_until FROM identity.devices WHERE id=$1 FOR UPDATE',
+              [v.did],
+            );
+            if (d?.provisional) {
+              if (!d.reserved_until || Date.parse(e.occurredAt) > d.reserved_until.getTime())
+                throw new ForbiddenException('Periksa kuota perangkat.');
+              await db.query(
+                'UPDATE identity.devices SET provisional=false,reserved_until=NULL WHERE id=$1',
+                [v.did],
+              );
+            }
           }
           await apply(db, ctx, e);
           await db.query(

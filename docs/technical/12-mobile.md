@@ -1,8 +1,21 @@
 # TDD 12 — Arsitektur mobile kasir
 
-Aktif v1.16 · 29 Desember 2026
+Aktif v1.19 · 30 Desember 2026
 
 Keputusan di dokumen ini sudah disepakati. Aplikasi kasir memakai React Native dan Expo sesuai [stack teknologi](../tech-stack.md). Perilaku offline mengacu ke [sinkronisasi offline](../sinkronisasi-offline.md). Protokol sinkronisasi mengacu ke [TDD 10](10-offline-sync.md). Autentikasi perangkat dan PIN mengacu ke [TDD 06](06-authentication.md).
+
+## Target dashboard Android
+
+Ikuti [HP-01–09](../prd.md#dashboard-usaha-di-android) dan [peta desain](../ui-status.md#hp-pemilik). Pilih navigasi setelah identitas dan izin diketahui. Pada pemasangan baru ikuti HP-01. Hanya jalur Siapkan kasir yang membuka pendaftaran terminal. Dari dashboard, buka katalog langsung dengan identitas pemilik dan outlet aktif. Gunakan sesi pemilik untuk meminta otorisasi jual di latar belakang sesuai [TDD 06](06-authentication.md#target-autentikasi-hp-pemilik). Ikuti [kuota](../database/03-subscription.md#paket-dan-harga) sebelum pembayaran. Pertahankan keranjang jika akses jual tertahan. Di tablet batasi lebar isi. Gunakan layanan laporan web untuk rincian. Beranda mengambil agregat kecil per outlet dan periode termasuk pembanding serta peringatan tanpa membuat riwayat laporan atau mengunduh semua stok. Hitung laba di server.
+
+Pisahkan hasil terakhir terenkripsi menurut usaha, pengguna, outlet, periode dan izin. Sembunyikan saat terkunci atau berganti pengguna. Bersihkan saat keluar, izin berubah atau sesi dicabut. Saat kembali online validasi akses sebelum menampilkan ulang data. Simpan antrean penjualan secara terpisah agar pencabutan akses dashboard tidak menghapus struk.
+
+## Implementasi dashboard dan penjualan pribadi
+
+- Beranda menyimpan sampai delapan hasil terakhir pemilik dalam memori sesi berdasarkan keanggotaan, usaha, outlet dan periode. Saat pengguna berganti usaha atau mengunci aplikasi, hasil dibuang. Belum ada cache persisten laporan setelah aplikasi dimulai ulang. Akses staf diperiksa ulang saat mengambil data.
+- Basis data SQLCipher perangkat pribadi memakai gabungan ID usaha dan perangkat. Kasir toko tetap memakai ID usaha. Saat ada transaksi tertunda, dashboard pemilik mencoba mengirim ulang untuk perangkat yang sesuai. Pengiriman memakai kunci idempotensi transaksi awal.
+- Shift pemilik tanpa staf dimulai saat pembayaran pertama atau pengiriman pesanan pertama ke dapur. Tutup hari tanpa hitungan memerlukan sinkronisasi. Pemilik memasukkan jumlah fisik dan alasan melalui **Lainnya → Kas belum dihitung**. Worker memeriksa pergantian hari ketika mulai dan setiap pergantian jam. Tanggal mengikuti zona waktu usaha. Shift lama yang masih memiliki tagihan meja terbuka atau staf aktif dikecualikan. Server juga memeriksa shift sebelumnya saat transaksi pertama hari baru.
+- Saat putus koneksi, sesi yang sudah divalidasi mempertahankan katalog dan keranjang. Perangkat baru tetap perlu validasi kuota saat pembayaran pertama. Lihat [aturan paket](../prd.md#dashboard-usaha-di-android) serta [hasil pemeriksaan](../ui-status.md#hasil-pemeriksaan-android).
 
 ## Penyimpanan terminal Android
 
@@ -152,3 +165,6 @@ Struk dan tiket disimpan dalam antrean terenkripsi per usaha sebelum dikirim. Ce
 | 1.14 | 24 Desember 2026 | Catat tombol F&B yang mengikuti jenis usaha. |
 | 1.15 | 24 Desember 2026 | Catat langkah kedua saat pengelola masuk. |
 | 1.16 | 29 Desember 2026 | Catat barang masuk di kasir beserta draf, kirim ulang dan foto dokumen. |
+| 1.17 | 30 Desember 2026 | Tambahkan rancangan navigasi pemilik dan isolasi data HP. |
+| 1.18 | 30 Desember 2026 | Arahkan Jual ke katalog tanpa wizard terminal dan pisahkan penyiapan HP toko. |
+| 1.19 | 30 Desember 2026 | Catat masa simpan laporan, antrean HP pemilik dan cara menutup hari. |

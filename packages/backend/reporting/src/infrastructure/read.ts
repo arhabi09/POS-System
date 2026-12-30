@@ -11,7 +11,7 @@ export const facts = `WITH legs AS (
  UNION ALL SELECT i.id,r.business_date,i.id,-ri.quantity*i.factor,0,-ri.net,-(SELECT rc.cost FROM sales.refund_costs rc WHERE rc.refund_id=ri.refund_id AND rc.item_id=ri.item_id),true
  FROM sales.refunds r JOIN sales.refund_lines ri ON ri.refund_id=r.id JOIN sales.order_items i ON i.id=ri.item_id WHERE r.business_date BETWEEN $2 AND $3
 )
- SELECT e.day::text AS day,to_char(o.occurred_at AT TIME ZONE t.timezone,'HH24:00') AS hour,o.id order_id,e.item,o.receipt,v.sku,p.name,m.display_name||' · '||right(m.id::text,6) cashier,e.qty::float8 qty,e.gross::float8 gross,e.net::float8 net,
+ SELECT e.day::text AS day,($3::date<>(now() AT TIME ZONE t.timezone)::date OR (o.occurred_at AT TIME ZONE t.timezone)::time <= (now() AT TIME ZONE t.timezone)::time) AS elapsed,to_char(o.occurred_at AT TIME ZONE t.timezone,'HH24:00') AS hour,o.id order_id,e.item,o.receipt,v.sku,p.name,m.display_name||' · '||right(m.id::text,6) cashier,e.qty::float8 qty,e.gross::float8 gross,e.net::float8 net,
  coalesce(e.back,l.cost,0)::float8 cost,coalesce(l.movements,'—') movements,e.refund
  FROM events e JOIN sales.order_items i ON i.id=e.item JOIN sales.orders o ON o.id=i.order_id JOIN core.tenants t ON t.id=o.tenant_id
  JOIN catalog.product_variants v ON v.id=i.variant_id JOIN catalog.products p ON p.id=v.product_id JOIN core.tenant_memberships m ON m.id=o.cashier
@@ -46,7 +46,7 @@ export const inventory = `WITH balances AS (
  WHERE ($3::uuid IS NULL OR p.category_id=$3) AND ($4::text IS NULL OR b.location=$4) ORDER BY capital DESC,v.sku,b.location`;
 export const health = `SELECT 'partial' kind,'Perangkat belum sinkron · '||r.name||' · '||coalesce(to_char(s.last_sync AT TIME ZONE 'Asia/Jakarta','YYYY-MM-DD HH24:MI')||' WIB','belum melapor') message
  FROM identity.devices d JOIN core.registers r ON r.id=d.register_id LEFT JOIN sync.device_status s ON s.device_id=d.id
- WHERE d.outlet_id=$1 AND d.revoked_at IS NULL AND (s.last_sync IS NULL OR s.pending>0 OR s.reported_at<now()-interval '15 minutes')
+ WHERE d.outlet_id=$1 AND d.revoked_at IS NULL AND NOT d.provisional AND (s.last_sync IS NULL OR s.pending>0 OR s.reported_at<now()-interval '15 minutes')
  UNION ALL SELECT 'pending','HPP sementara · stok minus '||v.sku FROM inventory.inventory_balances b JOIN core.warehouses w ON w.id=b.warehouse_id JOIN catalog.product_variants v ON v.id=b.variant_id WHERE w.outlet_id=$1 AND b.physical<0
  UNION ALL SELECT 'pending','HPP sementara · '||o.receipt FROM sales.orders o WHERE o.outlet_id=$1 AND o.business_date<=$2 AND 'stock_short'=ANY(o.flags) AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='order' AND subject=o.id)
  UNION ALL SELECT 'pending','Konflik sinkronisasi · '||c.event_id FROM sync.conflicts c JOIN identity.devices d ON d.id=c.device_id WHERE d.outlet_id=$1 AND NOT EXISTS(SELECT FROM sales.reviews WHERE kind='conflict' AND subject=c.id)

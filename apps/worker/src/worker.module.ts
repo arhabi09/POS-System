@@ -1,3 +1,4 @@
+import { OwnerDay } from './jobs/owner-day.js';
 import { BillingHandler } from './jobs/billing.handler.js';
 import { backendModules } from './backend-modules.js';
 import { DatabaseModule } from '@pos/backend-shared-kernel/database';
@@ -26,6 +27,7 @@ export class WorkerModule {
         HeartbeatHandler,
         BillingHandler,
         PlatformBeat,
+        OwnerDay,
       ],
     };
   }

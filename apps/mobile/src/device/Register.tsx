@@ -54,12 +54,16 @@ const Body = ({ children, center }: { children: React.ReactNode; center?: boolea
 
 /** Frame "Daftar perangkat 1 — Masuk": Owner atau Admin masuk sekali untuk mendaftarkan ponsel. */
 export function SignIn({
+  personal,
+  onRegister,
   busy,
   error,
   note,
   onSubmit,
   onBack,
 }: {
+  personal?: boolean;
+  onRegister?: (() => void) | undefined;
   busy: boolean;
   error: string;
   note: string;
@@ -75,16 +79,27 @@ export function SignIn({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Thumb icon={Store} size={36} tint="action.primary" color="text.onPrimary" />
         <T size={16} weight={800}>
-          POS UMKM Kasir
+          {personal ? 'POS UMKM' : 'POS UMKM Kasir'}
         </T>
       </View>
-      <Step n={1} />
+      {!personal && <Step n={1} />}
       <Titles
-        title={tr('Masuk sebagai Owner atau Admin', 'Sign in as Owner or Admin')}
-        sub={tr(
-          'Dilakukan sekali untuk mendaftarkan ponsel ini sebagai kasir.',
-          'Done once to register this phone as a cashier.',
-        )}
+        title={
+          personal
+            ? tr('Masuk ke akun usaha', 'Sign in to your business')
+            : tr('Masuk sebagai Owner atau Admin', 'Sign in as Owner or Admin')
+        }
+        sub={
+          personal
+            ? tr(
+                'Pantau usaha dari HP tanpa memakai kuota perangkat kasir.',
+                'Monitor your business without using a register slot.',
+              )
+            : tr(
+                'Dilakukan sekali untuk mendaftarkan ponsel ini sebagai kasir.',
+                'Done once to register this phone as a cashier.',
+              )
+        }
       />
       <Field
         label={tr('Email atau nomor HP', 'Email or phone number')}
@@ -131,13 +146,14 @@ export function SignIn({
         disabled
         hint={tr('segera hadir', 'coming soon')}
       />
-      {onBack && (
+      {onRegister && (
         <Button
-          label={tr('Kembali ke login kasir', 'Back to cashier sign-in')}
           tone="ghost"
-          onPress={onBack}
+          label={tr('Belum punya akun? Daftar', 'Create an account')}
+          onPress={onRegister}
         />
       )}
+      {onBack && <Button label={tr('Kembali', 'Back')} tone="ghost" onPress={onBack} />}
     </Body>
   );
 }

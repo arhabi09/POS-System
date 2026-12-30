@@ -1,8 +1,12 @@
 # Roadmap pengembangan MVP
 
-Draft v0.7 · 24 Desember 2026
+Draft v0.8 · 30 Desember 2026
 
 Dokumen ini mengatur urutan pembangunan kebutuhan [PRD](prd.md) setelah basecode. Kebutuhan dan kriteria penerimaan tetap di PRD. Rincian teknis tetap di [TDD](technical/README.md) dan [desain database](database/README.md). Setiap PR mencantumkan ID kebutuhan yang dikerjakan.
+
+## HP pemilik
+
+Ikuti [tahapan aplikasi HP](aplikasi-hp-pemilik.md#urutan-pengerjaan) dan [kriteria PRD](prd.md#dashboard-usaha-di-android). Mulai dari sesi, izin dan pantau, lanjut ke pendaftaran dan jualan sendiri, lalu pengelolaan harian. Sebelum memberlakukan batas Lite, selaraskan penerbitan izin offline, aplikasi kasir dan informasi paket di halaman masuk web. Evaluasi tahap lanjutan setelah tahap ketiga.
 
 ## Sudah selesai
 
@@ -46,3 +50,4 @@ Perkiraan total 15 sampai 20 PR. Urutan boleh berubah bila ada keputusan baru di
 | 0.5 | 18 Desember 2026 | Modul 2 PR 2A selesai (#16), PR 2B berjalan. |
 | 0.6 | 19 Desember 2026 | Modul 3 mencakup PAY-08 QRIS dinamis dan POS-15 kelola pelanggan. |
 | 0.7 | 24 Desember 2026 | Tambahkan konsol pemantauan platform. |
+| 0.8 | 30 Desember 2026 | Tambahkan urutan pengembangan HP pemilik. |

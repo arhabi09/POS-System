@@ -1,6 +1,6 @@
 # 03 — Langganan dan penagihan
 
-Draft v0.5 · 29 Desember 2026
+Draft v0.7 · 30 Desember 2026
 
 Domain ini menjabarkan SaaS-03, SaaS-04 dan SaaS-06 sampai SaaS-08 di [PRD](../prd.md). Satu usaha berlangganan satu paket dasar dengan kuota dan add-on. Tagihan platform terpisah dari pembayaran di kasir, omzet, piutang dan buku besar merchant.
 
@@ -8,18 +8,21 @@ Domain ini menjabarkan SaaS-03, SaaS-04 dan SaaS-06 sampai SaaS-08 di [PRD](../p
 
 Superadmin platform mengatur paket, fitur, kuota, harga per siklus, voucher dan promo melalui data konfigurasi. Semua paket mencakup kasir, inventori, HPP, resep F&B dan pembukuan lengkap. Hanya tawarkan fitur yang sudah tersedia sesuai [fase produk](../konsep-produk.md#11-usulan-pembagian-fase).
 
-Tarif per usaha berlaku untuk [SaaS-06 dan SaaS-07](../prd.md). Semua paket mendukung transaksi tanpa batas, kasir offline, pembelian, supplier dan laporan keuangan. Owner tidak dihitung sebagai staf.
+Tarif per usaha berlaku untuk [SaaS-06 dan SaaS-07](../prd.md). Semua paket mendukung transaksi tanpa batas, dashboard HP sesuai HP-02, pembelian, supplier dan laporan keuangan. Owner tidak dihitung sebagai staf.
 
 | Komponen | Lite | Starter | Business | Enterprise |
 |---|---:|---:|---:|---:|
 | Per bulan | Rp49.000 | Rp99.000 | Rp199.000 | Kontrak |
 | Outlet | 1 | 1 | 3 | Kontrak |
+| Kasir offline hingga 24 jam | Tidak | Ya | Ya | Ya |
 | Perangkat kasir | 1 | 2 | 6 | Kontrak |
 | Staf aktif | 3 | 5 | 20 | Kontrak |
 | Produk induk | 1.000 | 10.000 | Tanpa batas | Tanpa batas |
 | Penyimpanan | 250 MB | 1 GB | 5 GB | Kontrak |
 
 Lite mencakup lokasi Toko dan Gudang bawaan. Produksi batch mulai dari Starter. Sasaran Business mencakup transfer antar-outlet, peran kustom dan analitik lanjutan. Enterprise menambahkan API eksternal dan pendampingan sesuai kontrak. Transfer antar-outlet penuh, peran kustom, analitik lanjutan khusus paket serta API eksternal belum tersedia sebagai hak terpisah. Jangan menjanjikannya saat menjual paket.
+
+Trial mengikuti kolom paket pilihan. Ikuti SaaS-07 untuk waktu pemakaian kuota. Sesi pemantauan tidak membuat terminal. Untuk penjualan pertama pemilik, periksa dan reservasi kapasitas sebelum penagihan secara atomik. Saat berhasil, ubah reservasi menjadi pemakaian aktif. Lepaskan jika batal atau gagal terkonfirmasi. Konfirmasi terputus harus ditelusuri dengan ID transaksi yang sama. Gunakan kembali ikatan perangkat yang sah dan cegah dua HP mengambil slot terakhir bersamaan. Saat turun ke Lite, ikuti peringatan dan sinkronisasi SaaS-07. Hentikan penerbitan izin offline baru dan batasi izin yang diterbitkan menjelang pergantian hingga waktu efektif perubahan. Sinkronisasi struk lama tetap tersedia.
 
 **Free privat (OPS-07).** Paket ini memakai batas dan fitur Lite tanpa add-on. Hanya pemilik platform dapat memberi atau mencabutnya melalui [detail toko di konsol](../technical/23-platform-console.md#akses-free). Status internal `free` menghasilkan akses aktif tanpa tenggat. Paket dan tanggal asal disimpan. Masa trial tetap berjalan. Pencabutan tidak memulai trial baru, memulihkan perpanjangan otomatis atau menghapus data. Pemilik toko tetap dapat mengunduh tagihan lama. Setelah Free dicabut, pemilik dapat kembali memesan paket publik.
 
@@ -78,7 +81,7 @@ Pilih gateway pembayaran SaaS secara terpisah dari pembayaran POS. Tetapkan harg
 
 [Migrasi billing](../../packages/backend/subscription/src/migrations/20261222130000-billing.ts) dan [kontrak API](../technical/05-rest-api.md#langganan-modul-8) mencakup langganan platform tanpa pencatatan di akun merchant.
 
-- `subscription.prices` menyimpan konfigurasi global `public-1`. Harga Enterprise berasal dari kolom `contract` per usaha. Tanpa harga, penerbitan tagihan Enterprise ditolak. Kuota dihitung dari paket dan jumlah unit add-on. Pemakaian dihitung dari outlet, staf aktif selain Owner, perangkat yang belum dicabut dan produk induk.
+- `subscription.prices` menyimpan konfigurasi global `public-1`. Harga Enterprise berasal dari kolom `contract` per usaha. Tanpa harga, penerbitan tagihan Enterprise ditolak. Kuota dihitung dari paket dan jumlah unit add-on. Pemakaian dihitung dari outlet, staf aktif selain Owner, terminal kasir yang belum dicabut dan produk induk.
 - [Kontrak paket](../../packages/contracts/src/billing.ts) menetapkan MB desimal. Hitung byte lampiran pembelian dan pembayaran siap pakai serta reservasi aktif per usaha. Permintaan unggah berikutnya membebaskan reservasi tertunda setelah 24 jam. Penguncian baris langganan melindungi pemeriksaan sampai reservasi tersimpan. Foto produk belum memakai jalur unggah ini. Kuota Enterprise tanpa konfigurasi khusus dibaca tanpa batas.
 - `subscriptions` menyimpan pilihan saat ini, batas waktu dan paket berikutnya. Status efektif dihitung saat membaca data. Trial berakhir langsung setelah 14 hari. Periode berbayar yang dibatalkan tetap berlaku hingga batas periode. Periode lain memiliki masa tenggang tujuh hari. Setelah pembatasan, Owner tetap bisa mengunduh laporan dan membayar. Perangkat hanya mendapat token sinkronisasi tanpa paket PIN offline. Server mengenali pengiriman ulang event yang telah diproses. Setelah batas paket, struk dari sesi offline yang masih sah diterima hingga perangkat pertama kali menerima pembatasan atau otorisasi 24 jam berakhir, mana yang lebih dahulu.
 - `invoices` menyimpan salinan harga, versi, baris, jatuh tempo dan diskon. Setiap usaha boleh mempunyai satu tagihan terbuka. Diskon siklus berlaku pada paket dasar. Biaya add-on dikalikan jumlah bulan. Upgrade memakai selisih harga siklus dikalikan proporsi waktu tersisa, dibulatkan ke atas dalam rupiah. Upgrade berlaku saat lunas. Pembayaran awal untuk siklus berikutnya disimpan sebagai `prepaid` dan baru mengubah kuota di batas periode.
@@ -95,3 +98,5 @@ Pilih gateway pembayaran SaaS secara terpisah dari pembayaran POS. Tetapkan harg
 | 0.3 | 22 Desember 2026 | Catat skema aktual, penagihan simulasi, akses saat terlambat dan aktivasi pembayaran. |
 | 0.4 | 29 Desember 2026 | Tetapkan tarif dan kuota public-1, penyimpanan, serta pemberian dan pencabutan Free. |
 | 0.5 | 29 Desember 2026 | Hubungkan voucher, kontrak dan konfirmasi pembayaran manual dengan audit CMS. |
+| 0.6 | 30 Desember 2026 | Bedakan kuota terminal dan hak offline dari akses dashboard HP. |
+| 0.7 | 30 Desember 2026 | Perjelas pemakaian kuota saat transaksi pertama pemilik. |

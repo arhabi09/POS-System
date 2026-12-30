@@ -1,3 +1,4 @@
+import { needsNetwork, sectionsFor } from './mobile-policy.js';
 import { submitStock } from './inventory.js';
 import { inventory, type Operator } from '@pos/backend-inventory';
 import { stockAction } from '@pos/contracts';
@@ -89,7 +90,7 @@ export class Terminals {
     return this.sessions.authenticated(req, async (actor) => {
       const a = manager(actor);
       return actor.db.query<{ did: string; oid: string; name: string }[]>(
-        `SELECT d.id did,d.outlet_id oid,r.name FROM identity.devices d JOIN core.registers r ON r.id=d.register_id WHERE d.revoked_at IS NULL AND d.outlet_id=ANY($1::uuid[]) ORDER BY r.name`,
+        `SELECT d.id did,d.outlet_id oid,r.name FROM identity.devices d JOIN core.registers r ON r.id=d.register_id WHERE d.revoked_at IS NULL AND NOT d.provisional AND d.outlet_id=ANY($1::uuid[]) ORDER BY r.name`,
         [a.outlets],
       );
     });
@@ -109,13 +110,21 @@ export class Terminals {
       const { db, uid } = actor;
       await db.query('SELECT id FROM core.tenants FOR UPDATE');
       const devices = await db.query<{ public_key: string }[]>(
-        'SELECT public_key FROM identity.devices WHERE revoked_at IS NULL',
+        'SELECT public_key FROM identity.devices WHERE revoked_at IS NULL AND (NOT provisional OR reserved_until>now())',
       );
       if (
         devices.length >= (await quota(db, 'devices')) ||
         devices.some((d) => d.public_key === publicKey)
       )
         throw new ConflictException('Batas perangkat tercapai atau perangkat sudah terdaftar.');
+      // Membuka katalog saja tidak boleh menghalangi pendaftaran HP toko.
+      await db.query(
+        `UPDATE identity.devices d SET revoked_at=now()
+        WHERE d.public_key=$1 AND d.registered_by=$2 AND d.personal AND d.provisional
+        AND d.revoked_at IS NULL AND d.reserved_until IS NULL
+        AND NOT EXISTS(SELECT FROM sales.shifts s WHERE s.device_id=d.id)`,
+        [publicKey, uid],
+      );
       const [device] = await db.query<{ did: string }[]>(
         `WITH terminal AS (INSERT INTO core.registers(tenant_id,outlet_id,name) VALUES($1,$2,$3)
  ON CONFLICT(tenant_id,outlet_id,name) DO UPDATE SET name=excluded.name RETURNING id)
@@ -211,7 +220,7 @@ export class Terminals {
     const result = await this.sessions.transaction(async (db) => {
       await selectTenant(db, tid);
       const [device] = await db.query<{ public_key: string; oid: string }[]>(
-        'SELECT public_key,outlet_id oid FROM identity.devices WHERE id=$1 AND revoked_at IS NULL FOR UPDATE',
+        'SELECT public_key,outlet_id oid FROM identity.devices WHERE id=$1 AND revoked_at IS NULL AND NOT personal FOR UPDATE',
         [did],
       );
       if (!device) throw new ForbiddenException();
@@ -253,16 +262,30 @@ export class Terminals {
           accessToken: await security.cashier(claims),
         };
       const issued = Date.now();
-      const packet = security.packet({
-        ...claims,
-        ...profile,
-        issued,
-        validUntil: issued + 86400000,
-        code: input.code,
-        digest: await hashPassword(input.pin),
-      });
+      const sub = await subscription(db);
+      const onlineOnly = !sub || needsNetwork(sub.plan, sub.free);
+      const packet = onlineOnly
+        ? undefined
+        : security.packet({
+            ...claims,
+            ...profile,
+            issued,
+            validUntil: issued + 86400000,
+            code: input.code,
+            digest: await hashPassword(input.pin),
+          });
       await audit(db, 'cashier.login', null, tid, mid);
-      return { ...profile, accessToken: await security.cashier(claims), packet };
+      const [access] = await db.query<{ sections: string[] }[]>(
+        'SELECT sections FROM identity.mobile_access WHERE membership_id=$1',
+        [mid],
+      );
+      return {
+        ...profile,
+        accessToken: await security.cashier(claims),
+        onlineOnly,
+        packet,
+        mobileAccess: sectionsFor(false, access?.sections ?? [], profile.permissions).length > 0,
+      };
     });
     if ('error' in result)
       throw new HttpException(

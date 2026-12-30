@@ -127,7 +127,7 @@ function capacity(v: KitchenView, product: MenuItem, options: string[]) {
     return { capacity: 0, limit: '' };
   }
 }
-export function Kitchen({ reg }: { reg: Register }) {
+export function Kitchen({ reg, prepare }: { reg: Register; prepare: () => Promise<void> }) {
   const [visible, open] = useState(false),
     [mode, go] = useState<Mode>('tables'),
     [v, set] = useState<KitchenView>(),
@@ -193,12 +193,16 @@ export function Kitchen({ reg }: { reg: Register }) {
     const payload = { ...body, bill: id, version: b?.version ?? 0 },
       key = JSON.stringify(payload);
     if (pending.current?.key !== key) pending.current = { key, id: uuidv7() };
-    void request<{ id: string; receipt?: string }>(
-      route,
-      { ...payload, id: pending.current.id },
-      reg.token,
-      reg.did,
-    )
+    const keyId = pending.current.id;
+    void (body.type === 'pay' || (body.type === 'send' && !b) ? prepare() : Promise.resolve())
+      .then(() =>
+        request<{ id: string; receipt?: string }>(
+          route,
+          { ...payload, id: keyId },
+          reg.token,
+          reg.did,
+        ),
+      )
       .then(async (result) => {
         // Bayar meja langsung ke server; catat di laci lokal agar kas seharusnya tetap benar saat offline.
         const share = b?.parts[part];

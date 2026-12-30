@@ -1,3 +1,6 @@
+import { Dashboard, Navigation, type Page } from '../owner/Dashboard';
+
+import { vault, Unreachable, CheckoutOffline } from '../terminal';
 import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import {
@@ -56,6 +59,7 @@ export function CashierApp({
   binding,
   cashier,
   onLock,
+  onDashboard,
   prefs,
   onPrefs,
   permissionPrompt,
@@ -63,12 +67,14 @@ export function CashierApp({
   binding: Binding;
   cashier: Cashier;
   onLock: () => void;
+  onDashboard?: (page: Page) => void;
   prefs: DisplayPreferences;
   onPrefs: (next: DisplayPreferences) => void;
   permissionPrompt: (open: boolean) => void;
 }) {
   const { tr, locale } = useUi();
   const reg = useRegister({
+    solo: !!cashier.solo,
     binding,
     token: cashier.accessToken,
     cashierMid: cashier.mid,
@@ -76,7 +82,59 @@ export function CashierApp({
     tr,
     onDenied: onLock,
   });
-  const sale = useSale(reg, binding, cashier.accessToken ? undefined : cashier.validUntil);
+  const [disconnected, disconnect] = useState(false);
+  useEffect(() => {
+    if (!disconnected) return;
+    let live = true;
+    const timer = setInterval(() => {
+      void request('health').then(
+        () => {
+          if (live) disconnect(false);
+        },
+        () => undefined,
+      );
+    }, 5000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [disconnected]);
+  const [networkRequired, requireNetwork] = useState(!!cashier.onlineOnly);
+  const [monitor, watch] = useState(false);
+  const [opening, prepare] = useState(false);
+  const [pendingSlot, reserving] = useState(!!cashier.provisional);
+  const [until] = useState(() => cashier.validUntil ?? Date.now() + 86400000);
+  async function authorize() {
+    if (!cashier.accessToken) return;
+    try {
+      const check = await request<{ provisional: boolean; onlineOnly: boolean }>(
+        'mobile/checkout',
+        {},
+        cashier.accessToken,
+        binding.did,
+      );
+      if (check.onlineOnly && !networkRequired && !binding.personal)
+        await vault.bind(JSON.stringify(binding));
+      disconnect(false);
+      reserving(check.provisional);
+      requireNetwork(check.onlineOnly);
+    } catch (e) {
+      if (!(e instanceof Unreachable)) throw e;
+      disconnect(true);
+      if (pendingSlot || networkRequired || Date.now() >= until)
+        throw new CheckoutOffline(
+          tr('Tidak ada internet. Sambungkan untuk berjualan.', 'Connect to the internet to sell.'),
+          { cause: e },
+        );
+    }
+  }
+  const sale = useSale(
+    reg,
+    binding,
+    cashier.accessToken ? undefined : cashier.validUntil,
+    authorize,
+    cashier.solo ? (cashier.opening ?? '0') : undefined,
+  );
   const [step, setStep] = useState<'catalog' | 'pay'>('catalog');
   const [route, setRoute] = useState<Route>('sell');
   const [menu, setMenu] = useState(false);
@@ -126,7 +184,7 @@ export function CashierApp({
   const back = () => {
     go('sell');
   };
-  const online = reg.online;
+  const online = reg.online && !disconnected;
   const pending = reg.counts.pending;
 
   if (expired)
@@ -167,11 +225,42 @@ export function CashierApp({
         </View>
       </>
     );
-  if (!reg.shift)
+  if (monitor && cashier.accessToken)
+    return (
+      <Dashboard
+        name={cashier.name}
+        token={cashier.accessToken}
+        did={binding.did}
+        outlet={binding.oid}
+        business={binding.business}
+        exit={() => {
+          watch(false);
+        }}
+      />
+    );
+  if (!reg.shift && (!onDashboard || opening))
     return (
       <>
         <PhoneStatus online={online} pending={pending} />
-        <OpenShift reg={reg} cashier={first} onLock={onLock} />
+        {cashier.mobileAccess && (
+          <Button
+            label={tr('Lihat usaha', 'View business')}
+            onPress={() => {
+              watch(true);
+            }}
+          />
+        )}
+        <OpenShift
+          reg={reg}
+          cashier={first}
+          onLock={
+            onDashboard
+              ? () => {
+                  prepare(false);
+                }
+              : onLock
+          }
+        />
       </>
     );
   const counting = route === 'close' || (reg.ended && ['sell', 'cash', 'handover'].includes(route));
@@ -182,6 +271,7 @@ export function CashierApp({
         {!counting && route === 'cash' && <CashMove reg={reg} onBack={back} />}
         {counting && (
           <CloseShift
+            solo={!!cashier.solo}
             reg={reg}
             cashier={first}
             onBack={
@@ -191,17 +281,23 @@ export function CashierApp({
                   }
                 : back
             }
-            onClosed={back}
+            onClosed={() => {
+              prepare(false);
+              back();
+            }}
           />
         )}
         {!counting && route === 'handover' && (
           <Handover reg={reg} cashier={first} onBack={back} onDone={onLock} />
         )}
-        <ApprovalSheet reg={reg} requester={first} />
+        <ApprovalSheet reg={reg} requester={first} solo={!!cashier.solo} />
       </>
     );
 
   const items: MenuItem[] = [
+    ...(cashier.mobileAccess
+      ? [{ key: 'monitor', label: tr('Lihat usaha', 'View business'), icon: Package }]
+      : []),
     { key: 'sell', label: tr('Jual', 'Sell'), icon: ShoppingCart },
     { key: 'history', label: tr('Riwayat transaksi', 'Transaction history'), icon: HistoryIcon },
     { key: 'refund', label: tr('Refund & tukar', 'Refund & exchange'), icon: Undo2 },
@@ -221,8 +317,14 @@ export function CashierApp({
       sub: `${String(pending)} ${tr('tertunda', 'pending')} · ${String(reg.counts.failed)} ${tr('gagal', 'failed')}`,
     },
     { key: 'cash', label: tr('Kas masuk / keluar', 'Cash in / out'), icon: Wallet },
-    { key: 'handover', label: tr('Serah terima shift', 'Shift handover'), icon: Users },
-    { key: 'close', label: tr('Tutup shift', 'Close shift'), icon: Lock },
+    ...(cashier.solo
+      ? []
+      : [{ key: 'handover', label: tr('Serah terima shift', 'Shift handover'), icon: Users }]),
+    {
+      key: 'close',
+      label: cashier.solo ? tr('Tutup hari', 'Close day') : tr('Tutup shift', 'Close shift'),
+      icon: Lock,
+    },
     { key: 'settings', label: tr('Pengaturan', 'Settings'), icon: Cog },
     {
       key: 'lock',
@@ -234,8 +336,18 @@ export function CashierApp({
   return (
     <>
       <TopBar
+        blocked={networkRequired || pendingSlot}
         title={`${binding.outlet} · ${first}`}
-        sub={`${tr('Shift', 'Shift')} ${shiftName(reg.shift.openedAt, locale)} · ${binding.terminal}`}
+        sub={
+          cashier.solo
+            ? tr('Jualan sendiri', 'Solo sales')
+            : reg.shift
+              ? tr('Shift ', 'Shift ') +
+                shiftName(reg.shift.openedAt, locale) +
+                ' · ' +
+                binding.terminal
+              : tr('Jual', 'Sell')
+        }
         online={online}
         pending={pending}
         onMenu={() => {
@@ -249,6 +361,7 @@ export function CashierApp({
               reg={reg}
               sale={sale}
               onNew={() => {
+                if (sale.receipt) reserving(false);
                 sale.setReceipt(undefined);
                 setStep('catalog');
               }}
@@ -260,10 +373,19 @@ export function CashierApp({
               sale={sale}
               onBack={() => {
                 setStep('catalog');
+                if (pendingSlot && cashier.accessToken)
+                  void request(
+                    'mobile/checkout',
+                    { release: true },
+                    cashier.accessToken,
+                    binding.did,
+                  ).catch(() => undefined);
               }}
             />
           ) : (
             <SellScreen
+              firstSale={pendingSlot}
+              blocked={!online && (networkRequired || pendingSlot)}
               reg={reg}
               sale={sale}
               outlet={binding.oid}
@@ -272,8 +394,14 @@ export function CashierApp({
                 setStep('catalog');
               }}
               onPay={() => {
-                reg.setMessage('');
-                setStep('pay');
+                if (!reg.shift && !cashier.solo) {
+                  prepare(true);
+                  return;
+                }
+                reg.run(async () => {
+                  await authorize();
+                  setStep('pay');
+                });
               }}
             />
           ))}
@@ -311,6 +439,25 @@ export function CashierApp({
           />
         )}
       </View>
+      {onDashboard && step === 'catalog' && route === 'sell' && !sale.receipt && (
+        <>
+          {pendingSlot && (
+            <T center size={12} color="text.secondary" style={{ padding: 8 }}>
+              {tr(
+                'Transaksi pertama di HP ini akan memakai 1 kuota perangkat kasir.',
+                'The first sale uses one register slot.',
+              )}
+            </T>
+          )}
+          <Navigation
+            page="sell"
+            menu={reg.server.fnb && !reg.server.retail}
+            go={(p) => {
+              if (p !== 'sell') onDashboard(p);
+            }}
+          />
+        </>
+      )}
       <Drawer
         open={menu}
         onClose={() => {
@@ -319,8 +466,14 @@ export function CashierApp({
         current={route}
         items={items}
         onSelect={(key) => {
-          if (key === 'lock') onLock();
-          else go(key as Route);
+          if (key === 'monitor') {
+            setMenu(false);
+            watch(true);
+          } else if (key === 'lock') onLock();
+          else if (!reg.shift && ['cash', 'handover', 'close', 'refund'].includes(key)) {
+            setMenu(false);
+            reg.setMessage(tr('Belum ada shift terbuka.', 'No open shift.'));
+          } else go(key as Route);
         }}
         header={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -336,17 +489,19 @@ export function CashierApp({
           </View>
         }
       />
-      <ApprovalSheet reg={reg} requester={first} />
+      <ApprovalSheet reg={reg} requester={first} solo={!!cashier.solo} />
     </>
   );
 }
 
 function ApprovalSheet({
+  solo,
   reg,
   requester,
 }: {
   reg: ReturnType<typeof useRegister>;
   requester: string;
+  solo: boolean;
 }) {
   const { tr } = useUi();
   const close = () => {
@@ -364,6 +519,7 @@ function ApprovalSheet({
     >
       {reg.ask && (
         <Approval
+          solo={solo}
           ask={reg.ask}
           token={reg.token ?? ''}
           device={reg.did}

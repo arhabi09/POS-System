@@ -191,7 +191,7 @@ export async function billing(
   check(fresh, 'Langganan tidak ditemukan.');
   await remind(db, fresh);
   const [used] = await db.query<Billing['used'][]>(
-    `SELECT (SELECT count(*)::int FROM sales.orders WHERE business_date>=date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AND business_date<(date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')+interval '1 month')::date) transactions,(SELECT count(*)::int FROM core.outlets) outlets,(SELECT count(*)::int FROM identity.devices WHERE revoked_at IS NULL) devices,(SELECT count(*)::int FROM core.tenant_memberships WHERE status='active' AND NOT is_owner) staff,(SELECT count(*)::int FROM catalog.products) products`,
+    `SELECT (SELECT count(*)::int FROM sales.orders WHERE business_date>=date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AND business_date<(date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')+interval '1 month')::date) transactions,(SELECT count(*)::int FROM core.outlets) outlets,(SELECT count(*)::int FROM identity.devices WHERE revoked_at IS NULL AND NOT provisional) devices,(SELECT count(*)::int FROM core.tenant_memberships WHERE status='active' AND NOT is_owner) staff,(SELECT count(*)::int FROM catalog.products) products`,
   );
   check(used, 'Kuota tidak tersedia.');
   const reminders = await db.query<{ days: number }[]>(
