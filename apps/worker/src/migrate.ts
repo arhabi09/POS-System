@@ -57,6 +57,8 @@ import { permissionCodes, Access1797562803000 } from '@pos/backend-authorization
 import { Registers1797562807000, Workspaces1797562802000 } from '@pos/backend-core';
 import {
   AccountSecurity1798124400000,
+  Mobile1798588800000,
+  MobileReasons1798592400000,
   Devices1797562808000,
   Accounts1797562801000,
 } from '@pos/backend-identity';
@@ -141,6 +143,8 @@ export async function migrate(
       RefundParts1798040000000,
       FractionalUnits1798050000000,
       AccountSecurity1798124400000,
+      Mobile1798588800000,
+      MobileReasons1798592400000,
       OwnerPinReset1798124400001,
       PlatformConsole1798146000000,
       PublicPlans1798502400000,

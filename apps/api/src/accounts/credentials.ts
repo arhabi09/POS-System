@@ -288,7 +288,11 @@ export class CredentialsController {
       throw new HttpException(`Kode tidak cocok. Sisa ${String(left)} percobaan.`, 401);
     }
     await security.redeem(ticket, uid);
-    const session = await this.sessions.start(uid, web ? reply : undefined);
+    const session = await this.sessions.start(
+      uid,
+      web ? reply : undefined,
+      !web && req.headers['x-mobile-session'] === 'personal',
+    );
     if (token) security.trustCookie(reply, token);
     return session;
   }

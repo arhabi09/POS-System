@@ -122,6 +122,45 @@ class TerminalModule : Module() {
       "${exit.timestamp}:$kind"
     }
     AsyncFunction("printers"){bt:Boolean -> Thermal(context).list(bt)}
+    AsyncFunction("rememberOwner") { value: String ->
+      if (value.isEmpty()) db.execSQL("DELETE FROM vault WHERE k='owner'")
+      else save("owner", value)
+    }
+    AsyncFunction("hasOwner") { read("owner") != null }
+    AsyncFunction("owner") { promise: expo.modules.kotlin.Promise ->
+      val activity = appContext.currentActivity
+      if (android.os.Build.VERSION.SDK_INT < 30 || activity == null) {
+        promise.resolve(null)
+        return@AsyncFunction
+      }
+      activity.runOnUiThread {
+        val methods = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+          android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        val prompt = android.hardware.biometrics.BiometricPrompt.Builder(activity)
+          .setTitle("POS UMKM").setAllowedAuthenticators(methods).build()
+        prompt.authenticate(android.os.CancellationSignal(), activity.mainExecutor,
+          object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) {
+              promise.resolve(read("owner"))
+            }
+            override fun onAuthenticationError(code: Int, message: CharSequence) { promise.resolve(null) }
+          })
+      }
+    }
+    AsyncFunction("shareReport") { ext: String, data: String ->
+      require(ext == "pdf" || ext == "xlsx")
+      val folder = java.io.File(context.cacheDir, "exports").apply { mkdirs() }
+      folder.listFiles()?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }?.forEach { it.delete() }
+      val file = java.io.File.createTempFile("laporan-", ".$ext", folder)
+      file.writeBytes(decode(data))
+      val uri = androidx.core.content.FileProvider.getUriForFile(context, context.packageName + ".reports", file)
+      val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+        type = if (ext == "pdf") "application/pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        putExtra(android.content.Intent.EXTRA_STREAM, uri)
+        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      }
+      requireNotNull(appContext.currentActivity).startActivity(android.content.Intent.createChooser(send, null))
+    }
     AsyncFunction("paper"){ -> read("paper") }
     AsyncFunction("setPaper"){v:String -> save("paper",v)}
     AsyncFunction("printQueue"){ -> read("queue."+JSONObject(requireNotNull(read("terminal"))).getString("tid")) }

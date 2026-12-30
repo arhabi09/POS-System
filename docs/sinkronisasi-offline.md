@@ -1,8 +1,12 @@
 # Sinkronisasi offline — POS UMKM
 
-Draft v0.4 · 21 Desember 2026
+Draft v0.5 · 30 Desember 2026
 
 Dokumen ini menjabarkan [Persyaratan lintas modul](prd.md#4-persyaratan-lintas-modul) berdasarkan [stack teknologi](tech-stack.md). Format pesan, cursor dan endpoint diusulkan di [TDD 10](technical/10-offline-sync.md).
+
+## Hak berjualan
+
+Ikuti [matriks paket](database/03-subscription.md#paket-dan-harga) dan NFR-01. Operasi penjualan offline di bawah hanya berlaku dengan izin yang masih sah. Tanpa hak offline, pastikan server terjangkau sebelum menerima pembayaran baru. Pertahankan keranjang dan sesi ketika sinyal terputus. Jika pembayaran sudah tercatat dan konfirmasi hilang, kirim ulang ID lama saat tersambung tanpa menagih lagi. Uji juga ketika paket berubah di tengah pengiriman.
 
 ## Ketahanan transaksi
 
@@ -52,3 +56,4 @@ Ulangi pengiriman tiga kali setelah koneksi terputus saat konfirmasi. Cocokkan s
 | 0.2 | 17 Desember 2026 | Tetapkan operasi offline, outbox atomik, sinkronisasi bertahap, pemulihan dan indikator kasir. |
 | 0.3 | 17 Desember 2026 | Tautkan protokol sinkronisasi di TDD 10. |
 | 0.4 | 21 Desember 2026 | Selaraskan istilah QRIS merchant dengan PAY-08. |
+| 0.5 | 30 Desember 2026 | Batasi penjualan baru berdasarkan hak paket. |

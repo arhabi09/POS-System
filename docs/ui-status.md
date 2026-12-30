@@ -1,6 +1,6 @@
 # Status UI terhadap desain
 
-Draft v0.32 · 29 Desember 2026
+Draft v0.35 · 30 Desember 2026
 
 Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber desain UI](../AGENTS.md#sumber-desain-ui)) ke status fiturnya di kode per `main` 18 Desember 2026, setelah PR #17. Kebutuhan tetap di [PRD](prd.md) dan urutan modul di [roadmap](roadmap.md).
 
@@ -8,7 +8,33 @@ Dokumen ini memetakan setiap layar di berkas desain `POS.pen` (lihat [sumber des
 
 Keterangan kolom **Fitur**: ✅ sudah ada di backend dan dapat dipakai, 🟡 sebagian, ❌ belum dibangun. Kolom **UI**: ✅ sesuai frame, ⚠️ ada tetapi belum sesuai desain, ❌ belum ada layar.
 
+## HP pemilik
+
+Halaman **POS Pemilik · HP** di POS.pen berisi rancangan terang dan gelap. Angka dan nama adalah contoh. Alur Android ada di `apps/mobile/src/owner/`, `app/index.tsx` dan layar kasir bersama. Gunakan [HP-01–09](prd.md#dashboard-usaha-di-android) untuk perilaku dan [peta fitur](aplikasi-hp-pemilik.md#pemetaan-fitur-dashboard-ke-hp) untuk urutan rilis.
+
+| Frame | Cakupan | Kebutuhan |
+|---|---|---|
+| 00 | Selamat datang. Kelola usaha menuju 25, Siapkan kasir menuju Daftar perangkat 1–3 di POS Kasir · Ponsel, Daftar menuju pendaftaran | HP-01, SaaS-01 |
+| 01–06 | Beranda, produk, laporan, untung rugi, arus kas dan Lainnya | HP-03–04, HP-08–09 |
+| 07–12 | Transaksi, struk, jatuh tempo, stok, penjualan per jam dan berbagi | REP-01–05 |
+| 13–18 | Offline dengan data, data sementara, usaha baru, memuat, gagal dan offline tanpa data | HP-05 |
+| 19–24 | Pemberian akses, staf khusus stok, pencabutan, kunci bersama, buka kembali dan filter | HP-01–04 |
+| 25–30 | Masuk, jenis usaha, paket, retail, makanan dan minuman, Jual dari dashboard langsung ke katalog | SaaS-01, SaaS-06–07, HP-03, HP-06 |
+| 31–36 | Kasir Lite dan Starter offline, tutup hari, hitungan tertunda, status langganan dan staf pertama | NFR-01, HP-07, HP-09 |
+| 37–42 | Akses awal staf, usaha campuran, ganti jenis usaha, pembayaran tersimpan, peralihan Lite dan produk terlaris | HP-02, HP-04, HP-06, SaaS-07, NFR-01 |
+| 43 | Kuota perangkat penuh saat pembayaran pertama, keranjang dipertahankan | SaaS-07 |
+
+### Hasil pemeriksaan Android
+
+- Pada emulator Android, pemilik mendaftar lewat OTP, membuat toko Lite, menambah produk dan menjualnya dari Beranda. Katalog langsung terbuka. Setelah satu transaksi, pemakaian menjadi satu perangkat dan nol staf.
+- Saat API tidak tersedia, Lite mempertahankan keranjang dan menonaktifkan pembayaran. Ketika API kembali, pesan hilang dan pembayaran aktif kembali. Beranda bisa menampilkan hasil terakhir selama sesi masih terbuka.
+- Pemilik menutup hari tanpa menghitung, lalu mencatat kas lewat Lainnya. Setelah jenis usaha berubah ke F&B, menu, meja dan tiket muncul. Transaksi retail dan meja masuk ke laporan outlet yang sama.
+- Dibanding frame 00, 01, 25–31 dan 33–35, katalog memakai komponen kasir bersama. Beranda menampilkan nominal pembanding. Sebagian kartu detail, formulir pengelolaan, grafik, ikon dan kondisi kuota penuh masih berbeda dari rancangan. Kuota penuh tampil sebagai pesan saat checkout. Tombol Google masih nonaktif.
+- Uji integrasi mencakup pembatasan Admin dan kasir, pencabutan akses, ekspor, serta reservasi kuota dua HP. Simulasi tiga tanggal terpisah di PostgreSQL menghasilkan tiga shift belum dihitung. Shift hari berjalan dan shift usaha dengan staf aktif tetap terbuka. Uji operasi seminggu, penggunaan offline 24 jam, biometrik pada HP fisik, printer dan penyelesaian QRIS nyata masih perlu dilakukan.
+
 ## Dashboard web
+
+Pada 12 frame autentikasi desktop di halaman **POS UMKM · Web Dashboard**, teks manfaat kini berbunyi “Kasir offline mulai paket Starter”. Teks di halaman masuk web sudah mengikuti NFR-01 dalam dua bahasa.
 
 Pada frame Katalog · Produk dan Form produk, toko retail mendapat tombol **Pindai barcode**. Dialog memakai komponen bersama untuk kamera, input USB/manual, hasil cocok dan stok masuk. Form menampilkan kode per satuan dan stok awal opsional. Kontrol tambahan ini belum punya frame khusus di Pencil.
 
@@ -165,3 +191,6 @@ Perbarui kolom UI menjadi ✅ setiap kali layar dicocokkan dengan frame-nya sesu
 | 0.30 | 29 Desember 2026 | Petakan halaman operasi CMS ke komponen dashboard dan navigasi ponsel. |
 | 0.31 | 29 Desember 2026 | Catat tambahan kontrol pemindai retail dan status kode belum dikenal. |
 | 0.32 | 29 Desember 2026 | Catat layar Barang masuk di kasir yang belum memiliki frame. |
+| 0.33 | 30 Desember 2026 | Petakan desain HP pemilik dan bedakan dari implementasi Android. |
+| 0.34 | 30 Desember 2026 | Tambahkan Selamat datang, ganti aktivasi dengan katalog dan tampilkan kondisi kuota penuh. |
+| 0.35 | 30 Desember 2026 | Catat alur Android yang sudah diuji, batas pengujian dan teks paket di web. |

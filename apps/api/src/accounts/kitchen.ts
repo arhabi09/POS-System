@@ -163,6 +163,19 @@ export class KitchenController {
       const a = await scope(db, v);
       if (!a.permissions.includes('sales.create') || ['recipe', 'table', 'batch'].includes(c.type))
         throw new ForbiddenException();
+      if (c.type === 'pay') {
+        const [device] = await db.query<{ provisional: boolean; reserved: boolean }[]>(
+          'SELECT provisional,reserved_until>now() reserved FROM identity.devices WHERE id=$1 FOR UPDATE',
+          [a.did],
+        );
+        if (device?.provisional) {
+          if (!device.reserved) throw new ForbiddenException('Periksa kuota perangkat.');
+          await db.query(
+            'UPDATE identity.devices SET provisional=false,reserved_until=NULL WHERE id=$1',
+            [a.did],
+          );
+        }
+      }
       return handle(db, { ...a, owner: false }, c, a);
     });
   }

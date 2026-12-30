@@ -1,6 +1,6 @@
 # POS-System
 
-Aktif v0.52 · 29 Desember 2026
+Aktif v0.54 · 30 Desember 2026
 
 Aplikasi kasir, inventori dan pembukuan untuk UMKM retail dan F&B.
 
@@ -124,6 +124,7 @@ Jalankan `pnpm db:migrate`, lalu bangun ulang Android dengan `pnpm android` kare
 - [Audit kesesuaian PRD](docs/audit-prd.md) mencatat status setiap kebutuhan, bukti dan urutan perbaikan sebelum pilot.
 - [Roadmap](docs/roadmap.md) mengatur urutan modul dan PR setelah basecode.
 - [Status UI terhadap desain](docs/ui-status.md) memetakan setiap layar POS.pen ke status fitur dan kesesuaian UI.
+- [Aplikasi HP untuk pemilik](docs/aplikasi-hp-pemilik.md) memetakan fitur dan tahapan [dashboard Android](docs/prd.md#dashboard-usaha-di-android).
 - [Konsep produk](docs/konsep-produk.md) menjelaskan latar belakang, contoh HPP dan arah pengembangan.
 - [Stack teknologi](docs/tech-stack.md) mencatat pilihan teknologi dan tanggung jawab tiap komponen.
 - [Arsitektur backend](docs/architecture.md) menjelaskan batas dependensi Clean Architecture dan contoh alur penjualan.
@@ -260,3 +261,5 @@ Jalankan `pnpm test:architecture` untuk memeriksa batas impor. Untuk modul baru,
 | 0.50 | 29 Desember 2026 | Tautkan panduan operasi dan batas log pemilik platform. |
 | 0.51 | 29 Desember 2026 | Tambahkan panduan uji pindai kemasan retail. |
 | 0.52 | 29 Desember 2026 | Tambahkan panduan barang masuk di kasir. |
+| 0.53 | 30 Desember 2026 | Tautkan usulan aplikasi HP untuk pemilik. |
+| 0.54 | 30 Desember 2026 | Tautkan rancangan HP pemilik yang sudah masuk PRD. |

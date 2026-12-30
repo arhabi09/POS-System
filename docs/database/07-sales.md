@@ -1,8 +1,12 @@
 # 07 — Penjualan dan POS
 
-Draft v0.16 · 24 Desember 2026
+Draft v0.17 · 30 Desember 2026
 
 Acuan produk ada di [PRD](../prd.md#kasir-dan-retail). Ikuti [konvensi database](conventions.md), [izin per membership](02-auth.md) dan [sinkronisasi offline](../sinkronisasi-offline.md).
+
+## Target shift pemilik
+
+Untuk [HP-07](../prd.md#dashboard-usaha-di-android), bedakan shift otomatis per terminal dan tanggal bisnis dari shift staf. Buka tepat sekali bersama penjualan pertama termasuk saat pengiriman ulang. Simpan sumber kas awal dan status hitungan. Penutupan otomatis tanpa hitungan menyimpan kas fisik kosong, tidak membentuk selisih dari angka nol. Izinkan pemilik sendiri mencatat penyelesaian dengan jejak audit sebelum ACC-07. Saat staf pertama masuk, pertahankan identitas dan transaksi shift lama, tutup shift otomatis sebelum membuka shift staf.
 
 ## Implementasi awal
 
@@ -126,3 +130,4 @@ Penukaran menghubungkan retur dengan penjualan baru. Untuk barang lama Rp100.000
 | 0.14 | 23 Desember 2026 | Baca HPP penjualan dan retur termasuk koreksinya. |
 | 0.15 | 23 Desember 2026 | Catat pembagian sisa pembulatan pada penjualan dan retur. |
 | 0.16 | 24 Desember 2026 | Catat presisi jumlah pecahan dan jual per nominal. |
+| 0.17 | 30 Desember 2026 | Rancang shift otomatis dan penyelesaian hitungan pemilik. |

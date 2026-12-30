@@ -1,5 +1,10 @@
+import type { Session } from '@pos/contracts';
 import { requireNativeModule } from 'expo';
 interface Vault {
+  rememberOwner(value: string): Promise<void>;
+  hasOwner(): Promise<boolean>;
+  owner(): Promise<string | null>;
+  shareReport(ext: string, data: string): Promise<void>;
   lastCrash?(): Promise<string | null>;
   printers(bt: boolean): Promise<{ id: string; name: string }[]>;
   paper(): Promise<string | null>;
@@ -19,6 +24,7 @@ interface Vault {
 }
 export const vault = requireNativeModule<Vault>('Terminal');
 export type Binding = {
+  personal?: boolean;
   tid: string;
   did: string;
   oid: string;
@@ -27,17 +33,7 @@ export type Binding = {
   terminal: string;
   serverKey: string;
 };
-export type Owner = {
-  accessToken: string;
-  workspaces: { id: string; name: string }[];
-  active: null | {
-    id: string;
-    name: string;
-    outlets: string[];
-    outletNames: string[];
-    permissions: string[];
-  };
-};
+export type Owner = Session & { refreshToken?: string };
 /** Jawaban login saat verifikasi dua langkah aktif: belum ada sesi, hanya tiket lima menit. */
 export type Challenge = { mfa: true; ticket: string };
 /** Isi langkah kedua: enam digit berarti autentikator, selain itu kode pemulihan. */
@@ -50,6 +46,12 @@ export const retryable = (err: unknown) =>
   !(err instanceof Denied) || err.status !== 401 || /Sisa [1-9]/.test(err.message);
 export type Device = { did: string; oid: string; name: string };
 export type Cashier = {
+  sid?: string;
+  onlineOnly?: boolean;
+  provisional?: boolean;
+  solo?: boolean;
+  opening?: string;
+  mobileAccess?: boolean;
   name: string;
   accessToken?: string;
   validUntil?: number;
@@ -70,11 +72,13 @@ export class Denied extends Error {
   }
 }
 export class Unreachable extends Error {}
+export class CheckoutOffline extends Error {}
 export async function request<T>(
   path: string,
   body?: object,
   token?: string,
   did?: string,
+  personal = false,
 ): Promise<T> {
   if (!origin.startsWith('https://') && !(development && origin.startsWith('http://')))
     throw new Error('Konfigurasi HTTPS diperlukan.');
@@ -90,6 +94,7 @@ export async function request<T>(
       credentials: 'omit',
       headers: {
         'X-Client-Platform': 'android',
+        ...(personal ? { 'X-Mobile-Session': 'personal' } : {}),
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: 'Bearer ' + token } : {}),
         ...(did ? { 'X-Device-Id': did } : {}),
@@ -127,7 +132,7 @@ export async function unlock(
   const signature = await vault.sign(challenge);
   // Once a challenge is obtained, never fall back after submitting a PIN.
   await vault.forget(code);
-  const data = await request<Cashier & { packet: object; syncOnly?: boolean }>(
+  const data = await request<Cashier & { packet?: object; syncOnly?: boolean }>(
     path + '/token',
     { tid, code, pin, challenge, signature },
     undefined,
@@ -140,9 +145,12 @@ export async function unlock(
     }
     throw new Denied(403, 'Langganan berakhir. Hubungi pemilik untuk mengaktifkan kembali kasir.');
   }
-  await vault.cache(code, JSON.stringify(data.packet));
+  if (data.packet && !data.onlineOnly) await vault.cache(code, JSON.stringify(data.packet));
+  else await vault.bind(JSON.stringify(binding));
   return {
     name: data.name,
+    onlineOnly: !data.packet || !!data.onlineOnly,
+    mobileAccess: !!data.mobileAccess,
     permissions: data.permissions,
     ...(data.accessToken ? { accessToken: data.accessToken } : {}),
   };

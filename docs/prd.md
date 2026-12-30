@@ -1,6 +1,6 @@
 # PRD — POS UMKM
 
-Draft v0.26 · 29 Desember 2026 · [Konsep produk](konsep-produk.md)
+Draft v0.28 · 30 Desember 2026 · [Konsep produk](konsep-produk.md)
 
 **Keputusan produk** — SaaS berlangganan, retail dan F&B sejak rilis pertama, dengan pembukuan lengkap. Target uji masih berupa usulan. Bagian 7 merangkum keputusan yang masih terbuka.
 
@@ -38,13 +38,13 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| SaaS-01 | Daftar dan siapkan usaha | Owner memilih paket, membuat outlet dengan lokasi Toko dan Gudang otomatis, memilih retail, F&B atau keduanya, lalu mengundang staf. Mengaktifkan segmen kedua mempertahankan data lama. Usaha retail tidak menampilkan menu, resep, meja dan pesanan F&B di dashboard maupun kasir. Pemilik dapat mengganti jenis usaha di Pengaturan. Perpindahan ke retail ditolak selama masih ada tagihan meja terbuka. |
+| SaaS-01 | Daftar dan siapkan usaha | Di web dan HP, setelah verifikasi email dan pengisian nama usaha, wajib pilih Toko / retail, Makanan & minuman atau Keduanya sebelum memilih paket. Buat outlet dengan Toko dan Gudang otomatis. Undangan staf opsional. Mengaktifkan segmen kedua mempertahankan data lama. Usaha retail tidak menampilkan menu, resep, meja dan pesanan F&B di dashboard maupun kasir. Pemilik dapat mengganti jenis usaha di Pengaturan. Perpindahan ke retail ditolak selama masih ada tagihan meja terbuka. |
 | SaaS-02 | Pisahkan data setiap usaha | Pengguna usaha A tidak dapat membuka struk, laporan, berkas ekspor atau data lokal B melalui pencarian, tautan langsung maupun pergantian akun. Uji dengan SKU yang sama di dua usaha. |
 | SaaS-03 | Kelola langganan | Owner melihat tagihan, jatuh tempo dan riwayat bayar. Pembayaran terkonfirmasi mengaktifkan paket sekali meski konfirmasi diterima ulang. Tagihan aplikasi tidak masuk omzet toko. |
 | SaaS-04 | Tangani keterlambatan | Setelah pengingat H-7, H-3 dan H-1 serta masa tenggang 7 hari, blokir penjualan baru saat status diketahui perangkat. Izinkan sinkronisasi struk lama dan ekspor Owner. Setelah perpanjangan, akses kembali tanpa kehilangan data. |
 | SaaS-05 | Impor data awal | Pratinjau impor Excel menandai barcode ganda dan satuan tidak valid per baris. Pengguna dapat memperbaiki berkas sebelum konfirmasi. Impor stok awal hanya membukukan persediaan sekali. |
-| SaaS-06 | Pilih paket | Uji empat [paket publik dan harganya](database/03-subscription.md#paket-dan-harga) dengan siklus 1, 3, 6 atau 12 bulan. Tolak Free saat daftar maupun pesan. Trial 14 hari tanpa pembayaran berakhir dengan akses terbatas. Owner dapat mengaktifkan perpanjangan otomatis atau membatalkannya tanpa kehilangan sisa periode berbayar. |
-| SaaS-07 | Ubah paket dan kuota | Upgrade aktif setelah pembayaran prorata. Downgrade berlaku periode berikutnya. Simpan data yang melebihi batas, cegah penambahan terkait dan pulihkan kapasitas saat add-on aktif. Hitung lampiran yang sudah tersimpan dan reservasi unggah aktif. Tolak tambahan yang melampaui batas termasuk dua permintaan bersamaan. |
+| SaaS-06 | Pilih paket | Uji empat [paket publik dan harganya](database/03-subscription.md#paket-dan-harga) dengan siklus 1, 3, 6 atau 12 bulan. Tolak Free saat daftar maupun pesan. Akses dashboard HP tersedia di semua paket. Trial mengikuti hak offline paket pilihan, Free privat mengikuti Lite. Trial 14 hari tanpa pembayaran berakhir dengan akses terbatas. Owner dapat mengaktifkan perpanjangan otomatis atau membatalkannya tanpa kehilangan sisa periode berbayar. |
+| SaaS-07 | Ubah paket dan kuota | Upgrade aktif setelah pembayaran prorata. HP khusus pemantauan tidak memakai kuota perangkat. Hitung HP toko saat didaftarkan dan HP pribadi pemilik saat transaksi pertamanya berhasil. Jangan hitung dua kali perangkat yang sama. Membuka katalog, menyusun keranjang atau membatalkan pembayaran pertama tidak memakai kuota. Bila kuota penuh, cegah penerimaan pembayaran sebelum uang ditagih, pertahankan keranjang dan tawarkan Kelola perangkat. Downgrade berlaku periode berikutnya. Sebelum konfirmasi turun ke Lite, jelaskan hilangnya kasir offline dan minta sinkronisasi semua antrean. Struk lama tetap diterima setelah perubahan. Simpan data yang melebihi batas, cegah penambahan terkait dan pulihkan kapasitas saat add-on aktif. Hitung lampiran yang sudah tersimpan dan reservasi unggah aktif. Tolak tambahan yang melampaui batas termasuk dua permintaan bersamaan. |
 | SaaS-08 | Kelola promo dan invoice | Terapkan voucher sesuai syarat dan tolak penggunaan melebihi batas. Owner dapat mengunduh PDF dengan rincian biaya dan diskon yang tetap sama setelah konfigurasi harga berubah. |
 
 ### Produk dan katalog
@@ -60,16 +60,16 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| POS-01 | Buka dan tutup shift | Kasir mengisi kas awal dan mencatat kas masuk atau keluar dengan alasan. Saat tutup, minta hitungan fisik per pecahan terlebih dahulu, lalu tampilkan kas seharusnya, jumlah fisik, selisih, void, refund dan total per metode. Pembayaran nontunai tidak menambah laci. |
+| POS-01 | Buka dan tutup shift | Di luar mode HP-07, kasir mengisi kas awal dan mencatat kas masuk atau keluar dengan alasan. Saat tutup, minta hitungan fisik per pecahan terlebih dahulu, lalu tampilkan kas seharusnya, jumlah fisik, selisih, void, refund dan total per metode. Pembayaran nontunai tidak menambah laci. |
 | POS-02 | Jual barang per varian dan satuan | Cari nama, kategori atau pindai barcode kamera maupun scanner. Pada usaha retail, jika kode tidak ditemukan, tawarkan pindai ulang atau batal. Kasir online dengan izin baca dan tambah produk juga dapat menyimpan produk baru dengan nama dan harga positif per PCS bila satuan itu tersedia. Stok mulai dari nol. Pertahankan keranjang dan tunggu pemindaian berikutnya. Saat offline, gunakan katalog lokal dan jangan antrekan pembuatan produk. Satu dus isi 12 mengurangi 12 unit varian yang tepat. Harga grosir berlaku saat ambang tercapai dan kembali normal jika jumlah dikurangi. Untuk satuan pecahan, kasir mengetik jumlah seperti 0,5 atau nominal. Beras Rp15.000 per kg sebanyak 0,5 kg berharga Rp7.500, dan pembelian Rp10.000 tetap berjumlah tepat Rp10.000. Aplikasi kasir menolak pecahan pada satuan yang tidak mengizinkannya. |
 | POS-03 | Hitung keranjang | Tampilkan subtotal, diskon item lalu diskon transaksi, biaya layanan, pajak terkonfigurasi dan total. Alokasikan diskon transaksi secara proporsional ke baris untuk retur. Tolak total negatif. |
 | POS-04 | Terima pembayaran | Dukung tunai, QRIS dinamis dari QRIS milik merchant ([PAY-08](#pembayaran-dan-kas)), EDC, transfer, dompet digital dan kombinasi. Tagihan Rp100.000 dengan QRIS terkonfirmasi Rp60.000 dan uang tunai Rp50.000 menghasilkan kembalian Rp10.000. Pembayaran kurang tetap terbuka kecuali dijadikan piutang. |
 | POS-05 | Serahkan struk | Setelah transaksi tersimpan, kasir dapat mencetak 58/80 mm atau membagikan struk lewat WhatsApp. Jika printer gagal, cetak ulang dengan nomor sama tanpa mengulang penjualan. |
-| POS-06 | Batalkan atau kembalikan transaksi | Void sebelum pembayaran membatalkan pesanan. Setelah pembayaran, refund merujuk struk dan jumlah yang belum diretur. Wajib persetujuan dan alasan. Barang layak jual kembali dengan HPP asli. Makanan yang sudah dikonsumsi tidak menambah stok bahan. |
+| POS-06 | Batalkan atau kembalikan transaksi | Void sebelum pembayaran membatalkan pesanan. Setelah pembayaran, refund merujuk struk dan jumlah yang belum diretur. Wajib alasan. Persetujuan kedua dikecualikan untuk refund pemilik dalam mode HP-07. Barang layak jual kembali dengan HPP asli. Makanan yang sudah dikonsumsi tidak menambah stok bahan. |
 | POS-07 | Penjualan tempo | Wajib pilih pelanggan dan jatuh tempo. Pembayaran sebagian mengurangi saldo tagihan. Pelunasan memperbarui umur piutang tanpa mengakui omzet kedua kali. |
 | POS-08 | Parkir transaksi | Parkir keranjang saat menunggu Gudang, layani pelanggan lain dan pulihkan keranjang melalui nomor antrean atau nama setelah aplikasi dimulai ulang. |
 | POS-09 | Bayar sebelum penyerahan | Catat pelunasan 10 unit sebagai uang muka. Serahkan 5 lalu 5 tanpa menggandakan pembayaran atau mutasi. |
-| POS-10 | Kendalikan harga | Uji item insidental dengan dan tanpa izin, perubahan harga dengan persetujuan, promo beli dua gratis satu serta kombinasi promo yang diizinkan dan ditolak. |
+| POS-10 | Kendalikan harga | Uji item insidental dengan dan tanpa izin, perubahan harga dengan persetujuan kecuali saat jualan sendiri sesuai HP-07, promo beli dua gratis satu serta kombinasi promo yang diizinkan dan ditolak. |
 | POS-11 | Kendalikan kasbon | Saat online, minta persetujuan bila melampaui limit. Saat offline, kasbon tetap dapat dicatat tanpa pemeriksaan limit. Setelah sinkron, kasbon yang ternyata melampaui limit ditandai di antrean tinjau tanpa membatalkan transaksi. Tolak perubahan limit offline. Satu pembayaran dapat melunasi beberapa tagihan pelanggan yang sama. |
 | POS-12 | Tukar barang | Tautkan retur Rp100.000 dengan penjualan pengganti Rp125.000. Tagih selisih Rp25.000. Tolak refund offline atau melebihi pembayaran tersisa. |
 | POS-13 | Beri insentif langsung | Default nonaktif. Uji pemberian saat transaksi dengan dan tanpa batas internal. Tolak pencairan belakangan atau tanpa penerima, alasan, bukti dan persetujuan yang diperlukan. Verifikasi [contoh transfer dan kas keluar](database/07-sales.md#insentif-pelanggan-langsung). |
@@ -133,7 +133,7 @@ Setiap baris merupakan satu kebutuhan rilis. Gunakan ID yang sama pada issue, pe
 | ACC-04 | Kelola utang dan piutang | Laporan umur tagihan dapat difilter per pihak dan jatuh tempo. Total sisa setelah cicilan dan retur sama dengan akun kontrol pada tanggal laporan. |
 | ACC-05 | Jurnal umum dan aset tetap | Pengguna berizin memasukkan penyesuaian seimbang dan jurnal pembalik. Aset Rp12 juta tanpa nilai sisa selama 12 bulan menghasilkan penyusutan garis lurus Rp1 juta per bulan penuh, sekali per periode. |
 | ACC-06 | Sajikan laporan keuangan | Tampilkan buku besar, neraca saldo, laba rugi, neraca, arus kas, perubahan ekuitas dan catatan atas laporan keuangan. Filter periode, telusuri angka ke jurnal dan ekspor. Aset sama dengan liabilitas ditambah ekuitas. Kas akhir sesuai neraca. |
-| ACC-07 | Tutup dan buka kembali periode | Cek shift, perangkat belum sinkron, konflik stok, rekonsiliasi dan jurnal penyesuaian. Tampilkan penghambat. Setelah dikunci, tolak perubahan bertanggal periode itu. Hanya Owner bisa membuka dengan alasan tercatat. |
+| ACC-07 | Tutup dan buka kembali periode | Blokir sampai shift belum dihitung diselesaikan sesuai HP-07. Cek shift, perangkat belum sinkron, konflik stok, rekonsiliasi dan jurnal penyesuaian. Tampilkan penghambat. Setelah dikunci, tolak perubahan bertanggal periode itu. Hanya Owner bisa membuka dengan alasan tercatat. |
 | ACC-08 | Pantau operasi | Owner dapat memfilter penjualan, margin per produk atau menu, stok dan shift menurut tanggal. Penjualan bersih dan HPP sesuai buku besar untuk periode yang sama. Tandai hasil sementara jika ada data belum sinkron. |
 | ACC-09 | Ganti tampilan | Mode sederhana dan akuntansi menghasilkan laba, saldo kas dan piutang yang sama. Pergantian mode tidak menaikkan hak akses. |
 | ACC-10 | Atur posting | Ubah pemetaan lalu ulangi pengiriman transaksi lama. Jurnal asal dan versi pemetaan tetap sama. Transaksi baru memakai aturan baru. Tolak akun induk dan akun nonaktif. |
@@ -147,11 +147,27 @@ Gunakan [kamus KPI](database/12-reporting.md) dan [katalog laporan](database/rep
 
 | ID | Kebutuhan | Kriteria penerimaan |
 |---|---|---|
-| REP-01 | Pantau usaha dari HP | Bandingkan periode dan telusuri margin ke struk serta mutasi. Satu pesanan dengan dua tagihan dan tiga pembayaran tetap dihitung satu kali. |
+| REP-01 | Pantau usaha dari HP | Samakan nilai HP-03 dan HP-04 dengan web untuk outlet, periode dan waktu data yang sama. Bandingkan periode dan telusuri margin ke struk serta mutasi. Satu pesanan dengan dua tagihan dan tiga pembayaran tetap dihitung satu kali. |
 | REP-02 | Jaga konsistensi KPI | Margin gabungan dari laba Rp1.105.000 dan penjualan Rp3.025.000 tampil 36,53%. Perubahan definisi KPI mempertahankan versi hasil sebelumnya. |
 | REP-03 | Simpan filter dan ekspor | Cocokkan periode, cakupan outlet, nilai dan status data antara layar, PDF, XLSX dan CSV. Setelah izin dicabut, filter tersimpan tidak membuka data terbatas. |
 | REP-04 | Tampilkan kelengkapan | Uji perangkat offline bersamaan dengan konflik HPP. Tampilkan kedua peringatan dan waktu data. Struk tertahan tidak mengubah nilai periode terkunci. |
 | REP-05 | Tindak lanjuti stok | Atur ambang stok mati. Telusuri nilai modal tertahan ke varian dan lokasi. Pisahkan produk baru dengan histori yang belum cukup. |
+
+### Dashboard usaha di Android
+
+Satu aplikasi untuk kasir dan pemantauan. Tahap 1 mencakup HP-01–05, tahap 2 HP-06–07 serta perubahan hak offline, tahap 3 HP-08–09. [Rancangan dan urutan](aplikasi-hp-pemilik.md) menjabarkan alurnya. Cakupan lanjutan ditinjau setelah tahap 3.
+
+| ID | Kebutuhan | Kriteria penerimaan |
+|---|---|---|
+| HP-01 | Masuk dan ganti pengguna | Pada HP baru tampilkan **Kelola usaha**, **Siapkan kasir** dan **Daftar**. Kelola usaha membuka login akun. Siapkan kasir meminta pemilik atau Admin berizin mendaftarkan HP toko dan memilih outlet sebelum staf masuk dengan kode dan PIN. Daftar membuka SaaS-01. Pilihan awal tidak memberi izin. Lewati pilihan ini saat sesi masih sah atau HP toko sudah terdaftar. Pemilik masuk dengan email dan kata sandi, lalu dapat membuka kembali esok hari dengan PIN atau sidik jari selama sesi sah. Pada HP bersama, pilih identitas setiap membuka kunci. Pergantian pengguna atau usaha tidak memperlihatkan angka sebelumnya. Masuk untuk memantau tidak mewajibkan pendaftaran terminal. |
+| HP-02 | Batasi akses | Hanya pemilik dapat memberi **Lihat usaha di HP** di Staf. Bawaan mati termasuk Admin. Pilih Penjualan, Untung dan modal, Stok, Utang atau Kelola toko secara terpisah. Batasi lagi menurut izin tindakan dan outlet. Uji akun email dan PIN staf, tautan langsung, permintaan langsung, notifikasi, rincian dan ekspor. Tanpa akses, staf hanya melihat kasir. Saat dicabut, tolak permintaan berikutnya dan hapus salinan lokal saat pencabutan diketahui. |
+| HP-03 | Beranda | Navigasi pemilik berurutan Beranda, Produk atau Menu, Jual, Laporan, Lainnya. Tampilkan outlet, periode, waktu data, penjualan dibanding kemarin pada jam sama, jumlah transaksi, produk terlaris, stok menipis dan jatuh tempo. Untung kotor adalah penjualan bersih dikurangi modal barang sebelum biaya usaha. Tandai modal yang belum lengkap dan perangkat belum sinkron bersamaan. Ketuk angka untuk menelusuri sumbernya hingga struk. Untuk pemilik dengan atau tanpa staf, **Jual** langsung membuka katalog outlet aktif. Tanpa aktivasi kasir, pemilihan terminal, pembuatan akun kasir atau PIN tambahan. Uji sampai struk pertama dan kembali ke Beranda dengan sesi yang sama. Ikuti SaaS-07 dan aturan shift POS-01 atau HP-07. |
+| HP-04 | Laporan dan rincian | Pilih outlet dan periode. Lihat penjualan per hari, jam, produk, kasir dan metode bayar, daftar transaksi, untung rugi hingga untung bersih, arus kas, posisi stok, stok menipis dan stok mati, utang pelanggan dan utang ke pemasok beserta jatuh tempo. Bagikan PDF atau Excel sesuai REP-03. Uji staf dengan izin stok saja tidak melihat nilai modal. |
+| HP-05 | Pantau saat koneksi putus | Tampilkan hasil terakhir untuk pengguna, usaha, outlet dan periode yang sama beserta waktunya. Jika belum tersedia, jelaskan dan tawarkan coba lagi, jangan tampilkan nol. Bedakan memuat, gagal dan hasil kosong. Perubahan produk, stok, uang atau pengaturan perlu internet. Pertahankan isian saat koneksi terputus. |
+| HP-06 | Mulai dari HP | Selesaikan SaaS-01 sampai struk pertama tercetak atau dibagikan tanpa web. Retail mendapat Produk, barcode, dus dan pcs, harga grosir serta barang masuk. F&B mendapat Menu, resep, meja, tagihan terbuka dan tiket dapur. Keduanya mendapat kedua kelompok. Mengganti jenis usaha mempertahankan data. |
+| HP-07 | Jualan sendiri | Pemilik tanpa staf berjualan memakai sesi pemilik dengan kuota staf nol. PIN pribadi dapat dipakai untuk membuka kunci. Tampilkan Toko saja sampai Gudang diaktifkan. Penjualan pertama membuka shift dengan kas fisik terakhir atau nol. Tutup hari menawarkan hitung laci dan selisih. Bila dilewati, tutup otomatis saat berganti hari dengan status **Belum dihitung**. Uji tiga hari dengan tiga shift dan total terpisah. Pemilik menyelesaikan hitungan sebelum tutup bulan. Refund dan ubah harga cukup dengan alasan yang diaudit tanpa penyetuju kedua. Saat staf pertama ditambah, jelaskan dan aktifkan shift biasa serta persetujuan untuk transaksi berikutnya tanpa mengubah riwayat. |
+| HP-08 | Kelola kegiatan harian | Uji satu minggu dari HP termasuk mengubah produk, harga, promo, menu dan resep sesuai jenis usaha, menerima barang, opname, penyesuaian dan transfer stok, pemasok, retur, pembayaran utang, pelanggan dan limit, pengeluaran, pemasukan, setoran serta verifikasi pembayaran. Cocokkan saldo dengan web. |
+| HP-09 | Kelola usaha | Dari Lainnya, kelola staf dan PIN, izin HP-02, perangkat dan konflik, profil, pajak, QRIS, struk dan keamanan akun. Langganan hanya menampilkan paket, masa aktif dan status tagihan tanpa tombol bayar atau tautan pembayaran. |
 
 ### Konsol pengelola platform
 
@@ -178,15 +194,15 @@ Konsol ini alat kerja pribadi pemilik platform, bukan bagian dari dashboard toko
 
 | ID | Kriteria penerimaan |
 |---|---|
-| NFR-01 | Kasir Android yang sudah login dapat berjualan tunai selama 24 jam tanpa internet. Keranjang tersimpan dan antrean transaksi bertahan setelah aplikasi dimulai ulang. Tampilkan jumlah tertunda, gagal dan waktu sinkron terakhir. Pembayaran yang perlu verifikasi daring tidak otomatis dianggap lunas. |
+| NFR-01 | Semua operasi kasir offline dalam PRD mensyaratkan Starter ke atas dan validasi daring dalam 24 jam terakhir. Uji penjualan tunai selama jendela itu. Lite dan Free menolak penjualan baru tanpa koneksi dengan pesan “Tidak ada internet. Sambungkan untuk berjualan.” Gangguan singkat tidak mengeluarkan kasir. Di semua paket, pembayaran yang sudah tercatat tepat sebelum putus dikirim otomatis tepat sekali sesuai NFR-02. Keranjang tersimpan dan antrean transaksi bertahan setelah aplikasi dimulai ulang. Tampilkan jumlah tertunda, gagal dan waktu sinkron terakhir. Pembayaran yang perlu verifikasi daring tidak otomatis dianggap lunas. |
 | NFR-02 | Gunakan ID transaksi unik lintas perangkat. Putuskan jaringan setelah server menyimpan transaksi, lalu kirim ulang tiga kali. Hanya satu penjualan, satu rangkaian pembayaran, mutasi, jurnal dan audit bisnis yang terbentuk. Kegagalan sebagian harus dapat dipulihkan. |
 | NFR-03 | Pada Android 8 RAM 2 GB dengan 10.000 SKU, ukur 100 transaksi setelah katalog dimuat. Persentil ke-95 penambahan item di bawah 200 ms dan penyimpanan pembayaran lokal di bawah 2 detik, di luar printer dan layanan eksternal. |
 | NFR-04 | Enkripsi data tersimpan dan saat dikirim. Uji pencabutan akses, pembatasan PIN, ekspor dan penghapusan atau anonimisasi profil pelanggan tanpa merusak jurnal. Cadangkan setiap hari dan uji pemulihan ke lingkungan terisolasi sebelum pilot. |
 | NFR-05 | Gunakan desimal untuk nominal dan kuantitas. Pertahankan presisi biaya rata-rata sebelum pembukuan. Bulatkan nominal akhir ke rupiah terdekat, setengah ke atas. Alokasikan sisa pembulatan ke baris terakhir agar struk, stok dan jurnal cocok. |
-| NFR-06 | Antarmuka tersedia dalam bahasa Indonesia sebagai default dan bahasa Inggris, dengan tema terang dan gelap. Kasir di Android dan dashboard di web. Pada perangkat pilot, pindai barcode, cetak struk lewat Bluetooth dan USB, buka laci kas dan kirim tiket dapur. Putuskan lalu sambungkan kembali printer. Cetak ulang harus mempertahankan nomor struk tanpa membuat transaksi baru. |
+| NFR-06 | Antarmuka tersedia dalam bahasa Indonesia sebagai default dan bahasa Inggris, dengan tema terang dan gelap. Kasir dan dashboard usaha di Android, dashboard lengkap di web. Pada perangkat pilot, pindai barcode, cetak struk lewat Bluetooth dan USB, buka laci kas dan kirim tiket dapur. Putuskan lalu sambungkan kembali printer. Cetak ulang harus mempertahankan nomor struk tanpa membuat transaksi baru. |
 | NFR-07 | Ubah harga dan telusuri pelaku, perangkat, waktu, alasan serta nilai lama dan baru. Simulasikan kegagalan audit wajib dan pastikan perubahan dibatalkan. Tolak edit dan hapus audit. Pastikan PIN dan token tidak terekam. |
 | NFR-08 | Atur ambang refund lebih dari lima per shift. Refund keenam memicu peringatan yang dapat ditelusuri. Pengiriman ulang tidak menambah hitungan. Uji filter Owner dan isolasi antarusaha. |
-| NFR-09 | Tampilkan status offline dan jumlah tertunda di kasir. Tutup shift offline, mulai ulang aplikasi dan pulihkan antrean. Setelah 24 jam tanpa validasi, tolak penjualan baru dan pertahankan data lama. |
+| NFR-09 | Tampilkan status offline dan jumlah tertunda di kasir. Pada Starter ke atas, tutup shift offline, mulai ulang aplikasi dan pulihkan antrean. Setelah 24 jam tanpa validasi, tolak penjualan baru dan pertahankan data lama. |
 | NFR-10 | Uji sinkron otomatis dan manual, pemulihan cadangan lokal terenkripsi serta unduhan yang terputus. Ulangi ID dengan isi berbeda dan kirim struk periode terkunci. Pertahankan bukti untuk review tanpa menimpa transaksi atau memposting jurnal baru. |
 | NFR-11 | Putuskan koneksi perangkat setelah laporan terakhir lalu buat penjualan lokal. Dashboard Owner menampilkan waktu laporan terakhir, angka sementara dan status perangkat. Setelah sinkron, cocokkan laporan dengan struk tanpa penggandaan. |
 
@@ -207,7 +223,7 @@ Jalankan setiap skenario dengan data terpisah, tanpa pajak atau diskon kecuali d
 2. Kirim hanya kopi ke dapur. Pisahkan tagihan kopi tunai dan kemasan QRIS. Setelah keduanya lunas, pastikan meja bebas.
 3. Cocokkan debit kas Rp25.000 dan saldo perantara QRIS Rp80.000 dengan kredit penjualan Rp105.000. Debit HPP dan kredit persediaan masing-masing Rp64.000. Laba kotor Rp41.000.
 
-**C. Perangkat offline saat akhir bulan**
+**C. Perangkat Starter offline saat akhir bulan**
 
 1. Buka shift dengan Rp200.000. Jual tunai Rp90.000 saat offline dan catat biaya laci Rp10.000. Tutup shift dengan fisik Rp275.000. Kas seharusnya Rp280.000 dan selisih kurang Rp5.000.
 2. Pastikan Owner belum bisa mengunci bulan. Sambungkan perangkat, ulangi sinkronisasi dan periksa transaksi tidak ganda.
@@ -263,3 +279,5 @@ D-03 selesai. Terapkan Moving Average per varian per gudang. Owner dapat mengizi
 | 0.24 | 29 Desember 2026 | Tambahkan pengelolaan akun, pendapatan SaaS, operasi dan privasi log dalam OPS-08 sampai OPS-14. |
 | 0.25 | 29 Desember 2026 | Rinci pemindaian kemasan retail di katalog (CAT-02) dan kasir (POS-02). |
 | 0.26 | 29 Desember 2026 | Tambahkan barang masuk dari aplikasi kasir dengan izin khusus (INV-01). |
+| 0.27 | 30 Desember 2026 | Tetapkan HP-01–09, kuota pemantauan, jualan sendiri dan batas offline per paket. |
+| 0.28 | 30 Desember 2026 | Pisahkan pilihan masuk dan izinkan pemilik langsung menjual dari dashboard. |

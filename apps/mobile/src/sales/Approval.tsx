@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { approvalActions } from '@pos/contracts';
-import { Card, Field, KV, Message, T } from '../ui/kit';
+import { Button, Card, Field, KV, Message, T } from '../ui/kit';
 import { Keypad, PinDots } from '../ui/Keypad';
 import { useUi } from '../ui/theme';
 import { money } from '../ui/format';
@@ -21,18 +21,21 @@ export type ApprovalAsk = {
  */
 export function Approval({
   ask,
+  solo,
   token,
   device,
   requester,
   onCancel,
 }: {
   ask: ApprovalAsk;
+  solo?: boolean;
   token: string;
   device: string;
   requester: string;
   onCancel: () => void;
 }) {
   const { tr } = useUi();
+  const [reason, reasonTo] = useState('');
   const [code, setCode] = useState('');
   const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
@@ -80,6 +83,44 @@ export function Approval({
         setBusy(false);
       });
   };
+  if (solo && (ask.action === 'price' || ask.action === 'refund'))
+    return (
+      <View style={{ gap: 12 }}>
+        <T weight={700}>{ask.title}</T>
+        <Field
+          label={tr('Alasan', 'Reason')}
+          maxLength={250}
+          value={reason}
+          onChangeText={reasonTo}
+        />
+        <Message text={message} danger />
+        <Button
+          busy={busy}
+          disabled={!reason.trim()}
+          label={tr('Konfirmasi', 'Confirm')}
+          onPress={() => {
+            setBusy(true);
+            void request<{ approval: string }>(
+              'mobile/approve',
+              { action: ask.action, reference: ask.reference, amount: ask.amount, reason },
+              token,
+              device,
+            )
+              .then(
+                (r) => {
+                  ask.done(r.approval);
+                },
+                (e: unknown) => {
+                  setMessage(e instanceof Error ? e.message : 'Gagal memuat');
+                },
+              )
+              .finally(() => {
+                setBusy(false);
+              });
+          }}
+        />
+      </View>
+    );
   return (
     <View style={{ gap: 12 }}>
       <T size={12} weight={500} color="text.secondary">

@@ -16,7 +16,9 @@ import { toCartInput, type Cart, type CartLine } from './cart';
 import { formatReceipt, nextQueue } from './receipt';
 import { requestStock } from '../stock';
 import {
+  type SalesDb,
   meta,
+  openShiftLocal,
   setMeta,
   nextReceipt,
   parkCart,
@@ -63,14 +65,41 @@ export type Shortage = { variant: string; quantity: string; name: string };
  * Aksi penjualan di atas keranjang bersama: harga ulang, cek stok, bayar tunai, parkir, batal,
  * ubah harga berizin dan permintaan Gudang. Tampilan ada di layar Jual dan Bayar.
  */
-export function useSale(reg: Register, binding: Binding, validUntil: number | undefined) {
+export function useSale(
+  reg: Register,
+  binding: Binding,
+  validUntil: number | undefined,
+  authorize: () => Promise<void>,
+  autoOpening?: string,
+) {
   const { db, server, settings, shift, catalog, run, sync, fail, approve, parked, setParked } = reg;
   const { cart, dispatch, token, did } = reg;
   const tr = reg.tr;
   const [shortage, setShortage] = useState<Shortage>();
   const [tendered, setTendered] = useState('');
   const [receipt, setReceipt] = useState<Paid>();
-  const date = shift?.businessDate ?? jakartaDate();
+  async function beginSale(d: SalesDb) {
+    await authorize();
+    let shift = reg.shift;
+    if (autoOpening !== undefined && (!shift || shift.businessDate !== jakartaDate())) {
+      if (shift) await d.runAsync("UPDATE shifts SET status='closed' WHERE id=?", shift.id);
+      shift = await openShiftLocal(
+        d,
+        jakartaDate(),
+        (await meta(d, 'lastPhysical')) ?? autoOpening,
+      );
+      reg.setShift(shift);
+    }
+    if (!shift) throw Error(tr('Buka shift dahulu.', 'Open a shift first.'));
+
+    return shift;
+  }
+  async function kitchenSale() {
+    if (!db) throw Error(tr('Kasir belum siap.', 'Register is not ready.'));
+    await beginSale(db);
+    await sync(db);
+  }
+  const date = autoOpening !== undefined ? jakartaDate() : (shift?.businessDate ?? jakartaDate());
   const promos = cart.lines.flatMap((l) => {
     if (l.incidental) return [];
     const rule = server?.promotions?.find(
@@ -229,7 +258,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     creditApproval?: string,
   ) {
     run(async (d) => {
-      if (!shift || !server || !settings || !totals) return;
+      if (!server || !settings || !totals) return;
       if (reg.ended)
         throw new Error(
           tr(
@@ -301,6 +330,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
         }
         credit = result;
       }
+      const shift = await beginSale(d);
       const date = shift.businessDate;
       let seq = 0;
       await writeLocal(d, async (tx) => {
@@ -568,6 +598,7 @@ export function useSale(reg: Register, binding: Binding, validUntil: number | un
     });
   }
   return {
+    kitchenSale,
     cart,
     dispatch,
     totals,

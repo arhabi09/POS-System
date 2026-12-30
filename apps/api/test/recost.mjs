@@ -154,15 +154,25 @@ export async function recostTests(t) {
   const card = (await call(`inventory/${outlet}/${cake}`, undefined, owner)).data;
   assert.equal(card.find((m) => m.kind === 'sale').correction, '-2000');
   const day = (await call(`sales/${outlet}?date=${date}`, undefined, owner)).data;
+  // Samakan skala desimal sebelum menjumlahkan agar urutan baris tidak mengubah selisih.
+  const scale = Math.max(
+    0,
+    ...[...start.rows, ...next.rows].map((r) => r.amount.split('.')[1]?.length ?? 0),
+  );
+  const ledgerUnit = 10n ** BigInt(scale);
+  const exact = (amount) => {
+    const [whole, fraction = ''] = amount.split('.');
+    return BigInt(whole + fraction.padEnd(scale, '0'));
+  };
   const ledger = (b) =>
     b.rows
       .filter((r) => r.date === date && r.kind.startsWith('stock.'))
       .reduce(
-        (n, r) => n + (r.debit === '5101' ? 1 : r.credit === '5101' ? -1 : 0) * Number(r.amount),
-        0,
+        (n, r) => n + (r.debit === '5101' ? 1n : r.credit === '5101' ? -1n : 0n) * exact(r.amount),
+        0n,
       );
-  assert.equal(ledger(next) - ledger(start), 1500);
-  assert.ok(Math.abs(Number(day.summary.cost) - ledger(next)) <= 1);
+  assert.equal(ledger(next) - ledger(start), 1500n * ledgerUnit);
+  assert.ok(Math.abs(Number(day.summary.cost) - Number(ledger(next)) / Number(ledgerUnit)) <= 1);
   const fix = next.rows.find((r) => r.kind === 'stock.sale' && r.amount === '2000');
   assert.ok(fix.reference.startsWith('Koreksi HPP') && fix.order_id === sale.id);
 

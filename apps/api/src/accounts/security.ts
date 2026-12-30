@@ -146,9 +146,9 @@ export class Security {
   private mac(value: string) {
     return createHmac('sha256', this.secret).update(value).digest('base64url');
   }
-  refresh(uid: string, sid: string, generation: number) {
+  refresh(uid: string, sid: string, generation: number, mobile = false) {
     const payload = [uid, sid, generation].join('.');
-    return payload + '.' + this.mac('refresh:' + payload);
+    return payload + '.' + this.mac((mobile ? 'android:' : 'refresh:') + payload);
   }
   cookies(reply: FastifyReply, sid: string, token: string) {
     const options = {
@@ -169,6 +169,16 @@ export class Security {
   readCookie(req: FastifyRequest) {
     const jar = parseCookie(req.headers.cookie ?? '');
     const token = jar[refreshName] ?? '';
+    const parsed = this.readRefresh(token);
+    if (
+      !jar[csrfName] ||
+      jar[csrfName] !== req.headers['x-csrf-token'] ||
+      jar[csrfName] !== this.mac('csrf:' + parsed.sid)
+    )
+      throw new ForbiddenException();
+    return parsed;
+  }
+  readRefresh(token: string, mobile = false) {
     const [uid, sid, version] = token.split('.');
     if (
       !uid ||
@@ -179,18 +189,13 @@ export class Security {
     )
       throw new UnauthorizedException();
     const generation = Number(version);
-    const expected = this.refresh(uid, sid, generation);
+    const expected = this.refresh(uid, sid, generation, mobile);
     if (
       Buffer.byteLength(token) !== expected.length ||
       !timingSafeEqual(Buffer.from(token), Buffer.from(expected))
     )
       throw new UnauthorizedException();
-    if (
-      !jar[csrfName] ||
-      jar[csrfName] !== req.headers['x-csrf-token'] ||
-      jar[csrfName] !== this.mac('csrf:' + sid)
-    )
-      throw new ForbiddenException();
+
     return { uid, sid, generation, token };
   }
   sign(uid: string, sid: string, tid: string | null, mid: string | null, iat: number) {

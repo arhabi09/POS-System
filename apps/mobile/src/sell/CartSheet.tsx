@@ -21,12 +21,14 @@ type Edit =
 
 /** Frame "Jual — Sheet keranjang — Ponsel". */
 export function CartSheet({
+  blocked,
   open,
   reg,
   sale,
   onClose,
   onPay,
 }: {
+  blocked: boolean;
   open: boolean;
   reg: Register;
   sale: Sale;
@@ -474,7 +476,19 @@ export function CartSheet({
               <KV k="Total" v={money(totals.total)} strong top />
             </View>
           )}
-          <Message text={sale.invalid || reg.message} danger />
+          <Message
+            text={
+              sale.invalid ||
+              reg.message ||
+              (blocked
+                ? tr(
+                    'Tidak ada internet. Sambungkan untuk berjualan.',
+                    'Connect to the internet to sell.',
+                  )
+                : '')
+            }
+            danger
+          />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {act(tr('Parkir', 'Park'), () => {
               begin({ kind: 'park' });
@@ -494,7 +508,7 @@ export function CartSheet({
             icon={Wallet}
             height={60}
             size={17}
-            disabled={!totals || !!sale.invalid}
+            disabled={blocked || !totals || !!sale.invalid}
             onPress={onPay}
           />
         </>

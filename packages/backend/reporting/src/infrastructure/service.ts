@@ -80,7 +80,13 @@ export async function original(db: EntityManager, a: Actor, id: string, format?:
   }
   return data;
 }
-export async function action(db: EntityManager, a: Actor, c: Action, finance: Finance) {
+export async function action(
+  db: EntityManager,
+  a: Actor,
+  c: Action,
+  finance: Finance,
+  persist = true,
+) {
   if (c.type === 'open') return original(db, a, c.id);
   if (c.type === 'remove') {
     const [row] = await db.query<{ outlet_id: string }[]>(
@@ -171,7 +177,7 @@ export async function action(db: EntityManager, a: Actor, c: Action, finance: Fi
   };
   if (cap.sales) {
     const cashier = cap.own ? a.mid : (f.cashier ?? null);
-    const all = await db.query<Fact[]>(facts, [
+    const all = await db.query<(Fact & { elapsed: boolean })[]>(facts, [
       outlet,
       meta.start,
       to,
@@ -179,7 +185,7 @@ export async function action(db: EntityManager, a: Actor, c: Action, finance: Fi
       f.category ?? null,
     ]);
     const rows = all.filter((x) => x.day >= from),
-      previous = all.filter((x) => x.day < from);
+      previous = all.filter((x) => x.day < from && (persist || from !== to || x.elapsed));
     const now = metrics(rows),
       prior = metrics(previous);
     data.stats.push(
@@ -378,13 +384,14 @@ export async function action(db: EntityManager, a: Actor, c: Action, finance: Fi
   );
   if (f.page !== 'summary' && !data.tables[f.page])
     throw new DomainError('REPORT_FILTER', 'Filter tidak berlaku untuk laporan ini.');
-  await put(
-    db,
-    a,
-    outlet,
-    'run',
-    { caps: cap, data: { ...data, saved: [], history: [] } },
-    data.id,
-  );
+  if (persist)
+    await put(
+      db,
+      a,
+      outlet,
+      'run',
+      { caps: cap, data: { ...data, saved: [], history: [] } },
+      data.id,
+    );
   return data;
 }

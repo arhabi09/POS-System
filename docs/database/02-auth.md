@@ -1,8 +1,12 @@
 # 02 — Autentikasi dan otorisasi
 
-Draft v0.11 · 29 Desember 2026
+Draft v0.12 · 30 Desember 2026
 
 Dokumen ini melanjutkan [identitas dan membership](01-core.md). Desain mendukung peran kustom. Jadwal peluncurannya tetap mengikuti [fase produk](../konsep-produk.md#11-usulan-pembagian-fase).
+
+## Target identitas HP
+
+Ikat PIN pemilik pada keanggotaannya tanpa menambah staf atau mengubah peran. Pisahkan sesi pemantauan dari identitas terminal sesuai [TDD 06](../technical/06-authentication.md#target-autentikasi-hp-pemilik). Simpan pemberian akses HP per keanggotaan beserta bagian yang dipilih. Ketiadaan pemberian berarti tidak ada akses staf, termasuk Admin. Terapkan irisan dengan cakupan outlet dan izin operasi pada setiap permintaan termasuk ekspor. Catat pemberi, perubahan dan pencabutan di audit.
 
 ## Identitas dan login
 
@@ -112,3 +116,4 @@ Referensi untuk peninjauan keamanan meliputi [autentikasi OWASP](https://cheatsh
 | 0.9 | 24 Desember 2026 | Samakan tabel verifikasi dua langkah, kode pemulihan dan perangkat tepercaya dengan implementasi. |
 | 0.10 | 24 Desember 2026 | Tautkan tabel akun dan sesi pengelola platform. |
 | 0.11 | 29 Desember 2026 | Tambahkan izin barang masuk di aplikasi kasir. |
+| 0.12 | 30 Desember 2026 | Rancang PIN pemilik dan cakupan akses HP per staf. |
